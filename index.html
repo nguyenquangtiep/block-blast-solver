@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopee Xếp Gạch – Bộ giải web V9</title>
+<meta name="theme-color" content="#1456df"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 system-ui,-apple-system,'Segoe UI',Arial;color:var(--ink)}
+header{padding:22px 24px;background:linear-gradient(125deg,#103d9d,#146ada);color:white;box-shadow:0 2px 16px #061f4e1c}header h1{font-size:24px;line-height:1.2;margin:0 0 6px}header p{color:#dbe9ff;margin:0}.tag{display:inline-block;border:1px solid #98c8ff78;background:#2b74c8;padding:3px 8px;border-radius:30px;font-size:12px;margin-bottom:10px}
+main{max-width:1440px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(270px,1.2fr) minmax(300px,1fr) minmax(295px,1.1fr);gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 6px 18px #193d7909;min-width:0}.panel h2{font-size:18px;margin:0 0 4px}.sub{color:var(--muted);font-size:12px;margin:0 0 13px}
+button,.fakefile,select,input[type=range]{font:inherit}button,.fakefile{cursor:pointer;border-radius:9px;border:1px solid #cbd7e7;background:#fff;color:#223b5d;padding:8px 11px;font-weight:600}button:hover,.fakefile:hover{border-color:var(--brand);color:var(--brand)}button:focus-visible{outline:3px solid #99bdff}button.primary{color:white;background:var(--brand);border-color:var(--brand);font-size:15px;padding:11px 14px}button.primary:hover{background:#1249bc}button.sel{background:#e7efff;color:#164bc8;border-color:#87b3fb}button.ghost{border-color:transparent;background:#f0f4fa}button:disabled{cursor:not-allowed;opacity:.55}
+.inline{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.stack{display:grid;gap:10px}.notice{font-size:12px;color:#7b4b0d;background:#fff8e9;border:1px solid #f7deac;border-radius:9px;padding:9px 10px;margin:10px 0}.success{color:var(--good)}.hint{color:var(--muted);font-size:12px}
+#imageCanvas{display:block;max-width:100%;width:auto;height:auto;max-height:660px;margin:auto;cursor:crosshair;box-shadow:0 1px 9px #1c355326;border-radius:9px;background:#e1e8ee;touch-action:manipulation}
+.canvasframe{background:#e6ebf2;border:1px dashed #b9c7da;border-radius:12px;min-height:140px;padding:8px;display:grid;place-items:center}.calrow{margin-top:10px}.rangeRow{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(100%,340px);aspect-ratio:1;margin:8px auto 0;background:#a6b4ca;padding:5px;border-radius:12px}.cell{padding:0;border:0!important;border-radius:5px!important;background:var(--empty);height:100%;min-width:0}.cell.filled{background:var(--occupied)!important}.cell:hover{outline:2px solid #287ce7}
+.labels{display:flex;justify-content:space-between;align-items:center}.count{font-size:12px;color:#65748b}
+.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pieceBox{background:#f6f8fd;border:1px solid #e2e8f2;border-radius:12px;padding:7px;min-width:0}.pieceTitle{font-size:12px;font-weight:700;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}.pieceGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.pcell{border:0;border-radius:3px;aspect-ratio:1;padding:0;background:#e2e8f1;min-width:0}.pcell.active{background:#f19a39}.pieceGrid .pcell:hover{outline:2px solid var(--brand)}.pieceCrop{display:block;width:100%;height:90px;object-fit:contain;border-radius:5px;margin-top:3px;background:#e8edf3}.confirmLine{display:flex;gap:8px;align-items:start;line-height:1.3;margin-top:11px;padding:10px;background:#eff8f4;border-radius:10px;font-size:12px;color:#146149;font-weight:600}.confirmLine input{margin-top:2px;accent-color:#12845d}
+.rowbtn{width:100%;display:flex;gap:8px;justify-content:center}.modefield{display:grid;gap:5px;margin:12px 0}.modefield label{font-size:12px;font-weight:700}.modefield select{padding:9px;border-radius:8px;border:1px solid #c9d5e7;background:white;color:#18304a}
+#result{margin-top:12px}.step{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fbfcff}.stephead{font-weight:750;font-size:14px;margin-bottom:4px}.step p{margin:2px 0;color:#50617b;font-size:12px}.stepBoard{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:234px;aspect-ratio:1;background:#b4c0d3;padding:4px;border-radius:7px;margin:8px auto}.stepCell{border-radius:2px;background:#e8edf6}.stepCell.filled{background:#7264cf}.stepCell.new{background:#17a57b}.stepCell.bomb{box-shadow:inset 0 0 0 3px #e24343;background:repeating-linear-gradient(45deg,#ffdddd,#ffdddd 5px,#ffd2d2 5px,#ffd2d2 10px)}.stepCell.cleared{outline:2px solid #e59631;outline-offset:-2px}.stepCell.zone3{box-shadow:inset 0 0 0 2px #e99d22}.stepCell.zoneh{box-shadow:inset 0 0 0 2px #0786d4}.stepCell.zonev{box-shadow:inset 0 0 0 2px #11a76a}.finalZones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.finalZone{min-width:0;text-align:center}.finalZone .stepBoard{width:100%;margin:4px auto}.finalZone .hint{font-size:10px}.warnBad{background:#fff0ec;color:#963f20;border:1px solid #f7bdad;padding:10px;border-radius:9px;margin:12px 0}.ready{background:#e8f6eb;color:#17613f;border:1px solid #a9dfbd;padding:10px;border-radius:9px;margin:10px 0}.boardsPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.boardVisual{min-width:0;text-align:center}.boardVisual .stepBoard{width:100%;margin:5px auto}.boardVisual .hint{font-size:11px}.aidChoices{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.aidChoices button{flex:1;min-width:120px;background:#f3f7ff;border-color:#94b8f9}.pieceError{border-color:#edbd68;background:#fff9ef}.pieceTitle .bad{color:#a14d00;font-weight:650}@media(max-width:440px){.boardsPair{gap:4px}.stepBoard{padding:2px}.boardsPair .stepCell{border-radius:1px}}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:#f2f6fb;border-radius:10px;padding:11px}.metric span{display:block;color:#697b93;font-size:11px}.metric strong{font-size:21px;color:#1e3972}.err{background:#fff2ef;border:1px solid #eec4bd;padding:12px;border-radius:10px;color:#a7372a}.okay{background:#e8f8f0;color:#11664b;padding:11px;border-radius:9px;font-weight:650}
+footer{text-align:center;padding:14px;color:#6b7a8e;font-size:12px}.small-btn{font-size:11px;padding:3px 6px}#upload{display:none}
+@media(max-width:1130px){main{grid-template-columns:minmax(310px,1fr) minmax(310px,1fr)}.last{grid-column:1/-1}}
+@media(max-width:700px){main{display:block;padding:11px}.panel{margin-bottom:12px}header{padding:17px}header h1{font-size:21px}.board{width:min(100%,330px)}}
+
+/* V5 focused editor: larger hit targets prevent misclicks on the old tiny previews. */
+.pieceBox{padding:0}.pieceSelect{display:block;text-align:left;width:100%;padding:10px 8px;background:transparent;border:2px solid transparent;border-radius:11px;color:var(--ink)}
+.pieceSelect.selected{border-color:var(--brand);background:#eaf1ff}.pieceSelect.verified{background:#edf9f3}.pieceSelect.selected.verified{border-color:var(--good)}
+.pieceSelect .pieceGrid{gap:3px;max-width:140px;margin:auto}.pieceSelect .pcell{display:block;pointer-events:none}
+.pieceStatus{font-size:11px;line-height:1.3;border-radius:30px;padding:4px 8px;background:#fff1d8;color:#915614;white-space:nowrap}
+.pieceStatus.verified{background:#d9f5e6;color:#087046}.pieceStatus.invalid{background:#ffe6e3;color:#973e35}
+.pieceEditor{border:1px solid #cad8eb;background:#fbfdff;padding:14px;border-radius:14px;margin-top:12px}
+.editorTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}.editorTitle h3{font-size:16px;margin:0 0 7px}
+.compareEditor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px;align-items:start}
+.originalPane,.editPane{min-width:0}.originalPane>strong,.editPane>strong{font-size:12px}
+#focusCrop{display:block;max-width:100%;width:100%;height:auto;aspect-ratio:1;background:#e2eaf5;border:1px solid #bacce5;border-radius:10px;margin-top:6px}
+.editorGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-width:360px;margin-top:6px}
+.editorCell{padding:0;min-width:0;width:100%;aspect-ratio:1;border:1px solid #c6d4e7;border-radius:6px;background:#e1e9f3;min-height:38px;touch-action:manipulation}
+.editorCell.on{background:#f59c2e;border-color:#c87508;box-shadow:inset 0 -3px #cb7510}.editorCell:hover{outline:2px solid #0e5ad9;outline-offset:1px}
+.editorToolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px}.editorToolbar button{flex:1;min-width:92px}
+#pieceCheckMessage{margin:10px 0 0}#verificationSummary{font-weight:650}
+@media(max-width:420px){.compareEditor{grid-template-columns:1fr 1.4fr;gap:7px}.pieceEditor{padding:9px}.editorGrid{gap:3px}.editorCell{min-height:32px}.editorToolbar button{min-width:80px;padding:7px 5px}}
+
+/* V5: source-image sampling and directly selecting occupied tile centers. */
+.cropTools{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 5px}
+.cropTools button{font-size:12px;padding:7px 8px;flex:1;min-width:115px}
+.cropTools button.sel{background:#e3edff;color:#1456df;border-color:#1456df}
+.cropInstructions{min-height:39px;font-size:12px;color:#435674;background:#edf3fe;padding:8px;border-radius:9px;margin-top:8px}
+#focusCrop{cursor:crosshair}
+
+/* V9: mobile-first tap targets, iPhone safe area, no horizontal overflow. */
+html{scroll-behavior:smooth}body{overflow-x:hidden}
+button,select,.fakefile{min-height:44px;-webkit-tap-highlight-color:transparent}
+select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulation}
+#cancelSolve[hidden]{display:none}
+@media(max-width:700px){
+ header{padding:calc(16px + env(safe-area-inset-top)) 16px 17px}
+ header h1{font-size:22px}main{display:flex;flex-direction:column;gap:12px;padding:12px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+ .panel{width:100%;margin:0;padding:13px}.board{width:min(100%,365px)}
+ .panel h2{font-size:17px}.pieceSelect{padding:8px 4px}.pieceSelect .pieceGrid{max-width:115px}
+ .fakefile{display:inline-flex;align-items:center}.step{padding:9px}.boardsPair{gap:6px}.stepBoard{width:100%;max-width:260px}
+ .editorToolbar button{min-width:85px}.finalZone .hint{font-size:10px}
+ footer{padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.compareEditor{grid-template-columns:1fr;gap:10px}.originalPane #focusCrop{max-height:205px;object-fit:contain}.editorGrid{max-width:330px}.finalZones{gap:4px}}
+</style></head><body>
+<header><div class="tag">Bản V9 • Web tĩnh • Safari iPhone</div><h1>🧩 Bộ giải Shopee Xếp Gạch</h1><p>Giải trên thiết bị • Không cần Python, tài khoản hay máy chủ • Nhận ảnh, sửa khối và tìm nước đi</p></header>
+<main>
+<section class="panel">
+<h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc tải ảnh. Chọn lần lượt bốn vùng nếu nhận sai: bàn 8×8 và từng khối.</p>
+<div class="inline"><label class="fakefile" for="upload">📷 Chọn ảnh</label><input id="upload" type="file" accept="image/*"><button id="scanBtn">Đọc ảnh</button><button id="resetCal" class="ghost">Đặt lại vùng</button></div>
+<div class="notice" id="photoNote">Có thể nhập bàn và 3 khối thủ công bên phải nếu chưa có ảnh. Ảnh chỉ được xử lý trên máy bạn.</div>
+<div class="canvasframe"><canvas id="imageCanvas" width="360" height="210"></canvas></div>
+<div class="calrow"><div class="hint" style="margin-bottom:5px">Chạm <b>2 góc đối diện</b> trên ảnh để chọn vùng:</div>
+<div class="inline" id="calButtons">
+<button data-region="board">Bàn cờ</button><button data-region="p0">Khối 1</button><button data-region="p1">Khối 2</button><button data-region="p2">Khối 3</button>
+</div></div>
+<p class="hint" style="margin-top:9px">Bộ nhận diện tự đo từng ô gạch theo khoảng cách các dải màu; không còn phải đoán tỷ lệ 70%.</p>
+<p class="hint">Sau khi đánh dấu, bấm <b>Đọc ảnh</b>, kiểm tra từng ô và hình khối. Ảnh chụp cùng tỷ lệ màn hình sẽ nhớ vùng đã chọn cho lần tiếp theo.</p>
+</section>
+<section class="panel">
+<h2>2. Kiểm tra và sửa nhận diện</h2><p class="sub">Ô tím = bàn đã có gạch. Bạn có thể sửa từng ô. Hình khối được giữ nguyên hướng; chương trình không tự xoay.</p>
+<div class="labels"><strong>Bàn cờ 8 × 8</strong><span class="count" id="filledCount">0/64 ô</span></div>
+<div class="board" id="board"></div>
+<div class="inline" style="justify-content:center;margin-top:10px"><button id="clearBoard">Xóa bàn</button><button id="demoBoard" class="ghost">Bàn mẫu</button></div>
+<h3 style="font-size:15px;margin:18px 0 6px">Ba khối được cho</h3>
+<p class="sub">Chọn khối 1, 2 hoặc 3 để mở bảng sửa phóng to. Ô cam = có gạch. <b>Phải xác nhận từng khối</b> sau khi so sánh với ảnh gốc.</p>
+<div class="pieces" id="pieces"></div>
+<div class="pieceEditor" id="pieceEditor">
+  <div class="editorTitle"><h3 id="editorHeading">Đang chỉnh: Khối 1</h3><span id="editorStatus" class="pieceStatus">Chưa xác nhận</span></div>
+  <div class="compareEditor">
+    <div class="originalPane"><strong>Ảnh gốc</strong><canvas id="focusCrop" width="300" height="260" aria-label="Bấm lên hình khối để lấy mẫu màu hoặc đánh dấu ô theo chế độ đã chọn"></canvas>
+    <div class="cropTools"><button id="samplePieceColor" type="button">🎯 Chọn màu một ô</button><button id="markImageTiles" type="button">✍️ Chấm tâm từng ô</button></div>
+    <div id="cropInstructions" class="cropInstructions" role="status">Nếu nhận sai, hãy chọn màu một ô trên ảnh để quét lại, hoặc chấm tâm từng ô gạch.</div>
+    <p class="hint">Chọn màu: bấm một điểm giữa ô có màu. Chấm tâm: bấm giữa từng ô, bấm lại ô đó để bỏ. Cả hai đều giữ nguyên hướng của khối.</p></div>
+    <div class="editPane"><strong>Lưới khối 5 × 5</strong><div id="editorGrid" class="editorGrid"></div><p class="hint">Bấm ô để thêm/bỏ. Khối sẽ được căn về góc trên-trái khi tính toán, không xoay hoặc lật.</p></div>
+  </div>
+  <div class="editorToolbar">
+    <button id="undoPiece" type="button">↶ Hoàn tác</button>
+    <button id="resetPiece" type="button">Đọc lại khối</button>
+    <button id="clearPiece" type="button">Xóa khối này</button>
+  </div>
+  <div id="pieceCheckMessage" class="notice" role="status">Chọn các ô đúng như ảnh gốc.</div>
+  <div class="editorToolbar">
+    <button id="previousPiece" type="button">← Khối trước</button>
+    <button class="primary" id="verifyPiece" type="button">✓ Xác nhận khối 1</button>
+    <button id="nextPiece" type="button">Khối sau →</button>
+  </div>
+</div>
+<div id="verificationSummary" class="notice" role="status">Chưa có khối được xác nhận (0/3).</div>
+<div class="inline" style="margin-top:10px"><button id="clearPieces">Xóa cả 3 khối</button><button id="demoPieces" class="ghost">Khối mẫu</button></div>
+<div class="modefield"><label for="mode">Ưu tiên giải</label><select id="mode">
+<option value="score" selected>Điểm cao nhất → Giữ thoáng (khuyên dùng)</option>
+<option value="balanced">Đủ 3 vùng thoáng → Điểm cao nhất</option>
+<option value="space">Độ thoáng nhiều nhất → Điểm</option>
+<option value="streak">Đủ 3 vùng → Điểm → Giữ chuỗi</option></select></div>
+<div class="modefield"><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ — ưu tiên ăn đường, 0 điểm cuối cùng</option><option value="bomb">Dùng BOM — có thể đặt giữa các khối</option><option value="single">Dùng NHÉT — có thể đặt giữa các khối</option></select></div>
+<div class="modefield"><label for="search">Mức tìm kiếm</label><select id="search"><option value="accurate" selected>Chính xác — duyệt rộng (khuyên dùng)</option><option value="fast">Nhanh — có thể bỏ sót nước tốt</option><option value="deep">Rất sâu — chậm hơn khi bàn nhiều nhánh</option></select></div>
+<p class="hint">Không trợ: bắt buộc đặt đủ 3 khối. Ưu tiên ăn đường và giữ đủ 3 vùng thoáng; nếu không giữ được thoáng thì vẫn vẽ cách ăn điểm. Nếu không thể ăn đường, vẫn vẽ đủ 3 khối với 0 điểm (phương án thấp nhất). Không vẽ nước đi khiến bàn thua trước khối tiếp theo.</p>
+<button class="primary" id="solveBtn" style="width:100%" disabled>⚡ TÌM NƯỚC ĐI (XÁC NHẬN 0/3)</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
+<p class="hint" id="solverHint">Bạn phải xác nhận đủ cả 3 khối trước khi tìm lời giải.</p>
+</section>
+<section class="panel last"><h2>3. Lời giải</h2><p class="sub">Tọa độ H1–H8 từ trên xuống, C1–C8 từ trái qua. Vị trí là ô trên-trái của khối.</p>
+<div id="result"><div class="notice">Nhập bàn cờ và khối rồi nhấn <b>Tìm nước đi</b>. Chương trình chỉ chọn kết quả đặt được toàn bộ 3 khối.</div></div></section>
+</main><footer>Web tĩnh • Ảnh xử lý trên thiết bị của bạn • Không tự thao tác trong Shopee • Kết quả phụ thuộc độ chính xác của 8×8 và 3 khối.</footer>
+<script src="./solver-engine.js"></script>
+<script>
+'use strict';
+const $=x=>document.getElementById(x);
+const blankPiece=()=>Array.from({length:5},()=>Array(5).fill(false));
+const clonePiece=p=>p.map(row=>row.slice());
+// Keep auto-detected pieces anchored top-left, without rotating/flipping.
+function normalizeDetected(shape){
+ const coords=[];for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(shape[r]?.[c])coords.push([r,c]);
+ if(!coords.length)return blankPiece();
+ const minr=Math.min(...coords.map(x=>x[0])),minc=Math.min(...coords.map(x=>x[1]));
+ const out=blankPiece();for(const [r,c] of coords)out[r-minr][c-minc]=true;return out;
+}
+let activeWorker=null, solveId=0;
+function cancelActiveSolve(){if(activeWorker){activeWorker.terminate();activeWorker=null;}solveId++;}
+const game={board:Array.from({length:8},()=>Array(8).fill(false)),pieces:Array.from({length:3},blankPiece),screenshot:null,
+ regions:null,select:null,first:null,selectedPiece:0,verified:[false,false,false],source:['trống','trống','trống'],
+ autoPieces:[null,null,null],history:[[],[],[]],edited:[false,false,false],revision:0,running:false,
+ cropMode:null,manualPoints:[[],[],[]],cropViewport:null,scanPitch:[null,null,null]};
+const picture=$('imageCanvas'), ctx=picture.getContext('2d',{willReadFrequently:true});
+function markStale(){cancelActiveSolve();game.running=false;game.revision++;$('result').innerHTML='<div class="notice">Bàn cờ / hình khối đã thay đổi. Lời giải trước không còn giá trị. Hãy xác nhận khối và giải lại.</div>';updateReady();}
+function cellsOf(i){return game.pieces[i].flatMap((row,r)=>row.flatMap((v,c)=>v?[[r,c]]:[]));}
+function checkPiece(i){const cells=cellsOf(i),n=cells.length;
+ if(!n)return {valid:false,count:0,reason:'Chưa có ô nào. Hãy thêm các ô giống ảnh.'};
+ // Diagonal connectivity is allowed because Shopee sometimes supplies diagonal pieces.
+ const ids=new Set(cells.map(([r,c])=>r+','+c)),seen=new Set([cells[0].join(',')]),stack=[cells[0]];
+ while(stack.length){const [r,c]=stack.pop();for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+  if(!dr&&!dc)continue;const k=(r+dr)+','+(c+dc);if(ids.has(k)&&!seen.has(k)){seen.add(k);stack.push([r+dr,c+dc]);}
+ }}
+ if(seen.size!==n)return {valid:true,count:n,reason:'⚠️ Hình có nhóm ô tách rời. Nếu ảnh gốc đúng như vậy, bạn vẫn có thể xác nhận thủ công.'};
+ return {valid:true,count:n,reason:'Hình hợp lệ về cấu trúc ('+n+' ô). Hãy so khớp ảnh gốc trước khi xác nhận.'};
+}
+function updateReady(){const verified=game.verified.filter(Boolean).length;
+ const ready=verified===3&&[0,1,2].every(i=>checkPiece(i).valid);
+ const solve=$('solveBtn');solve.disabled=!ready||game.running;$('cancelSolve').hidden=!game.running;
+ solve.textContent=ready?'⚡ TÌM NƯỚC ĐI':'⚡ TÌM NƯỚC ĐI (XÁC NHẬN '+verified+'/3)';
+ $('verificationSummary').textContent=ready?'✓ Cả 3 khối đã xác nhận. Có thể tìm lời giải.':'Đã xác nhận '+verified+'/3 khối. Chọn từng khối, sửa ô sai rồi bấm Xác nhận.';
+ $('verificationSummary').className=ready?'ready':'notice';
+ $('solverHint').textContent=ready?'Chương trình sẽ chỉ giải theo đúng 3 hình đã xác nhận; không xoay/lật.':'Chỉ được giải sau khi cả 3 khối hợp lệ và được xác nhận riêng.';
+}
+function drawBoard(){const host=$('board');host.replaceChildren();let n=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+ const filled=game.board[r][c];n+=+filled;let b=document.createElement('button');b.className='cell'+(filled?' filled':'');b.type='button';b.title=`H${r+1}–C${c+1}: ${filled?'có gạch':'trống'}`;
+ b.setAttribute('aria-label',b.title);b.addEventListener('click',()=>{game.board[r][c]=!game.board[r][c];markStale();drawBoard();});host.appendChild(b);
+} $('filledCount').textContent=n+'/64 ô';}
+function selectPiece(i){game.cropMode=null;game.selectedPiece=(i+3)%3;drawPieces();drawEditor();}
+function drawPieces(){const host=$('pieces');host.replaceChildren();for(let i=0;i<3;i++){
+ const box=document.createElement('div');box.className='pieceBox';const button=document.createElement('button');button.type='button';
+ button.className='pieceSelect'+(game.selectedPiece===i?' selected':'')+(game.verified[i]?' verified':'');
+ button.setAttribute('aria-label','Chọn chỉnh khối '+(i+1));button.setAttribute('aria-pressed',String(game.selectedPiece===i));
+ const head=document.createElement('div');head.className='pieceTitle';
+ const name=document.createElement('span');name.textContent='Khối '+(i+1);head.appendChild(name);
+ const count=document.createElement('span');count.textContent=checkPiece(i).count+' ô';head.appendChild(count);button.appendChild(head);
+ const grid=document.createElement('div');grid.className='pieceGrid';for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+ const tile=document.createElement('span');tile.className='pcell'+(game.pieces[i][r][c]?' active':'');grid.appendChild(tile);
+ }button.appendChild(grid);
+ const tag=document.createElement('span');tag.className='pieceStatus'+(game.verified[i]?' verified':!checkPiece(i).valid?' invalid':'');
+ tag.textContent=game.verified[i]?'✓ Đã xác nhận':checkPiece(i).valid?'Chưa xác nhận':'Hình chưa hợp lệ';button.appendChild(tag);
+ button.onclick=()=>selectPiece(i);box.appendChild(button);host.appendChild(box);
+ }updateReady();}
+function drawFocusCrop(){const can=$('focusCrop'),g=can.getContext('2d');g.clearRect(0,0,can.width,can.height);
+ g.fillStyle='#e4ebf5';g.fillRect(0,0,can.width,can.height);
+ const region=game.regions?.['p'+game.selectedPiece];if(game.screenshot&&region){const rc=imgRect(region);
+ // Fit source crop entirely without distortion, centered in preview.
+ const k=Math.min((can.width-12)/rc.w,(can.height-12)/rc.h),w=rc.w*k,h=rc.h*k;
+ game.cropViewport={region:rc,k,left:(can.width-w)/2,top:(can.height-h)/2};
+ try{const sx=game.screenshot.naturalWidth/picture.width,sy=game.screenshot.naturalHeight/picture.height;g.drawImage(game.screenshot,rc.x*sx,rc.y*sy,rc.w*sx,rc.h*sy,(can.width-w)/2,(can.height-h)/2,w,h);}catch(e){}
+ if(game.cropMode==='mark'){for(const pt of game.manualPoints[game.selectedPiece]){
+  const mx=(pt[0]-rc.x)*k+game.cropViewport.left,my=(pt[1]-rc.y)*k+game.cropViewport.top;
+  g.beginPath();g.arc(mx,my,9,0,Math.PI*2);g.fillStyle='rgba(20,86,223,.22)';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
+  g.beginPath();g.arc(mx,my,4,0,Math.PI*2);g.fillStyle='#1456df';g.fill();
+ }}
+ }else{game.cropViewport=null;g.fillStyle='#65748b';g.font='17px system-ui';g.textAlign='center';g.fillText('Chưa có ảnh gốc',can.width/2,can.height/2);}
+}
+function drawEditor(){const i=game.selectedPiece,p=game.pieces[i],status=checkPiece(i);
+ $('editorHeading').textContent='Đang chỉnh: Khối '+(i+1);$('editorStatus').textContent=game.verified[i]?'✓ Đã xác nhận':status.valid?'Chưa xác nhận':'Cần sửa hình';
+ $('editorStatus').className='pieceStatus'+(game.verified[i]?' verified':status.valid?'':' invalid');
+ const host=$('editorGrid');host.replaceChildren();for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+  const b=document.createElement('button');b.type='button';b.className='editorCell'+(p[r][c]?' on':'');
+  b.title=`Khối ${i+1} – hàng ${r+1}, cột ${c+1} – ${p[r][c]?'bỏ ô':'thêm ô'}`;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(!!p[r][c]));
+  b.onclick=()=>changePiece(i,(piece)=>{piece[r][c]=!piece[r][c]});host.appendChild(b);
+ }
+ drawFocusCrop();updateCropTools();$('pieceCheckMessage').textContent=status.reason+(game.source[i]==='đã sửa tay'?' Đang sử dụng hình bạn đã sửa tay.':'');
+ $('pieceCheckMessage').className=status.reason.startsWith('⚠️')?'notice':status.valid?'ready':'warnBad';
+ $('verifyPiece').disabled=!status.valid;
+ $('verifyPiece').textContent=game.verified[i]?'✓ Đã xác nhận khối '+(i+1):'✓ Xác nhận khối '+(i+1);
+ $('undoPiece').disabled=game.history[i].length===0;
+ $('resetPiece').disabled=!game.autoPieces[i];
+}
+function changePiece(i,edit){if(game.cropMode==='mark'){game.manualPoints[i]=[];game.cropMode=null;}game.history[i].push(clonePiece(game.pieces[i]));if(game.history[i].length>40)game.history[i].shift();
+ const next=clonePiece(game.pieces[i]);edit(next);game.pieces[i]=next;game.verified[i]=false;game.edited[i]=true;game.source[i]='đã sửa tay';
+ markStale();drawPieces();drawEditor();}
+$('undoPiece').onclick=()=>{const i=game.selectedPiece;if(!game.history[i].length)return;game.manualPoints[i]=[];game.cropMode=null;game.pieces[i]=game.history[i].pop();game.verified[i]=false;game.edited[i]=true;game.source[i]='đã sửa tay';markStale();drawPieces();drawEditor();};
+$('clearPiece').onclick=()=>changePiece(game.selectedPiece,p=>p.forEach(row=>row.fill(false)));
+$('resetPiece').onclick=()=>{const i=game.selectedPiece;if(!game.autoPieces[i])return;changePiece(i,p=>game.autoPieces[i].forEach((row,r)=>row.forEach((v,c)=>p[r][c]=v)));game.source[i]='tự nhận diện';game.edited[i]=false;drawEditor();};
+$('previousPiece').onclick=()=>selectPiece(game.selectedPiece-1);
+$('nextPiece').onclick=()=>selectPiece(game.selectedPiece+1);
+$('verifyPiece').onclick=()=>{const i=game.selectedPiece,validation=checkPiece(i);if(!validation.valid){alert(validation.reason);return;}
+ game.cropMode=null;game.verified[i]=true;drawPieces();drawEditor();if(game.verified.every(Boolean))$('verificationSummary').scrollIntoView({behavior:'smooth',block:'nearest'});
+ else selectPiece((i+1)%3);
+};
+function defaultRegions(){const w=picture.width,h=picture.height,large=w>=650,boardWidth=(large?.94:.88)*w,br=boardWidth/h;return {
+ board:{x:large?.03:.06,y:large?.286:.28,w:large?.94:.88,h:br},p0:{x:.065,y:.745,w:.27,h:.11},p1:{x:.365,y:.745,w:.27,h:.11},p2:{x:.67,y:.745,w:.27,h:.11}
+};}
+function loadRegions(){game.regions=defaultRegions();try{const saved=JSON.parse(localStorage.getItem('shopeeSolverRegionsV6')||'null');if(saved&&saved.ratio&&Math.abs(saved.ratio-picture.width/picture.height)<.035)game.regions=saved.regions;}catch(e){} }
+function saveRegions(){try{localStorage.setItem('shopeeSolverRegionsV6',JSON.stringify({ratio:picture.width/picture.height,regions:game.regions}))}catch(e){}}
+function drawImage(){ctx.clearRect(0,0,picture.width,picture.height);if(!game.screenshot){ctx.fillStyle='#e6edf8';ctx.fillRect(0,0,picture.width,picture.height);ctx.fillStyle='#627594';ctx.font='16px Segoe UI,Arial';ctx.textAlign='center';ctx.fillText('Dán hoặc chọn ảnh màn hình Shopee',picture.width/2,picture.height/2);return}
+ctx.drawImage(game.screenshot,0,0,picture.width,picture.height);const colors={board:'#61f0aa',p0:'#ffb354',p1:'#f889c0',p2:'#62ddff'};ctx.lineWidth=3;ctx.font='bold 14px system-ui';ctx.textAlign='left';for(const [k,v] of Object.entries(game.regions)){
+ if(!v)continue;let x=v.x*picture.width,y=v.y*picture.height,w=v.w*picture.width,h=v.h*picture.height;ctx.strokeStyle=colors[k];ctx.strokeRect(x,y,w,h);ctx.fillStyle=colors[k];ctx.fillText(({board:'Bàn 8×8',p0:'Khối 1',p1:'Khối 2',p2:'Khối 3'})[k],x+3,Math.max(15,y-4));}
+ if(game.first){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(game.first.x,game.first.y,5,0,7);ctx.fill();}}
+function setPhoto(file){if(!file||!file.type.startsWith('image/')){alert('Vui lòng chọn ảnh PNG/JPG/WebP.');return;}const image=new Image();image.onload=()=>{
+  game.screenshot=image;game.board=Array.from({length:8},()=>Array(8).fill(false));game.pieces=Array.from({length:3},blankPiece);game.autoPieces=[null,null,null];game.history=[[],[],[]];game.edited=[false,false,false];game.verified=[false,false,false];game.source=['trống','trống','trống'];game.manualPoints=[[],[],[]];game.scanPitch=[null,null,null];game.cropMode=null;game.selectedPiece=0;const ww=Math.min(1100,image.naturalWidth),hh=Math.round(image.naturalHeight*ww/image.naturalWidth);picture.width=ww;picture.height=hh;loadRegions();game.select=null;game.first=null;updateButtons();drawImage();drawBoard();markStale();drawPieces();drawEditor();$('photoNote').textContent='Đã tải ảnh. Nếu các đường màu không nằm khít bàn cờ và ba khối, hãy chọn từng vùng bằng 2 điểm rồi bấm Đọc ảnh.';
+  URL.revokeObjectURL(image.src);
+};image.src=URL.createObjectURL(file);}
+$('upload').addEventListener('change',e=>setPhoto(e.target.files[0]));document.addEventListener('paste',e=>{const item=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(item){e.preventDefault();setPhoto(item.getAsFile());}});
+const regionButtons=[...document.querySelectorAll('[data-region]')];function updateButtons(){for(const b of regionButtons)b.classList.toggle('sel',game.select===b.dataset.region)}
+for(const b of regionButtons)b.addEventListener('click',()=>{if(!game.screenshot){alert('Tải ảnh trước nhé.');return;}game.select=b.dataset.region;game.first=null;updateButtons();drawImage();$('photoNote').textContent='Chọn góc trên-trái và góc dưới-phải của vùng '+b.textContent.toLowerCase()+'. Chừa chút viền, không lấy nhiều nền.'});
+picture.addEventListener('click',e=>{if(!game.select||!game.screenshot)return;const rect=picture.getBoundingClientRect(),x=(e.clientX-rect.left)*picture.width/rect.width,y=(e.clientY-rect.top)*picture.height/rect.height;
+ if(!game.first){game.first={x,y};drawImage();return;}let a=game.first,b={x,y};let xx=Math.min(a.x,b.x),yy=Math.min(a.y,b.y),ww=Math.abs(a.x-b.x),hh=Math.abs(a.y-b.y);if(ww<10||hh<10){game.first=null;alert('Vùng quá nhỏ, hãy chọn lại.');return;}
+ game.regions[game.select]={x:xx/picture.width,y:yy/picture.height,w:ww/picture.width,h:hh/picture.height};game.select=null;game.first=null;saveRegions();updateButtons();drawImage();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent='Đã lưu vùng. Đánh dấu tiếp vùng khác hoặc nhấn Đọc ảnh.';
+});
+$('resetCal').onclick=()=>{if(!game.screenshot)return;game.regions=defaultRegions();saveRegions();game.select=null;game.first=null;updateButtons();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawImage();drawPieces();drawEditor();};
+
+function rgbaAt(x,y,data,w,h){x=Math.max(0,Math.min(w-1,Math.floor(x)));y=Math.max(0,Math.min(h-1,Math.floor(y)));let p=(y*w+x)*4;return [data[p],data[p+1],data[p+2]]}
+function samplePatch(imageData,x,y,rr){const {width,height,data}=imageData;let nr=0,R=0,G=0,B=0;const step=Math.max(1,Math.floor(rr/4));for(let dy=-rr;dy<=rr;dy+=step)for(let dx=-rr;dx<=rr;dx+=step){let [r,g,b]=rgbaAt(x+dx,y+dy,data,width,height);R+=r;G+=g;B+=b;nr++}return [R/nr,G/nr,B/nr];}
+function feature(rgb){const v=Math.max(...rgb),mn=Math.min(...rgb),s=v>0?(v-mn)/v:0;return .75*v+.23*(rgb[0]+rgb[1]+rgb[2])/3+.30*s*100;}
+function imgRect(reg){return {x:reg.x*picture.width,y:reg.y*picture.height,w:reg.w*picture.width,h:reg.h*picture.height}}
+function scanBoard(imageData){const roi=imgRect(game.regions.board);let scores=[],arr=[];for(let r=0;r<8;r++){arr[r]=[];for(let c=0;c<8;c++){
+ const x=roi.x+(c+.5)*roi.w/8,y=roi.y+(r+.5)*roi.h/8, rr=Math.max(2,Math.floor(Math.min(roi.w,roi.h)/8*.12));let score=feature(samplePatch(imageData,x,y,rr));scores.push(score);arr[r][c]=score;
+ }}let low=Math.min(...scores),hi=Math.max(...scores);if(hi-low<25)throw Error('Màu ô có/không có gạch quá giống nhau. Hãy chọn đúng 4 góc của bàn rồi đọc lại.');
+ let a=low,b=hi;for(let k=0;k<14;k++){let al=[],bl=[];for(const x of scores)(Math.abs(x-a)<=Math.abs(x-b)?al:bl).push(x);if(!al.length||!bl.length)break;a=al.reduce((u,v)=>u+v,0)/al.length;b=bl.reduce((u,v)=>u+v,0)/bl.length;}
+ if(Math.abs(b-a)<21)throw Error('Độ tương phản bàn thấp, hãy nhập hoặc sửa thủ công.');let threshold=(a+b)/2;for(let r=0;r<8;r++)for(let c=0;c<8;c++)game.board[r][c]=arr[r][c]>threshold;
+ drawBoard();return {low:Math.round(a),high:Math.round(b)};}
+function hsv(rgb){const [rr,gg,bb]=rgb.map(c=>c/255),mx=Math.max(rr,gg,bb),mn=Math.min(rr,gg,bb),d=mx-mn;let h=0;
+ if(d){if(mx===rr)h=((gg-bb)/d)%6;else if(mx===gg)h=(bb-rr)/d+2;else h=(rr-gg)/d+4;h=((h*60)%360+360)%360;}
+ return [h,mx===0?0:d/mx,mx];}
+// Piece reading V3: estimate individual tile lanes from image projections.
+// Unlike V2, DO NOT infer the number of cells from the colored bounding-box
+// width (which collapses distant cells, or blends nearby ones).
+function median(vals){if(!vals.length)return 0;const a=[...vals].sort((x,y)=>x-y);return a[Math.floor(a.length/2)];}
+function cyclicHueDistance(a,b){return Math.abs(((a-b+540)%360)-180);}
+function tileBands(hist){
+ const peak=Math.max(...hist);if(peak<3)return [];
+ const limit=Math.max(2,peak*.16),bands=[];
+ let start=-1;
+ for(let i=0;i<=hist.length;i++){
+   const hot=i<hist.length&&hist[i]>=limit;
+   if(hot&&start<0)start=i;
+   if(!hot&&start>=0){bands.push({start,end:i-1,center:(start+i-1)/2,width:i-start});start=-1;}
+ }
+ const widths=bands.map(b=>b.width);
+ const typical=median(widths);
+ return bands.filter(b=>b.width>=Math.max(3,typical*.48));
+}
+function scanPiece(imageData,region,selectedColor=null){
+ const box=imgRect(region),x0=Math.max(0,Math.floor(box.x)),y0=Math.max(0,Math.floor(box.y)),
+ x1=Math.min(picture.width,Math.ceil(box.x+box.w)),y1=Math.min(picture.height,Math.ceil(box.y+box.h));
+ if(x1-x0<12||y1-y0<12)throw Error('Vùng khối quá nhỏ.');
+ const W=x1-x0,H=y1-y0;
+ const border=[];
+ for(let i=1;i<10;i++){
+  const x=x0+W*i/10,y=y0+H*i/10;
+  border.push(rgbaAt(x,y0+2,imageData.data,imageData.width,imageData.height));
+  border.push(rgbaAt(x,y1-3,imageData.data,imageData.width,imageData.height));
+  border.push(rgbaAt(x0+2,y,imageData.data,imageData.width,imageData.height));
+  border.push(rgbaAt(x1-3,y,imageData.data,imageData.width,imageData.height));
+ }
+ const bg=[0,1,2].map(i=>median(border.map(rgb=>rgb[i])));
+ const hueBins=Array(36).fill(0),candidates=[];
+ for(let y=y0;y<y1;y+=1)for(let x=x0;x<x1;x+=1){
+  const rgb=rgbaAt(x,y,imageData.data,imageData.width,imageData.height),[h,s,v]=hsv(rgb);
+  const distance=Math.hypot(...rgb.map((u,i)=>u-bg[i]));
+  if(s>.23&&v>.22&&distance>48){const bin=Math.floor(h/10)%36;hueBins[bin]++;candidates.push([x,y,h,bin]);}
+ }
+ if(candidates.length<35)throw Error('Không nhận thấy màu khối. Hãy chọn sát hình khối và chừa viền nền.');
+ const smoothed=hueBins.map((n,i)=>n+hueBins[(i+35)%36]+hueBins[(i+1)%36]);
+ const mainBin=smoothed.indexOf(Math.max(...smoothed));
+ const hue=mainBin*10+5;
+ const targetHSV=selectedColor?hsv(selectedColor):null;
+ if(targetHSV&&targetHSV[1]<.17)throw Error('Bạn đã chọn ô không đủ màu. Hãy bấm vào chính giữa ô gạch.');
+ const relevant=candidates.filter(p=>{
+  if(!targetHSV)return cyclicHueDistance(p[2],hue)<24;
+  if(cyclicHueDistance(p[2],targetHSV[0])>32)return false;
+  const rgb=rgbaAt(p[0],p[1],imageData.data,imageData.width,imageData.height);
+  return Math.hypot(...rgb.map((v,i)=>v-selectedColor[i]))<150;
+ });
+ if(relevant.length<35)throw Error('Không phân tách được màu khối khỏi nền.');
+ const hx=Array(W).fill(0),hy=Array(H).fill(0);
+ for(const [x,y] of relevant){hx[x-x0]++;hy[y-y0]++;}
+ const bx=tileBands(hx),by=tileBands(hy);
+ // V6 backup for Shopee's BEVELED TILES: adjacent same-color squares
+ // often merge into a single color band. Use the colored bounding rectangle
+ // plus a tile pitch scaled from the screenshot (not from a merged band).
+ function fallbackFromBounds(){
+  let minx=Infinity,maxx=-Infinity,miny=Infinity,maxy=-Infinity;
+  for(const [x,y] of relevant){minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);}
+  const spanx=maxx-minx+1,spany=maxy-miny+1;
+  const nominal=picture.width*.055;
+  const cols=Math.max(1,Math.round(spanx/nominal));
+  const rows=Math.max(1,Math.round(spany/nominal));
+
+  if(cols>5||rows>5||cols<1||rows<1)return null;
+  const cellw=spanx/cols,cellh=spany/rows;
+  if(cellw<nominal*.64||cellw>nominal*1.36||cellh<nominal*.64||cellh>nominal*1.36)return null;
+  const counts=Array.from({length:rows},()=>Array(cols).fill(0));
+  for(const [x,y] of relevant){
+   const c=Math.min(cols-1,Math.floor((x-minx)/cellw)),r=Math.min(rows-1,Math.floor((y-miny)/cellh));
+   counts[r][c]++;
+  }
+  const peak=Math.max(...counts.flat()),minCount=Math.max(24,peak*.36);
+  const shape=counts.map(row=>row.map(v=>v>=minCount));
+  const n=shape.flat().filter(Boolean).length;
+  if(!n||n>12)return null;
+  return {shape,warning:'đã tách ô liền nhau theo kích thước gạch',pitch:Math.round(nominal*10)/10,size:[rows,cols],count:n};
+ }
+ const fallback=fallbackFromBounds();
+ if(picture.width>=650&&(bx.length<=1||by.length<=1)&&fallback&&fallback.count>1)return fallback;
+ if(!bx.length||!by.length){if(fallback)return fallback;throw Error('Không tìm được đường biên từng ô khối.');}
+ const widths=bx.concat(by).map(b=>b.width);
+ const typical=median(widths);
+ // Adjacent tile centers are separated by tile width + a small inter-tile gap.
+ // Account for skipped columns/rows by dividing wide distances by an integer.
+ const nominal=Math.max(3,typical+Math.max(1,typical*.085));
+ const possibilities=[];
+ for(const bands of [bx,by])for(let i=1;i<bands.length;i++){
+  const delta=bands[i].center-bands[i-1].center;
+  for(let jump=1;jump<=4;jump++){
+   const pitch=delta/jump;
+   if(Math.abs(pitch-nominal)<nominal*.25)possibilities.push(pitch);
+  }
+ }
+ const pitch=possibilities.length?median(possibilities):nominal;
+ const toSlots=bands=>bands.map(b=>Math.round((b.center-bands[0].center)/pitch));
+ const colsSlots=toSlots(bx),rowsSlots=toSlots(by);
+ const cols=Math.max(...colsSlots)+1,rows=Math.max(...rowsSlots)+1;
+ if(cols>5||rows>5)throw Error('Đã tìm ra hình khối lớn hơn 5×5, hãy khoanh sát khối.');
+ if(new Set(colsSlots).size!==colsSlots.length||new Set(rowsSlots).size!==rowsSlots.length)
+   throw Error('Đường biên các ô bị dính vào nhau. Hãy chỉnh khung vùng hoặc thử ảnh nét hơn.');
+ // Test each intersection in the detected tile grid, not merely the hue
+ // bounding box. This preserves L/T/Z/diagonal shapes and true empty cells.
+ const counts=Array.from({length:rows},()=>Array(cols).fill(0));
+ const ix=Array(W).fill(-1),iy=Array(H).fill(-1);
+ bx.forEach((b,k)=>{for(let x=b.start;x<=b.end;x++)ix[x]=colsSlots[k]});
+ by.forEach((b,k)=>{for(let y=b.start;y<=b.end;y++)iy[y]=rowsSlots[k]});
+ for(const [x,y] of relevant){const r=iy[y-y0],c=ix[x-x0];if(r>=0&&c>=0)counts[r][c]++;}
+ const maxCount=Math.max(...counts.flat());
+ const shape=counts.map(row=>row.map(v=>v>=Math.max(13,maxCount*.29)));
+ const n=shape.flat().filter(Boolean).length;
+ if(n<1)throw Error('Không nhận diện được ô nào.');
+ // If the projection undercounts joined beveled tiles, use pitch-based grid.
+ if(picture.width>=650&&fallback&&fallback.count>n&&fallback.count<=10)return fallback;
+ const cells=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(shape[r][c])cells.push([r,c]);
+ const seen=new Set([cells[0].join(',')]),stack=[cells[0]];
+ while(stack.length){const [r,c]=stack.pop();for(const [rr,cc] of cells)if(Math.max(Math.abs(rr-r),Math.abs(cc-c))===1){
+  const key=`${rr},${cc}`;if(!seen.has(key)){seen.add(key);stack.push([rr,cc]);}
+ }}
+ const warnings=[];
+ if(seen.size!==cells.length)warnings.push('các ô tách rời');
+ if(possibilities.length===0&&Math.max(rows,cols)>1)warnings.push('khoảng cách ô chưa chắc chắn');
+ if(Math.abs(pitch-nominal)>nominal*.22)warnings.push('khoảng cách ô biến đổi');
+ if(n>10)warnings.push('hình trên 10 ô – hãy đối chiếu');
+ return {shape,warning:warnings.join('; '),pitch:Math.round(pitch*10)/10,
+         size:[rows,cols],count:n};
+}
+$('scanBtn').onclick=()=>{if(!game.screenshot){alert('Bạn cần chọn ảnh hoặc dán Ctrl+V trước.');return}if(game.select){alert('Bạn đang chọn vùng: hãy nhấn đủ 2 góc trước.');return}if(game.edited.some(Boolean)&&!confirm('Đọc ảnh lại sẽ ghi đè những khối bạn đã sửa tay. Bạn có chắc muốn tiếp tục?'))return;
+ const clean=document.createElement('canvas');clean.width=picture.width;clean.height=picture.height;const cleanCtx=clean.getContext('2d',{willReadFrequently:true});cleanCtx.drawImage(game.screenshot,0,0,clean.width,clean.height);const pixels=cleanCtx.getImageData(0,0,clean.width,clean.height);let info=[];try{const b=scanBoard(pixels);info.push('Đã đọc bàn (màu tối '+b.low+', màu sáng '+b.high+').')}catch(e){info.push('Bàn: '+e.message)}
+ game.scanPitch=[null,null,null];for(let i=0;i<3;i++){try{const detected=scanPiece(pixels,game.regions['p'+i]);const shape=detected.shape;game.pieces[i]=normalizeDetected(shape);game.autoPieces[i]=clonePiece(game.pieces[i]);game.scanPitch[i]=detected.pitch;game.source[i]='tự nhận diện';info.push('Khối '+(i+1)+': '+detected.count+' ô, bước ô ~'+detected.pitch+'px'+(detected.warning?' ⚠️ '+detected.warning:'')+'.');}catch(e){game.pieces[i]=blankPiece();game.autoPieces[i]=null;game.source[i]='không nhận diện được';info.push('⚠️ Khối '+(i+1)+': '+e.message+' (đã xóa dữ liệu nhận diện cũ)')}}
+ game.history=[[],[],[]];game.edited=[false,false,false];game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent=info.join(' ')+' Phải đối chiếu bàn và 3 khối với ảnh trước khi giải.';
+};
+
+// V5: image-space editor. Clicking the center of each square yields the
+// exact shape without needing foreground segmentation or guessing a 5x5 cell.
+function updateCropTools(){
+ const mode=game.cropMode;
+ for(const [key,val] of [['samplePieceColor','sample'],['markImageTiles','mark']]){
+  const b=$(key);b.classList.toggle('sel',mode===val);b.setAttribute('aria-pressed',String(mode===val));
+ }
+ $('cropInstructions').textContent=mode==='sample'?'Chọn một điểm giữa ô gạch CÓ MÀU trên ảnh khối '+(game.selectedPiece+1)+' để quét lại riêng khối đó.':
+ mode==='mark'?'Chấm lần lượt tâm các ô gạch của khối '+(game.selectedPiece+1)+' trên ảnh. Đã chọn '+game.manualPoints[game.selectedPiece].length+' ô; chấm lại một tâm để bỏ.':
+ 'Nhận diện sai? Chọn màu một ô để quét lại, hoặc chấm tâm các ô trực tiếp trên ảnh.';
+}
+function setScannedShape(i,shape,source){
+ game.history[i].push(clonePiece(game.pieces[i]));
+ if(game.history[i].length>40)game.history[i].shift();
+ game.pieces[i]=normalizeDetected(shape);
+ game.verified[i]=false;game.edited[i]=true;game.source[i]=source;
+ markStale();drawPieces();drawEditor();
+}
+$('samplePieceColor').onclick=()=>{
+ if(!game.screenshot){alert('Chọn ảnh và Đọc ảnh trước.');return}
+ game.cropMode=game.cropMode==='sample'?null:'sample';drawEditor();
+};
+$('markImageTiles').onclick=()=>{
+ if(!game.screenshot){alert('Chọn ảnh và Đọc ảnh trước.');return}
+ if(game.cropMode==='mark'){game.cropMode=null;drawEditor();return}
+ game.cropMode='mark';game.manualPoints[game.selectedPiece]=[];
+ setScannedShape(game.selectedPiece,[], 'đã đánh dấu trên ảnh');
+ drawEditor();
+};
+function pointsToShape(points,i){
+ if(!points.length)return [];
+ const region=imgRect(game.regions['p'+i]);
+ const rough=Math.max(6,Math.min(region.w,region.h)/18);
+ const jitterCutoff=Math.max(rough,Math.min((game.scanPitch[i]||rough*2)*.43,rough*3));
+ const diffs=[];
+ for(let a=0;a<points.length;a++)for(let b=a+1;b<points.length;b++){
+  for(const d of [Math.abs(points[a][0]-points[b][0]),Math.abs(points[a][1]-points[b][1])])if(d>jitterCutoff)diffs.push(d);
+ }
+ // Adjacent tile centers define a unit. Small horizontal/vertical jitter
+ // should never be interpreted as the tile spacing.
+ const step=diffs.length?Math.min(...diffs):game.scanPitch[i]||rough*2;
+ const left=Math.min(...points.map(p=>p[0])),top=Math.min(...points.map(p=>p[1]));
+ const shape=Array.from({length:5},()=>Array(5).fill(false));
+ for(const [x,y] of points){const c=Math.round((x-left)/step),r=Math.round((y-top)/step);
+  if(r<0||r>=5||c<0||c>=5)throw Error('Hình vượt quá 5×5. Hãy chấm đúng tâm các ô cùng kích thước.');
+  shape[r][c]=true;
+ }
+ return shape;
+}
+$('focusCrop').onclick=(e)=>{
+ const mode=game.cropMode,cv=game.cropViewport;
+ if(!mode||!cv||!game.screenshot)return;
+ const can=$('focusCrop'),bound=can.getBoundingClientRect();
+ const px=(e.clientX-bound.left)*can.width/bound.width,py=(e.clientY-bound.top)*can.height/bound.height;
+ const x=cv.region.x+(px-cv.left)/cv.k,y=cv.region.y+(py-cv.top)/cv.k;
+ if(x<cv.region.x||y<cv.region.y||x>cv.region.x+cv.region.w||y>cv.region.y+cv.region.h)return;
+ const i=game.selectedPiece;
+ if(mode==='sample'){
+  const clean=document.createElement('canvas');clean.width=picture.width;clean.height=picture.height;
+  const g=clean.getContext('2d',{willReadFrequently:true});g.drawImage(game.screenshot,0,0,clean.width,clean.height);
+  const pixels=g.getImageData(0,0,clean.width,clean.height);
+  const selected=samplePatch(pixels,x,y,2);
+  try{const read=scanPiece(pixels,game.regions['p'+i],selected);
+   game.manualPoints[i]=[];game.scanPitch[i]=read.pitch;
+   game.cropMode=null;
+   setScannedShape(i,read.shape,'quét lại theo màu đã chọn');
+   $('photoNote').textContent='Khối '+(i+1)+' đã quét theo màu bạn chọn: '+read.count+' ô. '+(read.warning?'Cảnh báo: '+read.warning+'. ':'')+'Đối chiếu rồi xác nhận.';
+  }catch(err){$('cropInstructions').textContent='Không đọc được: '+err.message+' Thử chọn giữa một ô khác hoặc dùng Chấm tâm từng ô.';}
+ }else if(mode==='mark'){
+  const pts=game.manualPoints[i];const before=pts.map(p=>p.slice());const near=Math.max(7,(game.scanPitch[i]||16)*.3);
+  const found=pts.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<near);
+  if(found>=0)pts.splice(found,1);else pts.push([x,y]);
+  try{const shape=pointsToShape(pts,i);
+   setScannedShape(i,shape,'đã đánh dấu trực tiếp trên ảnh');
+  }catch(err){game.manualPoints[i]=before;$('cropInstructions').textContent='Vị trí vừa chọn chưa hợp lệ: '+err.message;}
+  drawEditor();
+ }
+};
+$('clearBoard').onclick=()=>{game.board=Array.from({length:8},()=>Array(8).fill(false));markStale();drawBoard();};
+$('clearPieces').onclick=()=>{game.pieces=Array.from({length:3},blankPiece);game.autoPieces=[null,null,null];game.history=[[],[],[]];game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;game.edited=[true,true,true];game.source=['đã sửa tay','đã sửa tay','đã sửa tay'];markStale();drawPieces();drawEditor();};
+function applyDemo(){game.board=[
+'00000000','00000000','00000000','00000000','11001100','11101111','11101111','11101111'].map(s=>[...s].map(v=>v==='1'));
+ const defs=[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]]];game.pieces=defs.map(coords=>Array.from({length:5},(_,r)=>Array.from({length:5},(_,c)=>coords.some(p=>p[0]===r&&p[1]===c))));game.verified=[false,false,false];game.history=[[],[],[]];game.autoPieces=[null,null,null];game.edited=[true,true,true];game.source=['mẫu','mẫu','mẫu'];markStale();drawBoard();drawPieces();drawEditor();}
+$('demoBoard').onclick=()=>{applyDemo()};$('demoPieces').onclick=()=>{applyDemo()};
+function printBoard(board,effectCells=[],type='',clearRows=[],clearCols=[],zone=null){
+ const area=document.createElement('div');area.className='stepBoard';
+ const keys=new Set(effectCells.map(x=>x.join(',')));
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const el=document.createElement('div');let cls='stepCell';if(board[r][c])cls+=' filled';
+  if(keys.has(`${r+1},${c+1}`))cls+=type==='bomb'?' bomb':' new';
+  if(clearRows.includes(r+1)||clearCols.includes(c+1))cls+=' cleared';
+  if(zone){const dr=r+1-zone.r,dc=c+1-zone.c;if(zone.kind==='3'&&dr>=0&&dr<3&&dc>=0&&dc<3)cls+=' zone3';if(zone.kind==='h'&&dr===0&&dc>=0&&dc<5)cls+=' zoneh';if(zone.kind==='v'&&dc===0&&dr>=0&&dr<5)cls+=' zonev';}
+  el.className=cls;el.title=`H${r+1}–C${c+1}`;area.appendChild(el);
+ }
+ return area;
+}
+function outputSolution(data){const host=$('result');host.replaceChildren();
+ if(!data.found){
+  const problem=document.createElement('div');problem.className='err';problem.textContent='⚠️ '+(data.message||'Không có lời giải đặt đủ 3 khối.');host.appendChild(problem);
+  if(data.suggest_assists?.length){
+    const hint=document.createElement('p');hint.textContent='Không có cách đặt đủ 3 khối mà không dùng trợ. Chọn trợ để tìm chuỗi không chết:';host.appendChild(hint);
+    const choices=document.createElement('div');choices.className='aidChoices';
+    const labels={bomb:'💣 Thử BOM',single:'🔸 Thử NHÉT'};
+    for(const aid of data.suggest_assists){let b=document.createElement('button');b.textContent=labels[aid]||aid;b.onclick=()=>runSolver(aid);choices.appendChild(b);}host.appendChild(choices);
+    const note=document.createElement('p');note.className='hint';note.textContent='Trợ XÓA một khối hiện chưa được mô phỏng vì ảnh nhị phân không xác định được các khối liền nhau thuộc viên nào. Gợi ý trợ có thể không tìm được lời giải nếu đã hết chỗ.';host.appendChild(note);
+  }else{
+   const note=document.createElement('div');note.className='notice';note.textContent='Trợ đã chọn chưa tìm ra chuỗi đặt đủ 3 khối. Hãy kiểm tra lại hình khối, thử trợ khác hoặc xác nhận quy tắc của game.';host.appendChild(note);
+   const other=document.createElement('div');other.className='aidChoices';for(const aid of ['bomb','single'])if(aid!==$('assist').value){let b=document.createElement('button');b.textContent=aid==='bomb'?'💣 Thử BOM':'🔸 Thử NHÉT';b.onclick=()=>runSolver(aid);other.appendChild(b);}host.appendChild(other);
+  }
+  return;
+ }
+ const summary=document.createElement('div');summary.className='summary';
+ const metrics=[['Điểm xóa đường',data.total_points],['Số đường',data.total_lines],
+   ['Vùng trống 3×3',data.has_3x3?'CÓ ✓':'KHÔNG'],['Ngang 5 ô',data.has_horizontal_5?'CÓ ✓':'KHÔNG'],
+   ['Dọc 5 ô',data.has_vertical_5?'CÓ ✓':'KHÔNG'],['Số ô còn trống',data.empty_cells+'/64']];
+ for(const [label,value] of metrics){const e=document.createElement('div');e.className='metric';e.innerHTML='<span>'+escapeHTML(label)+'</span><strong>'+escapeHTML(String(value))+'</strong>';summary.appendChild(e);}host.appendChild(summary);
+ const verdict=document.createElement('div');verdict.className=data.total_points===0?'warnBad':data.requirements_met?'ready':'warnBad';
+ if(data.assist_used==='none' && data.total_points===0){
+  verdict.textContent='⚠ PHƯƠNG ÁN CUỐI CÙNG: 0 điểm, không xóa được đường nào. Đã tìm cách đặt đủ 3 khối không dùng trợ, tránh chết ngay. '+
+   (data.unmet_requirements.length?'Chưa giữ được: '+data.unmet_requirements.join(', ')+'. ':'')+
+   'Nên thử Bom/Nhét để có điểm nếu muốn.';
+ }else if(data.requirements_met){
+  verdict.textContent='✓ Đã đặt đủ khối và giữ cả 3 vùng trống. '+(data.exact?'Đã duyệt hết nhánh trong mô hình hiện tại.':'Có giới hạn nhánh; điểm có thể chưa tối ưu tuyệt đối.');
+ }else{
+  verdict.textContent='⚠ Đặt đủ 3 khối, ăn '+data.total_points+' điểm, nhưng chưa giữ được: '+data.unmet_requirements.join(', ')+'. Đây là phương án dự phòng; cân nhắc độ thoáng.';
+ }
+ host.appendChild(verdict);
+ const line=document.createElement('div');line.className='notice';
+ line.textContent=(data.assist_used==='none'?'Không dùng trợ. ':'Có dùng trợ '+(data.assist_used==='bomb'?'BOM':'NHÉT')+'. ')+
+  (data.empty3_count?`${data.empty3_count} vị trí 3×3; `:'')+
+  (data.horizontal5_count?`${data.horizontal5_count} đoạn ngang 5; `:'')+
+  (data.vertical5_count?`${data.vertical5_count} đoạn dọc 5.`:'');host.appendChild(line);
+ if(data.suggest_assists?.length){
+  const note=document.createElement('p');note.className='hint';note.textContent=data.fallback_no_points?'Đây là nước đi 0 điểm (ưu tiên thấp nhất). Thử trợ để tìm cách ăn đường:':'Bạn có thể thử trợ để tăng điểm và giữ các vùng trống:';host.appendChild(note);
+  const choices=document.createElement('div');choices.className='aidChoices';
+  for(const aid of data.suggest_assists){const b=document.createElement('button');b.textContent=aid==='bomb'?'💣 Thử BOM':'🔸 Thử NHÉT';b.onclick=()=>runSolver(aid);choices.appendChild(b);}host.appendChild(choices);
+ }
+ data.steps.forEach((s,index)=>{
+  const p=document.createElement('div');p.className='step';let head;
+  if(s.type==='piece')head=`Bước ${index+1}: Khối ${s.piece} → H${s.row}–C${s.col}`;
+  else if(s.type==='bomb')head=`Bước ${index+1}: 💣 Bom tâm H${s.row}–C${s.col}`;
+  else head=`Bước ${index+1}: 🔸 Nhét tại H${s.row}–C${s.col}`;
+  const cleared=[...s.cleared_rows.map(v=>'hàng '+v),...s.cleared_cols.map(v=>'cột '+v)];
+  p.innerHTML='<div class="stephead">'+escapeHTML(head)+'</div><p>Ăn '+(cleared.length?escapeHTML(cleared.join(', ')):'0 đường')+' • '+s.points+' điểm</p>';
+  const wrap=document.createElement('div');wrap.className='boardsPair';
+  const first=document.createElement('div');first.className='boardVisual';const caption1=document.createElement('div');caption1.className='hint';caption1.textContent=s.type==='bomb'?'Tâm + chữ thập đỏ (trước nổ)':'Gạch xanh = ô vừa đặt (trước xóa đường)';first.appendChild(caption1);
+  first.appendChild(printBoard(s.placed_board||s.before_board,s.effect_cells||s.cells||[],s.type,s.cleared_rows,s.cleared_cols));
+  const second=document.createElement('div');second.className='boardVisual';const caption2=document.createElement('div');caption2.className='hint';caption2.textContent='Bàn SAU khi xóa đường';second.appendChild(caption2);second.appendChild(printBoard(s.board));
+  wrap.append(first,second);p.appendChild(wrap);host.appendChild(p);
+ });
+ const zoneHeader=document.createElement('h3');zoneHeader.textContent='Kiểm tra 3 vùng trống sau bước cuối';zoneHeader.style.fontSize='14px';host.appendChild(zoneHeader);
+ const zones=document.createElement('div');zones.className='finalZones';
+ for(const [kind,locations,title] of [['3',data.empty3_locations,'3×3'],['h',data.horizontal5_locations,'Ngang 5 ô'],['v',data.vertical5_locations,'Dọc 5 ô']]){
+  const section=document.createElement('div');section.className='finalZone';
+  const label=document.createElement('div');label.className='hint';label.textContent=locations.length?title+' · H'+locations[0][0]+'–C'+locations[0][1]:title+' · Chưa có';section.appendChild(label);
+  const zone=locations.length?{r:locations[0][0],c:locations[0][1],kind}:null;
+  section.appendChild(printBoard(data.final_board,[], '',[],[],zone));zones.appendChild(section);
+ }host.appendChild(zones);
+ const note=document.createElement('p');note.className='hint';note.textContent='Đã xét '+data.states.toLocaleString('vi-VN')+' phép đặt. '+(data.exact?'Duyệt hết các trạng thái hợp lệ theo luật hiện tại. ':'Có cắt nhánh, điểm có thể chưa tối ưu. ')+(data.provisional_score?'Chưa xác nhận công thức điểm khi ăn 5+ đường. ':'')+data.aid_note;host.appendChild(note);
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function runSolver(aid){
+ const pieces=game.pieces.map(p=>p.flatMap((row,r)=>row.flatMap((v,c)=>v?[[r,c]]:[])));
+ if(!game.verified.every(Boolean)||![0,1,2].every(i=>checkPiece(i).valid)){alert('Hãy sửa và xác nhận từng khối 1, 2, 3 trước khi giải.');return;}
+ cancelActiveSolve();
+ const id=solveId, revision=game.revision, host=$('result');
+ const input={id,board:game.board.map(row=>row.slice()),pieces,mode:$('mode').value,assist:aid,search:$('search').value};
+ game.running=true;updateReady();
+ host.innerHTML='<div class="notice" role="status" id="solverProgress">Đang tìm nước đi trên thiết bị... </div>';
+ const live=()=>id===solveId&&revision===game.revision;
+ function finish(result,error){
+  if(!live())return;
+  if(activeWorker){activeWorker.terminate();activeWorker=null;}game.running=false;updateReady();
+  if(error){host.innerHTML='<div class="err">Lỗi: '+escapeHTML(String(error))+'</div>';return;}
+  try{outputSolution(result);document.querySelector('.last')?.scrollIntoView({behavior:'smooth',block:'start'});}
+  catch(err){host.innerHTML='<div class="err">Không thể vẽ lời giải: '+escapeHTML(err.message)+'</div>';}
+ }
+ // On GitHub Pages/Web HTTPS, run the heavy search off the UI thread.
+ if(typeof Worker!=='undefined'&&location.protocol!=='file:'){
+  try{
+   const worker=new Worker(new URL('./solver-worker.js',location.href));activeWorker=worker;
+   worker.onmessage=e=>{
+    if(!live())return;
+    const msg=e.data;if(msg.id!==id)return;
+    if(msg.type==='progress'){
+      const n=$('solverProgress');if(n)n.textContent=`Đang duyệt bước ${msg.info.stage}/${msg.info.total} • ${msg.info.states.toLocaleString('vi-VN')} phép đặt`;
+    }else if(msg.type==='result')finish(msg.result,null);
+    else if(msg.type==='error')finish(null,msg.error);
+   };
+   worker.onerror=e=>{if(live())finish(null,'Không tải được solver-worker.js. Hãy tải đủ 3 file của website lên cùng thư mục GitHub Pages.');worker.terminate();};
+   worker.postMessage(input);return;
+  }catch(err){if(activeWorker){activeWorker.terminate();activeWorker=null;}}
+ }
+ // file:// preview fallback: runs locally but may briefly block the page.
+ await new Promise(resolve=>setTimeout(resolve,40));
+ if(!live())return;
+ try{
+  if(!window.ShopeeSolver)throw Error('Thiếu file solver-engine.js.');
+  finish(window.ShopeeSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search),null);
+ }catch(err){finish(null,err.message);}
+}
+$('cancelSolve').onclick=()=>{cancelActiveSolve();game.running=false;updateReady();$('result').innerHTML='<div class="notice">Đã hủy tìm kiếm. Bạn có thể chọn mức Nhanh hoặc giải lại.</div>';};
+$('solveBtn').onclick=()=>runSolver($('assist').value);
+drawBoard();drawPieces();drawEditor();drawImage();
+// Optional on iOS: use Share → Add to Home Screen. Offline after first load.
+if('serviceWorker' in navigator && location.protocol==='https:'){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script></body></html>
