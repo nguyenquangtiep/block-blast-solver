@@ -1,4 +1,4 @@
-/* Shopee Block Solver V9 — pure JS, no API/server/dependencies.
+/* Block Puzzle Solver V9 — pure JS, no API/server/dependencies.
    Rules ported from V8 Python (with identical priorities, safety checks,
    step snapshots and 8x8 bitboard semantics). */
 (function (root) {
@@ -230,6 +230,6 @@ function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',
   provisional_score:steps.some(s=>s.cleared_rows.length+s.cleared_cols.length>=5),
   warning:(fallbackNoPoints?'Phương án 0 điểm chỉ là lựa chọn cuối cùng. ':'')+(unmet.length?'Chưa giữ được: '+unmet.join(', ')+'.':'')};
 }
-root.ShopeeSolver={solve,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,place,placements};
-if(typeof module!=='undefined'&&module.exports)module.exports=root.ShopeeSolver;
+root.BlockPuzzleSolver={solve,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,place,placements};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.BlockPuzzleSolver;
 })(typeof self!=='undefined'?self:globalThis);

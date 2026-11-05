@@ -1,7 +1,7 @@
 {
-  "name": "Shopee Xếp Gạch – Bộ giải V9",
+  "name": "Block Puzzle Solver – Bộ giải Xếp Gạch V9",
   "short_name": "Xếp Gạch",
-  "description": "Bộ giải Shopee Block Blast 8×8 chạy trên điện thoại, không cần server.",
+  "description": "Bộ giải xếp gạch 8×8 chạy trên điện thoại, không cần server.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

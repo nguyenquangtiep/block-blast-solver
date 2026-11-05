@@ -1,13 +1,13 @@
-# Shopee Xếp Gạch — Web tĩnh V9
+# Block Puzzle Solver — Web tĩnh V9
 
-**Chạy 100% trong trình duyệt, không cần Python/Ollama/API/backend.** Tối ưu layout di động (bao gồm iPhone 17 Pro Max), hoạt động trên GitHub Pages và có hỗ trợ lưu vào màn hình chính iPhone. Ảnh chụp Shopee được xử lý trên chính thiết bị, không gửi lên máy chủ.
+**Chạy 100% trong trình duyệt, không cần Python/Ollama/API/backend.** Tối ưu layout di động (bao gồm iPhone 17 Pro Max), hoạt động trên GitHub Pages và có hỗ trợ lưu vào màn hình chính iPhone. Ảnh chụp trò chơi được xử lý trên chính thiết bị, không gửi lên máy chủ.
 
 ## Cách đưa lên GitHub Pages (không cần chạy code)
 
-1. Vào GitHub → **New repository** (ví dụ tên `shopee-block-solver`) → tạo repository dạng **Public** (GitHub Pages hỗ trợ repo công khai trên tài khoản Free).
+1. Vào GitHub → **New repository** (ví dụ tên `block-puzzle-solver`) → tạo repository dạng **Public** (GitHub Pages hỗ trợ repo công khai trên tài khoản Free).
 2. Mở repository → **Add file → Upload files** → tải lên **toàn bộ file trong thư mục này** vào *thư mục gốc* (đừng chỉ tải `index.html`). Chọn **Commit changes**.
 3. Mở **Settings → Pages** → `Build and deployment` → `Source: Deploy from a branch` → `Branch: main`, thư mục `/(root)` → **Save**.
-4. GitHub hiển thị đường dẫn trang sau khi xuất bản, thường là `https://TEN-TAI-KHOAN.github.io/shopee-block-solver/`. Thay `TEN-TAI-KHOAN` bằng tên GitHub của bạn. Thông thường việc xuất bản có thể không tức thời.
+4. GitHub hiển thị đường dẫn trang sau khi xuất bản, thường là `https://TEN-TAI-KHOAN.github.io/block-puzzle-solver/`. Thay `TEN-TAI-KHOAN` bằng tên GitHub của bạn. Thông thường việc xuất bản có thể không tức thời.
 5. Mở đường dẫn bằng **Safari trên iPhone** → nút chia sẻ → **Add to Home Screen / Thêm vào MH chính** để dùng như ứng dụng.
 
 > Nếu người dùng muốn sử dụng offline: truy cập và mở đủ trang **một lần khi đang có mạng**. Các file ứng dụng sẽ được cache nhờ service worker trên HTTPS (tính năng cache tùy trình duyệt và dung lượng thiết bị; không đảm bảo lưu vĩnh viễn).
@@ -51,13 +51,13 @@ icon-512.png          Biểu tượng thiết bị
 
 ## Giới hạn thực tế
 
-- Không có tích hợp trực tiếp với trò chơi Shopee, chỉ hiển thị lời giải để bạn đặt thủ công.
+- Không có tích hợp trực tiếp với trò chơi bên ngoài, chỉ hiển thị lời giải để bạn đặt thủ công.
 - Trên máy yếu, tìm kiếm trợ sâu có thể tốn CPU/RAM; thử mức **Nhanh**, sau đó **Chính xác** nếu cần.
 - iPhone: giao diện đã thử bằng trình duyệt Chromium mô phỏng kích thước điện thoại, **chưa thử trên iPhone 17 Pro Max vật lý / Safari iOS**.
 - Bàn cờ phải đọc đúng, 3 khối phải được xác nhận. Đặc biệt cần kiểm tra khối bị cùng màu dính ô hoặc khối chéo.
 
 ## Kiểm thử và phát hành phiên bản này
 
-- Đã thử xử lý ảnh Shopee thực tế 05/11/2026 trong Chromium giả lập màn hình mobile: đọc đúng bàn, 3 khối, tìm và vẽ đúng chuỗi Nhét 700 điểm / 3 đường.
+- Đã thử xử lý ảnh chụp trò chơi thực tế 05/11/2026 trong Chromium giả lập màn hình mobile: đọc đúng bàn, 3 khối, tìm và vẽ đúng chuỗi Nhét 700 điểm / 3 đường.
 - Đã kiểm tra giải JS không trợ / Bom / Nhét, trường hợp 0 điểm dự phòng, không có cách đặt đủ 3 khối, và Web Worker chạy tách biệt.
 - Giao diện đã thử ở 390–434 CSS px và 1366 px, không tràn ngang trong bộ thử. Chưa thử thiết bị iPhone 17 Pro Max vật lý hoặc Safari iOS.

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shopee Xếp Gạch – Bộ giải web V9</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V9</title>
 <meta name="theme-color" content="#1456df"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -62,7 +62,7 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 }
 @media(max-width:360px){.compareEditor{grid-template-columns:1fr;gap:10px}.originalPane #focusCrop{max-height:205px;object-fit:contain}.editorGrid{max-width:330px}.finalZones{gap:4px}}
 </style></head><body>
-<header><div class="tag">Bản V9 • Web tĩnh • Safari iPhone</div><h1>🧩 Bộ giải Shopee Xếp Gạch</h1><p>Giải trên thiết bị • Không cần Python, tài khoản hay máy chủ • Nhận ảnh, sửa khối và tìm nước đi</p></header>
+<header><div class="tag">Bản V9 • Web tĩnh • Safari iPhone</div><h1>🧩 Bộ giải Xếp Gạch</h1><p>Giải trên thiết bị • Không cần Python, tài khoản hay máy chủ • Nhận ảnh, sửa khối và tìm nước đi</p></header>
 <main>
 <section class="panel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc tải ảnh. Chọn lần lượt bốn vùng nếu nhận sai: bàn 8×8 và từng khối.</p>
@@ -120,7 +120,7 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 </section>
 <section class="panel last"><h2>3. Lời giải</h2><p class="sub">Tọa độ H1–H8 từ trên xuống, C1–C8 từ trái qua. Vị trí là ô trên-trái của khối.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và khối rồi nhấn <b>Tìm nước đi</b>. Chương trình chỉ chọn kết quả đặt được toàn bộ 3 khối.</div></div></section>
-</main><footer>Web tĩnh • Ảnh xử lý trên thiết bị của bạn • Không tự thao tác trong Shopee • Kết quả phụ thuộc độ chính xác của 8×8 và 3 khối.</footer>
+</main><footer>Web tĩnh • Ảnh xử lý trên thiết bị của bạn • Không tự thao tác trong trò chơi • Kết quả phụ thuộc độ chính xác của 8×8 và 3 khối.</footer>
 <script src="./solver-engine.js"></script>
 <script>
 'use strict';
@@ -145,7 +145,7 @@ function markStale(){cancelActiveSolve();game.running=false;game.revision++;$('r
 function cellsOf(i){return game.pieces[i].flatMap((row,r)=>row.flatMap((v,c)=>v?[[r,c]]:[]));}
 function checkPiece(i){const cells=cellsOf(i),n=cells.length;
  if(!n)return {valid:false,count:0,reason:'Chưa có ô nào. Hãy thêm các ô giống ảnh.'};
- // Diagonal connectivity is allowed because Shopee sometimes supplies diagonal pieces.
+ // Diagonal connectivity is allowed because some puzzles include diagonal pieces.
  const ids=new Set(cells.map(([r,c])=>r+','+c)),seen=new Set([cells[0].join(',')]),stack=[cells[0]];
  while(stack.length){const [r,c]=stack.pop();for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
   if(!dr&&!dc)continue;const k=(r+dr)+','+(c+dc);if(ids.has(k)&&!seen.has(k)){seen.add(k);stack.push([r+dr,c+dc]);}
@@ -224,9 +224,9 @@ $('verifyPiece').onclick=()=>{const i=game.selectedPiece,validation=checkPiece(i
 function defaultRegions(){const w=picture.width,h=picture.height,large=w>=650,boardWidth=(large?.94:.88)*w,br=boardWidth/h;return {
  board:{x:large?.03:.06,y:large?.286:.28,w:large?.94:.88,h:br},p0:{x:.065,y:.745,w:.27,h:.11},p1:{x:.365,y:.745,w:.27,h:.11},p2:{x:.67,y:.745,w:.27,h:.11}
 };}
-function loadRegions(){game.regions=defaultRegions();try{const saved=JSON.parse(localStorage.getItem('shopeeSolverRegionsV6')||'null');if(saved&&saved.ratio&&Math.abs(saved.ratio-picture.width/picture.height)<.035)game.regions=saved.regions;}catch(e){} }
-function saveRegions(){try{localStorage.setItem('shopeeSolverRegionsV6',JSON.stringify({ratio:picture.width/picture.height,regions:game.regions}))}catch(e){}}
-function drawImage(){ctx.clearRect(0,0,picture.width,picture.height);if(!game.screenshot){ctx.fillStyle='#e6edf8';ctx.fillRect(0,0,picture.width,picture.height);ctx.fillStyle='#627594';ctx.font='16px Segoe UI,Arial';ctx.textAlign='center';ctx.fillText('Dán hoặc chọn ảnh màn hình Shopee',picture.width/2,picture.height/2);return}
+function loadRegions(){game.regions=defaultRegions();try{const saved=JSON.parse(localStorage.getItem('blockPuzzleSolverRegionsV9')||'null');if(saved&&saved.ratio&&Math.abs(saved.ratio-picture.width/picture.height)<.035)game.regions=saved.regions;}catch(e){} }
+function saveRegions(){try{localStorage.setItem('blockPuzzleSolverRegionsV9',JSON.stringify({ratio:picture.width/picture.height,regions:game.regions}))}catch(e){}}
+function drawImage(){ctx.clearRect(0,0,picture.width,picture.height);if(!game.screenshot){ctx.fillStyle='#e6edf8';ctx.fillRect(0,0,picture.width,picture.height);ctx.fillStyle='#627594';ctx.font='16px Segoe UI,Arial';ctx.textAlign='center';ctx.fillText('Dán hoặc chọn ảnh màn hình trò chơi',picture.width/2,picture.height/2);return}
 ctx.drawImage(game.screenshot,0,0,picture.width,picture.height);const colors={board:'#61f0aa',p0:'#ffb354',p1:'#f889c0',p2:'#62ddff'};ctx.lineWidth=3;ctx.font='bold 14px system-ui';ctx.textAlign='left';for(const [k,v] of Object.entries(game.regions)){
  if(!v)continue;let x=v.x*picture.width,y=v.y*picture.height,w=v.w*picture.width,h=v.h*picture.height;ctx.strokeStyle=colors[k];ctx.strokeRect(x,y,w,h);ctx.fillStyle=colors[k];ctx.fillText(({board:'Bàn 8×8',p0:'Khối 1',p1:'Khối 2',p2:'Khối 3'})[k],x+3,Math.max(15,y-4));}
  if(game.first){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(game.first.x,game.first.y,5,0,7);ctx.fill();}}
@@ -310,7 +310,7 @@ function scanPiece(imageData,region,selectedColor=null){
  const hx=Array(W).fill(0),hy=Array(H).fill(0);
  for(const [x,y] of relevant){hx[x-x0]++;hy[y-y0]++;}
  const bx=tileBands(hx),by=tileBands(hy);
- // V6 backup for Shopee's BEVELED TILES: adjacent same-color squares
+ // V6 backup for BEVELED TILES: adjacent same-color squares
  // often merge into a single color band. Use the colored bounding rectangle
  // plus a tile pitch scaled from the screenshot (not from a merged band).
  function fallbackFromBounds(){
@@ -587,8 +587,8 @@ async function runSolver(aid){
  await new Promise(resolve=>setTimeout(resolve,40));
  if(!live())return;
  try{
-  if(!window.ShopeeSolver)throw Error('Thiếu file solver-engine.js.');
-  finish(window.ShopeeSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search),null);
+  if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
+  finish(window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search),null);
  }catch(err){finish(null,err.message);}
 }
 $('cancelSolve').onclick=()=>{cancelActiveSolve();game.running=false;updateReady();$('result').innerHTML='<div class="notice">Đã hủy tìm kiếm. Bạn có thể chọn mức Nhanh hoặc giải lại.</div>';};
