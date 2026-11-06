@@ -35,3 +35,44 @@ const one=s.solve(testboard,[[[0,0]]]);assert.equal(one.total_points,300);assert
 const checker=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>(r+c)%2===0));
 assert.equal(s.solve(checker,[[[0,0],[0,1]]]).found,false);
 console.log('ALL JS SOLVER TESTS PASS');
+// V10: clearing-event breakdown must distinguish singles from simultaneous clears.
+const group700=single.clearing_groups;
+assert.deepEqual(group700,[{lines:1,count:1,points:300},{lines:2,count:1,points:400}]);
+assert.equal(group700.reduce((v,g)=>v+g.count*g.points,0),single.total_points);
+const removed=s.solve(board,pieces,'score','delete','accurate');
+assert.equal(removed.found,true);
+assert.equal(removed.steps[0].type,'delete');
+assert.ok([1,2,3].includes(removed.deleted_piece));
+assert.equal(removed.steps[0].deleted_piece,removed.deleted_piece);
+assert.deepEqual(removed.steps[0].board,board);
+assert.equal(removed.steps.filter(st=>st.type==='piece').length,2);
+assert.equal(removed.steps.some(st=>st.type==='piece'&&st.piece===removed.deleted_piece),false);
+assert.equal(removed.steps.length,3); // delete before the remaining two pieces
+for(let i=1;i<removed.steps.length;i++)assert.deepEqual(removed.steps[i].before_board,removed.steps[i-1].board);
+assert.equal(removed.clearing_groups.reduce((v,g)=>v+g.count*g.points,0),removed.total_points);
+const deleted2=s.solve(board,pieces,'score','delete','accurate',null,'1');
+assert.equal(deleted2.deleted_piece,2);
+assert.equal(deleted2.steps.filter(st=>st.type==='piece').length,2);
+const deletedEmpty=s.solve(empty,pieces,'score','delete','fast');
+assert.equal(deletedEmpty.total_points,0);
+assert.equal(deletedEmpty.steps.filter(st=>st.type==='piece').length,2);
+assert.ok(deletedEmpty.requirements_met);
+const impossibleDelete=s.solve(checker,[[[0,0],[0,1]],[[0,0],[0,1]],[[0,0],[0,1]]],'score','delete','fast');
+assert.equal(impossibleDelete.found,false);
+console.log('ALL V10 DELETE + SCORE BREAKDOWN TESTS PASS');
+
+// V10.2: delete illustration uses the exact canonical piece from the input.
+assert.ok(Array.isArray(removed.offered_shapes));
+assert.equal(removed.offered_shapes.length,3);
+assert.deepEqual(removed.steps[0].deleted_shape,removed.offered_shapes[removed.deleted_piece-1]);
+assert.ok(removed.steps[0].deleted_shape.length>0);
+assert.equal(single.offered_shapes,null);
+const emptyStats=s.assess(0n);
+assert.equal(emptyStats.count3,36);
+assert.equal(emptyStats.countH,32);
+assert.equal(emptyStats.countV,32);
+assert.equal(emptyStats.longestH,8);
+assert.equal(emptyStats.longestV,8);
+assert.equal(emptyStats.empty,64);
+assert.equal(-emptyStats.minusIsolated,0);
+console.log('ALL V10.2 VISUAL DATA + METRIC TESTS PASS');

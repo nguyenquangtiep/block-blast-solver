@@ -1,63 +1,35 @@
-# Block Puzzle Solver — Web tĩnh V9
+# Block Puzzle Solver V10.4 — Website tĩnh
 
-**Chạy 100% trong trình duyệt, không cần Python/Ollama/API/backend.** Tối ưu layout di động (bao gồm iPhone 17 Pro Max), hoạt động trên GitHub Pages và có hỗ trợ lưu vào màn hình chính iPhone. Ảnh chụp trò chơi được xử lý trên chính thiết bị, không gửi lên máy chủ.
+Ứng dụng web HTML/CSS/JavaScript chạy trên GitHub Pages, không cần server Python. Ảnh và phép giải được xử lý trên thiết bị.
 
-## Cách đưa lên GitHub Pages (không cần chạy code)
+## Cập nhật V10.4
 
-1. Vào GitHub → **New repository** (ví dụ tên `block-puzzle-solver`) → tạo repository dạng **Public** (GitHub Pages hỗ trợ repo công khai trên tài khoản Free).
-2. Mở repository → **Add file → Upload files** → tải lên **toàn bộ file trong thư mục này** vào *thư mục gốc* (đừng chỉ tải `index.html`). Chọn **Commit changes**.
-3. Mở **Settings → Pages** → `Build and deployment` → `Source: Deploy from a branch` → `Branch: main`, thư mục `/(root)` → **Save**.
-4. GitHub hiển thị đường dẫn trang sau khi xuất bản, thường là `https://TEN-TAI-KHOAN.github.io/block-puzzle-solver/`. Thay `TEN-TAI-KHOAN` bằng tên GitHub của bạn. Thông thường việc xuất bản có thể không tức thời.
-5. Mở đường dẫn bằng **Safari trên iPhone** → nút chia sẻ → **Add to Home Screen / Thêm vào MH chính** để dùng như ứng dụng.
-
-> Nếu người dùng muốn sử dụng offline: truy cập và mở đủ trang **một lần khi đang có mạng**. Các file ứng dụng sẽ được cache nhờ service worker trên HTTPS (tính năng cache tùy trình duyệt và dung lượng thiết bị; không đảm bảo lưu vĩnh viễn).
+- **Ba mục đầu nằm trên một hàng** tại desktop: ảnh bàn cờ, bàn 8×8 và ba khối, chỉnh khối cùng tùy chọn giải.
+- **Phóng lớn ảnh tải lên**, bàn 8×8, mẫu ảnh gốc và lưới chỉnh 5×5, tăng kích thước ô có thể chạm/bấm.
+- **Lời giải chiếm riêng một hàng dưới** và hiển thị **đầy đủ mọi bước cùng lúc**. Mỗi bước đặt có hai hình bàn cờ trước và sau khi xóa hàng/cột. Không còn nút mũi tên chuyển bước.
+- Bước dùng trợ **Xóa** vẫn minh họa ba khối, có dấu X đỏ ở khối bị bỏ.
+- Trên desktop, trang **cho phép cuộn dọc** để các bảng không bị thu nhỏ hoặc cắt mất nội dung, nhưng không cần cuộn ngang. Trên điện thoại các khu vực xếp dọc.
+- Giữ nguyên thuật toán V10.3, tính điểm, chế độ không trợ/Bom/Nhét/Xóa, các chỉ số độ thoáng và cách đọc/sửa ảnh.
 
 ## Cách dùng
 
-1. **Chọn ảnh** từ Ảnh/Thư viện trên iPhone (hoặc Ctrl+V ảnh khi dùng máy tính) → **Đọc ảnh**.
-2. Kiểm tra bàn cờ 8×8 và **tất cả ba khối**. Nếu nhận sai, sửa ô 5×5 hoặc chọn màu/chấm tâm ô ngay trên ảnh.
-3. **Xác nhận khối 1 → 2 → 3**, rồi chọn ưu tiên / trợ / mức tìm kiếm.
-4. Bấm **TÌM NƯỚC ĐI**. Web Worker thực hiện thuật toán, giao diện vẫn tương tác được; có nút **Hủy tìm kiếm**.
-5. Xem thứ tự đặt khối, tọa độ H/C, điểm, bàn trước/sau xóa và vị trí vùng trống 3×3, ngang 5, dọc 5.
+1. Bấm **Chọn ảnh** hoặc dán ảnh bằng Ctrl+V trên máy tính, rồi chọn **Đọc ảnh**. Nếu nhận sai, chọn vùng quét và chạm hai góc để chỉnh lại.
+2. Đối chiếu bàn 8×8 và 3 khối; bấm ô để sửa. Lưới khối 5×5 ở mục **Chỉnh khối & giải**. Không cần xác nhận riêng mỗi khối.
+3. Chọn ưu tiên giải, trợ (Không trợ/Bom/Nhét/Xóa) và mức tìm kiếm rồi bấm **Tìm nước đi**.
+4. Cuộn xuống khu **Lời giải** để xem thống kê và tất cả ảnh từng bước.
 
-## Luật được mô phỏng
+## Luật & lưu ý
 
-- Bàn **8×8**, đúng vị trí và hướng hình khối, **không tự xoay/lật**.
-- Xóa đủ hàng và cột sau mỗi bước đặt; điểm 1 đường = 300, 2 = 400, 3 = 600, 4 = 800. Điểm 5+ đường chưa xác minh, hiển thị cảnh báo.
-- **Không dùng trợ:** ưu tiên đặt đủ 3 khối, ăn đường + giữ đủ 3 vùng trống (3×3, ngang 5, dọc 5); nếu không có, vẫn chọn lời giải ăn đường ít thoáng hơn; nếu bất khả thi, vẫn vẽ lời giải **0 điểm** đặt được đủ 3 khối. Không đề xuất chuỗi dở dang có thể chết trước khi hết khối.
-- **Nhét:** đặt đúng 1 ô trống ở bước bất kỳ, có thể xóa đường; **Bom:** xóa chữ thập tối đa 5 ô, tâm có thể ở ô trống nếu đụng ít nhất một ô đã có gạch. Cả hai dùng tối đa 1 trợ mỗi lượt và không được dùng sau khi rơi vào trạng thái chết ngay.
-- **Xóa gạch:** chưa mô phỏng vì ảnh 8×8 không đủ thông tin phân biệt từng viên khối đã đặt.
-- Tùy chọn tìm kiếm: Nhanh / Chính xác / Rất sâu. Khi cắt nhánh (`exact=false`), lời giải **không được coi là tối ưu tuyệt đối**. Nếu hình nhận diện sai, kết quả không đáng tin cậy.
+- Điểm ăn 1, 2, 3, 4 đường cùng lúc: 300, 400, 600, 800. Hai lần ăn một đường riêng biệt được 600, không nhầm với 400 điểm ăn đôi.
+- Ưu tiên điểm và ba vùng thoáng (3×3, ngang 5, dọc 5). Khi không ăn được đường, không trợ vẫn có phương án dự phòng 0 điểm nếu đặt đủ 3 khối.
+- Trợ Xóa loại một **khối đang chờ đặt**, không xóa gạch đã có trên bàn; khi dùng chỉ đặt hai khối còn lại.
+- Lời giải không được bỏ dở một khối khiến bàn thua. Phương án có cắt nhánh có thể không tối ưu tuyệt đối.
+- Mọi ảnh đã quét nên được kiểm tra trước khi thực hiện trên trò chơi.
 
-## Các file cần có
+## Deploy GitHub Pages
 
-```
-index.html            Giao diện responsive và nhận diện ảnh (Canvas)
-solver-engine.js      Thuật toán JS thuần, bitboard BigInt
-solver-worker.js      Chạy tìm kiếm nền không khóa giao diện
-sw.js                 Cache offline sau khi đã tải trang
-site.webmanifest      Thêm vào màn hình chính iPhone
-icon-192.png          Biểu tượng thiết bị
-icon-512.png          Biểu tượng thiết bị
-.nojekyll             Giữ nguyên cấu trúc file trên GitHub Pages
-```
+Giải nén ZIP, tải toàn bộ file vào **thư mục gốc** repository (bao gồm `index.html`, `solver-engine.js`, `solver-worker.js`, `sw.js`, `site.webmanifest`, hai icon PNG và `.nojekyll`). Ở GitHub: **Settings → Pages → Deploy from a branch → main → /(root)**. Nếu trang vẫn hiển thị bản cũ, hãy tải lại sau khi cache/service worker được cập nhật.
 
-## Kiểm tra tại máy tính trước khi đưa lên GitHub
+## Kiểm thử
 
-- Nếu có Python: trong thư mục này mở PowerShell rồi chạy `python -m http.server 8000`, sau đó mở `http://127.0.0.1:8000`.
-- Nếu không cần thử local, chỉ cần upload GitHub Pages như hướng dẫn trên.
-- Có thể mở `index.html` trực tiếp để xem/giải bằng JS (chế độ dự phòng chạy trên luồng giao diện; có thể bị khựng khi duyệt nhiều nhánh). Website xuất bản HTTPS dùng Web Worker mượt hơn.
-- Bài kiểm thử logic cho lập trình viên: chạy `node tests/test-solver.js`. Node không cần cho việc sử dụng website.
-
-## Giới hạn thực tế
-
-- Không có tích hợp trực tiếp với trò chơi bên ngoài, chỉ hiển thị lời giải để bạn đặt thủ công.
-- Trên máy yếu, tìm kiếm trợ sâu có thể tốn CPU/RAM; thử mức **Nhanh**, sau đó **Chính xác** nếu cần.
-- iPhone: giao diện đã thử bằng trình duyệt Chromium mô phỏng kích thước điện thoại, **chưa thử trên iPhone 17 Pro Max vật lý / Safari iOS**.
-- Bàn cờ phải đọc đúng, 3 khối phải được xác nhận. Đặc biệt cần kiểm tra khối bị cùng màu dính ô hoặc khối chéo.
-
-## Kiểm thử và phát hành phiên bản này
-
-- Đã thử xử lý ảnh chụp trò chơi thực tế 05/11/2026 trong Chromium giả lập màn hình mobile: đọc đúng bàn, 3 khối, tìm và vẽ đúng chuỗi Nhét 700 điểm / 3 đường.
-- Đã kiểm tra giải JS không trợ / Bom / Nhét, trường hợp 0 điểm dự phòng, không có cách đặt đủ 3 khối, và Web Worker chạy tách biệt.
-- Giao diện đã thử ở 390–434 CSS px và 1366 px, không tràn ngang trong bộ thử. Chưa thử thiết bị iPhone 17 Pro Max vật lý hoặc Safari iOS.
+Đã thử bằng Chromium trên các kích thước 1280×720, 1366×768, 1920×1080 và 430×932. Bài kiểm tra bằng ảnh thực tế trả kết quả Nhét 700 điểm, **4 bước hiện đồng thời**. Đã thử trợ Xóa cho một bước xóa và hai bước đặt. Chưa kiểm thử trực tiếp Safari iPhone vật lý.

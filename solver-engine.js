@@ -1,4 +1,4 @@
-/* Block Puzzle Solver V9 — pure JS, no API/server/dependencies.
+/* Block Puzzle Solver V10.2 — pure JS, no API/server/dependencies.
    Rules ported from V8 Python (with identical priorities, safety checks,
    step snapshots and 8x8 bitboard semantics). */
 (function (root) {
@@ -174,22 +174,46 @@ function solveAssisted(board,pieces,assist,mode,beam,progress){
   const k=rank(s,mode);if(lexGreater(k,bestRank)){best=s;bestRank=k;}}
  return {best,visited,exact};
 }
-function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',progress){
+// "Xóa" removes ONE of the three offered pieces; it does not erase cells already on the board.
+// Delete must occur before placing the remaining two pieces, avoiding any unwinnable intermediate state.
+function solveDelete(board,pieces,beam,progress,deleteChoice='auto'){
+ if(pieces.length!==3)throw Error('Trợ Xóa yêu cầu đúng 3 khối được cho.');
+ const choices=deleteChoice==='auto'?[0,1,2]:[Number(deleteChoice)];
+ if(choices.some(i=>!Number.isInteger(i)||i<0||i>=3))throw Error('Chọn khối để xóa không hợp lệ.');
+ let winner=null,winnerRank=null,visited=0,exact=true;
+ for(const deleted of choices){
+  const indices=[0,1,2].filter(i=>i!==deleted),subset=indices.map(i=>pieces[i]);
+  const result=solveOrdinary(board,subset,'score',beam,progress);
+  visited+=result.visited;exact=exact&&result.exact;
+  if(!result.best)continue;
+  const candidate=result.best,a=assess(candidate.board);
+  // Priority: points AND 3/3 spaces -> points even without all spaces -> 0 points with best spaces.
+  const tier=candidate.score>0?(a.met===3?3:2):1;
+  const openness=[a.met,a.count3,Math.min(a.countH,a.countV),a.countH+a.countV,a.minusIsolated,a.empty];
+  const priority=tier===1?[tier,...openness,candidate.score,candidate.streak]:[tier,candidate.score,...openness,candidate.streak,candidate.lines];
+  if(lexGreater(priority,winnerRank)){
+   winnerRank=priority;
+   winner={...candidate,path:[{type:'delete',deletedPiece:deleted},...candidate.path.map(step=>({...step,i:indices[step.i]}))],deletedPiece:deleted};
+  }
+ }
+ return {best:winner,visited,exact};
+}
+function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',progress,deleteChoice='auto'){
  if(!['balanced','score','space','streak'].includes(mode))throw Error('Chế độ ưu tiên không hợp lệ.');
- if(!['none','bomb','single'].includes(assist))throw Error('Chế độ trợ không hợp lệ.');
+ if(!['none','bomb','single','delete'].includes(assist))throw Error('Chế độ trợ không hợp lệ.');
  if(!['fast','accurate','deep'].includes(search))throw Error('Mức tìm kiếm không hợp lệ.');
  if(!Array.isArray(rawPieces)||rawPieces.length<1||rawPieces.length>3)throw Error('Cần nhập 1–3 khối.');
  const board=maskFromGrid(boardGrid);
  if(ROWS.some(m=>(board&m)===m)||COLS.some(m=>(board&m)===m))throw Error('Có hàng hoặc cột đã đầy sẵn. Chụp sau khi game xóa đường hoặc sửa bàn cờ.');
  const pieces=rawPieces.map(canonicalPiece);
  const widths=assist==='none'?{fast:3500,accurate:32000,deep:110000}:{fast:4500,accurate:32000,deep:110000};
- const outcome=assist==='none'?solveOrdinary(board,pieces,mode,widths[search],progress):solveAssisted(board,pieces,assist,mode,widths[search],progress);
+ const outcome=assist==='none'?solveOrdinary(board,pieces,mode,widths[search],progress):assist==='delete'?solveDelete(board,pieces,widths[search],progress,deleteChoice):solveAssisted(board,pieces,assist,mode,widths[search],progress);
  const {best,visited,exact}=outcome;
- if(!best)return {found:false,complete:false,exact,states:visited,suggest_assists:assist==='none'?['bomb','single']:[],
-  message:assist==='none'?'Không thể đặt đủ các khối khi không dùng trợ. Không vẽ nước đi dở dang vì có thể thua ngay.':'Không tìm được chuỗi đặt đủ các khối với trợ đã chọn.'};
+ if(!best)return {found:false,complete:false,exact,states:visited,suggest_assists:assist==='none'?['bomb','single','delete']:[],
+  message:assist==='none'?'Không thể đặt đủ 3 khối khi không dùng trợ. Không vẽ nước đi dở dang vì có thể thua ngay.':assist==='delete'?'Không tìm được cách đặt đủ 2 khối còn lại sau khi xóa một khối.':'Không tìm được chuỗi đặt đủ các khối với trợ đã chọn.'};
  const steps=[];let cur=board;
  for(const action of best.path){
-  const {type,i,r,c,rows,cols,newBoard,points}=action;
+  const {type,i,r,c,rows=[],cols=[],newBoard=cur,points=0}=action;
   const before=cur;let intermediate,affected=[];
   if(type==='piece'){
    affected=pieces[i].map(([dr,dc])=>[r+dr+1,c+dc+1]);
@@ -198,6 +222,9 @@ function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',
    intermediate=before|mask;
    const test=place(before,mask);
    if(test.board!==newBoard||String(test.rows)!==String(rows)||String(test.cols)!==String(cols))throw Error('Lời giải và bàn minh họa không khớp.');
+  }else if(type==='delete'){
+   intermediate=before;
+   if(newBoard!==before)throw Error('Trợ Xóa không được thay đổi bàn cờ.');
   }else if(type==='bomb'){
    const idx=r*8+c;affected=[[r+1,c+1],...[[-1,0],[1,0],[0,-1],[0,1]].map(([dr,dc])=>[r+dr+1,c+dc+1]).filter(([rr,cc])=>rr>=1&&rr<=8&&cc>=1&&cc<=8)];
    intermediate=before;
@@ -207,9 +234,10 @@ function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',
    const test=place(before,mask);
    if(test.board!==newBoard||String(test.rows)!==String(rows)||String(test.cols)!==String(cols))throw Error('Lời giải Nhét bị lệch.');
   }
-  const common={type,row:r+1,col:c+1,cleared_rows:rows.map(x=>x+1),cleared_cols:cols.map(x=>x+1),points,
+  const common={type,row:type==='delete'?null:r+1,col:type==='delete'?null:c+1,cleared_rows:rows.map(x=>x+1),cleared_cols:cols.map(x=>x+1),points,
    before_board:gridFromMask(before),placed_board:gridFromMask(intermediate),board:gridFromMask(newBoard),effect_cells:affected};
   if(type==='piece')common.piece=i+1,common.cells=affected;
+  if(type==='delete'){common.deleted_piece=action.deletedPiece+1;common.deleted_shape=pieces[action.deletedPiece].map(pt=>pt.slice());}
   steps.push(common);cur=newBoard;
  }
  if(cur!==best.board)throw Error('Trạng thái kết thúc không khớp.');
@@ -217,16 +245,17 @@ function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',
    horizontal5=H5.filter(x=>(cur&x.mask)===0n).map(x=>[x.r,x.c]),
    vertical5=V5.filter(x=>(cur&x.mask)===0n).map(x=>[x.r,x.c]);
  const unmet=[...(!a.count3?['3×3']:[]),...(!a.countH?['ngang 5 ô']:[]),...(!a.countV?['dọc 5 ô']:[])];
+ const countByLines=new Map();for(const step of steps){const lines=step.cleared_rows.length+step.cleared_cols.length;if(lines)countByLines.set(lines,(countByLines.get(lines)||0)+1);}const groups=Array.from(countByLines,([lines,count])=>({lines,count,points:pointsForLines(lines)})).sort((a,b)=>a.lines-b.lines);
  const fallbackNoPoints=assist==='none'&&best.score===0,fallbackNoOpenSpace=assist==='none'&&unmet.length>0;
- return {found:true,complete:true,mode,assist_used:assist,total_points:best.score,total_lines:best.lines,clearing_moves:best.streak,
+ return {found:true,complete:true,mode,assist_used:assist,total_points:best.score,total_lines:best.lines,clearing_moves:best.streak,clearing_groups:groups,deleted_piece:assist==='delete'?best.deletedPiece+1:null,offered_shapes:assist==='delete'?pieces.map(shape=>shape.map(pt=>pt.slice())):null,
   requirements_met:unmet.length===0,unmet_requirements:unmet,has_3x3:a.count3>0,has_horizontal_5:a.countH>0,has_vertical_5:a.countV>0,
   empty3_count:a.count3,empty3_locations:empty3,horizontal5_count:a.countH,horizontal5_locations:horizontal5,
   vertical5_count:a.countV,vertical5_locations:vertical5,longest_horizontal:a.longestH,longest_vertical:a.longestV,
   longest_empty_line:Math.max(a.longestH,a.longestV),empty_cells:a.empty,isolated_empty:-a.minusIsolated,states:visited,exact,steps,final_board:gridFromMask(cur),
-  suggest_assists:assist==='none'&&(fallbackNoOpenSpace||fallbackNoPoints)?['bomb','single']:[],
+  suggest_assists:assist==='none'&&(fallbackNoOpenSpace||fallbackNoPoints)?['bomb','single','delete']:[],
   fallback_no_open_space:fallbackNoOpenSpace,fallback_no_points:fallbackNoPoints,
   priority_tier:assist!=='none'?'assisted':fallbackNoPoints?'last_resort_zero':fallbackNoOpenSpace?'scoring_without_full_space':'scoring_with_full_space',
-  survival_verified:true,aid_note:assist==='none'?'':'Đã xét trợ trước hoặc giữa các khối và mọi tâm hợp lệ; khi tìm kiếm cắt nhánh kết quả chưa chắc tối ưu.',
+  survival_verified:true,aid_note:assist==='none'?'':assist==='delete'?'Đã thử xóa một khối được cho và đặt đủ hai khối còn lại; không xóa gạch trên bàn.':'Đã xét trợ trước hoặc giữa các khối và mọi tâm hợp lệ; khi tìm kiếm cắt nhánh kết quả chưa chắc tối ưu.',
   provisional_score:steps.some(s=>s.cleared_rows.length+s.cleared_cols.length>=5),
   warning:(fallbackNoPoints?'Phương án 0 điểm chỉ là lựa chọn cuối cùng. ':'')+(unmet.length?'Chưa giữ được: '+unmet.join(', ')+'.':'')};
 }
