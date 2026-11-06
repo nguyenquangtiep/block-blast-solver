@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V10.4</title>
-<meta name="theme-color" content="#1456df"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V10.5.1</title>
+<meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 system-ui,-apple-system,'Segoe UI',Arial;color:var(--ink)}
@@ -412,8 +412,199 @@ html,body{overflow-x:hidden}
  .toolPanel .editorGrid{max-width:280px}
  .photoPanel .canvasframe{min-height:0}
 }
+
+
+/* V10.5 — visual hierarchy: photo=blue, board=violet, editing=amber, solution=teal.
+   Primary interactions contrast strongly with secondary/destructive actions. */
+:root{
+ --bg:#eef3fa;--ink:#17253b;--muted:#536783;--card:#fff;
+ --line:#d9e3f0;--brand:#1b55be;--light:#eaf2ff;
+ --occupied:#7054d5;--empty:#ecf1f9;--good:#077c5d;
+ --panel-blue:#2363ce;--panel-purple:#7350c7;
+ --panel-amber:#c17b20;--panel-green:#07866c;
+}
+body{background:linear-gradient(180deg,#f2f6fc 0%,#eaf1f9 100%);color:var(--ink)}
+header{background:linear-gradient(112deg,#12346f,#1e5ac0 72%,#3077cb);box-shadow:0 3px 16px #12396824}
+header .tag{background:#ffffff24;border-color:#ffffff50;color:#fff}
+.panel{
+ --panel-accent:var(--panel-blue);
+ background:#fff;border:1px solid #d9e3f0;border-top:4px solid var(--panel-accent);
+ box-shadow:0 5px 20px #23446a0d;
+}
+.photoPanel{--panel-accent:var(--panel-blue)}
+.boardPanel{--panel-accent:var(--panel-purple)}
+.toolPanel{--panel-accent:var(--panel-amber)}
+.resultPanel{--panel-accent:var(--panel-green)}
+.panel h2{
+ display:flex;align-items:center;gap:9px;
+ color:#1a2a42;font-weight:800;letter-spacing:-.012em
+}
+.panel h2::before{
+ content:'';width:5px;height:22px;flex:none;border-radius:5px;
+ background:var(--panel-accent)
+}
+.panel .sub{color:#53657e}
+button,.fakefile,select{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,transform .16s ease}
+button:focus-visible,.fakefile:focus-visible,select:focus-visible,
+input:focus-visible,summary:focus-visible{
+ outline:3px solid #ffc957!important;outline-offset:2px;
+ box-shadow:0 0 0 5px #ffcc6745;
+}
+@media(hover:hover){button:not(:disabled):hover,.fakefile:hover{transform:translateY(-1px)}}
+button:disabled{transform:none;opacity:.5;box-shadow:none!important}
+/* Image workflow: choose photo is the first strong action; scan is secondary blue. */
+.photoPanel>.inline{gap:7px;align-items:stretch}
+.photoPanel .fakefile[for="upload"]{
+ display:inline-flex;align-items:center;justify-content:center;
+ background:#1e59c7;color:white;border:1px solid #164aa8;
+ box-shadow:0 3px 8px #1b55be27;font-weight:800;
+}
+.photoPanel .fakefile[for="upload"]:hover{background:#164aa8;color:white}
+#scanBtn{
+ background:#e8f0ff;border:1px solid #90b4ef;color:#154ba7;
+ font-weight:800;
+}
+#scanBtn:hover{background:#d8e8ff;color:#0e3c93}
+#resetCal{background:#f5f7fa;color:#617186;border-color:#dee6f0}
+.photoPanel .photoRegionControls{
+ background:#eef5ff;border:1px solid #bcd0f0;
+ border-left:3px solid var(--panel-blue);padding:8px;border-radius:11px;
+}
+.photoPanel .photoRegionHeading{color:#345b99;font-weight:750}
+.photoPanel .photoRegionButtons button{
+ border:1px solid #bfcee2;background:white;color:#3a5174;
+ font-weight:750;
+}
+.photoPanel .photoRegionButtons button.sel{
+ background:#1e59c7!important;border-color:#164aa8!important;color:#fff!important;
+ box-shadow:0 2px 8px #195ac032!important;
+}
+.photoPanel .photoRegionButtons button.sel::before{content:'✓ ';font-weight:900}
+.photoPanel .canvasframe{
+ border:2px dashed #a7bfdf;
+ background:linear-gradient(130deg,#f5f9ff,#e9f0f9);
+ border-radius:12px;
+}
+.photoPanel #imageCanvas{box-shadow:0 2px 12px #1a3f6a21}
+.photoPanel .photoStatus{color:#506787}
+/* Board / piece selection: occupied cells and selected piece are visually distinct. */
+.boardPanel .board{
+ border:1px solid #ab9ed4;background:#b4b2d1;
+ box-shadow:0 0 0 3px #f3efff;
+}
+.boardPanel .cell{background:#f0f2fa}
+.boardPanel .cell.filled{background:#7155d5!important;box-shadow:inset 0 -2px 0 #5236b4}
+.boardPanel .cell:hover{outline:2px solid #8b5cf6;outline-offset:-1px}
+.boardPanel .pieceHeading{color:#4b339a}
+.boardPanel .pieceBox{border:1px solid #e3def2;background:#fbfaff}
+.boardPanel .pieceSelect.selected{
+ border:2px solid #8159d2;background:#f0eaff;
+ box-shadow:0 0 0 2px #cbb7f34a;
+}
+.boardPanel .pieceSelect.selected .pieceTitle{color:#5532a8}
+#clearBoard,#clearPieces,#clearPiece{
+ background:#fff7f5;color:#98534a;border-color:#edc8be;
+}
+#clearBoard:hover,#clearPieces:hover,#clearPiece:hover{
+ background:#ffebe7;border-color:#db9385;color:#8b2b27;
+}
+/* Editor: warm frame makes the modifiable 5x5 immediately findable. */
+.toolPanel .pieceEditor{
+ background:#fffaf2;border:1px solid #efd8b3;
+ box-shadow:inset 0 1px #fff;
+}
+.toolPanel .editorTitle h3{color:#915409}
+.toolPanel .originalPane>strong,.toolPanel .editPane>strong{color:#744a17}
+.toolPanel #focusCrop{background:#fdf5e7;border:1px solid #e5c58e}
+.toolPanel .editorGrid{
+ padding:5px;background:#fdf1dc;border:1px solid #e8cf9c;
+ border-radius:9px;
+}
+.toolPanel .editorCell{background:#fffcf5;border-color:#e2d1b5}
+.toolPanel .editorCell.on{
+ background:#f69b28;border-color:#c46c00;
+ box-shadow:inset 0 -3px #b96506,0 0 0 1px #f5bd70;
+}
+.toolPanel .editorCell:hover{outline:2px solid #d17b00;outline-offset:0}
+.toolPanel .editorToolbar button:not(#clearPiece),
+.toolPanel .pieceNav button{
+ background:#fff;border-color:#e3c595;color:#79501c;
+}
+.toolPanel .editorToolbar button:hover:not(#clearPiece),
+.toolPanel .pieceNav button:hover{
+ background:#fff1d7;border-color:#dba452;color:#70400c;
+}
+.toolPanel .modefield label{color:#324966;font-weight:750}
+.toolPanel .modefield select{
+ background:#fff;border:1px solid #bfcfe3;color:#233a57;
+ box-shadow:0 1px 3px #1b4e7c0a;
+}
+.toolPanel #assist{border-color:#e4bb7e;background:#fff8e8;color:#67450f;font-weight:750}
+.toolPanel #mode{border-color:#aec9ef;background:#f6faff}
+.toolPanel .priorityHint{color:#566a7f}
+/* SOLVE is the clear primary call to action, distinct from image and calibration controls. */
+#solveBtn.primary{
+ background:linear-gradient(115deg,#087d63,#0b9b75);border:1px solid #08775e;
+ color:#fff;font-weight:900;letter-spacing:.025em;
+ box-shadow:0 4px 11px #0a87643c;
+}
+#solveBtn.primary:hover:not(:disabled){background:linear-gradient(115deg,#06684f,#07825f);box-shadow:0 5px 15px #0a87644c;color:#fff}
+#solveBtn.primary:disabled{background:#e1e7ec;border-color:#cdd6e0;color:#66798d}
+/* Results: separate summary from the timeline of before/after boards. */
+.resultPanel #result .scoreBreakdown{
+ background:#e9f8f1;border:1px solid #a9dcca;
+ border-left:4px solid #0b9270;color:#255b48;
+}
+.resultPanel #result .scoreBreakdown strong{color:#077455}
+.resultPanel #result .summary .metric{
+ background:#f4f7fc;border:1px solid #e3ebf5;
+}
+.resultPanel #result .summary .metric:first-child{
+ background:#e4f7ef;border:1px solid #a7dec6;
+}
+.resultPanel #result .summary .metric:first-child strong{color:#076c53}
+.resultPanel #result .summary .metric strong{color:#294777}
+.resultPanel #result .summary .metric span{color:#5b6c85}
+.resultPanel #result .ready{background:#edf9f1;color:#176448;border-color:#b6ddc4}
+.resultPanel #result .stepGalleryTitle{
+ background:#eaf5f3;color:#146b5b;padding:9px 11px;
+ border-left:4px solid #0c8f70;border-radius:8px;
+}
+.resultPanel #result .resultSteps .step{
+ border:1px solid #cfdde9;border-top:3px solid #6ea8dc;
+ background:linear-gradient(#fff,#f8fbff);
+ box-shadow:0 3px 12px #1a42510e;
+}
+.resultPanel #result .resultSteps .stephead{color:#1b4c85;font-weight:800}
+.resultPanel #result .resultSteps .boardVisual .hint{color:#385a78;font-weight:650}
+.resultPanel #result .resultSteps .stepBoard{border:1px solid #a8b8cf}
+.resultPanel #result .analysisMetrics{background:#f8fbff;border-color:#d7e5f4}
+.resultPanel #result .analysisMetrics summary{color:#31557e}
+.resultPanel #result .deleteMini.removed{background:#fff0ef;border-color:#d65356}
+.resultPanel #result .deleteMini:not(.removed){background:#f1fbf5;border-color:#b6ddcd}
+/* Pointer/touch targets are never made smaller than original V10.4 dimensions. */
+@media(min-width:1120px){
+ .photoPanel>.inline button,.photoPanel>.inline .fakefile{min-height:38px}
+ .toolPanel #solveBtn{min-height:46px}
+ .boardPanel .pieceSelect.selected{box-shadow:0 0 0 2px #bda6f456}
+}
+@media(max-width:700px){
+ .panel{box-shadow:0 4px 12px #1a407910}
+ .panel h2::before{height:20px}
+ .photoPanel>.inline .fakefile[for="upload"],.photoPanel>.inline #scanBtn{min-height:46px}
+ .photoPanel .photoRegionButtons button{min-height:42px}
+ .toolPanel #solveBtn{min-height:50px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){
+ button,.fakefile,select{transition:none!important}
+ button:hover,.fakefile:hover{transform:none!important}
+}
+/* Tool-specific selected edit modes use amber, matching the 5×5 editor. */
+.toolPanel .cropTools button.sel{background:#ffe8c4!important;color:#8c4d0a!important;border:1px solid #c88321!important;box-shadow:inset 0 0 0 1px #c88321}
+.toolPanel .compactDetails.cropDetails summary{color:#845114}
+.toolPanel .compactDetails.cropDetails[open]{background:#fff7e8;border-color:#e6c69b}
 </style></head><body>
-<header><div class="tag">Bản V10.4 • Web tĩnh • Safari iPhone</div><h1>🧩 Bộ giải Xếp Gạch</h1><p>Giải trên thiết bị • Không cần Python, tài khoản hay máy chủ • Nhận ảnh, sửa khối và tìm nước đi</p></header>
+<header><div class="tag">Bản V10.5.1 • Web tĩnh • Safari iPhone</div><h1>🧩 Bộ giải Xếp Gạch</h1><p>Giải trên thiết bị • Không cần Python, tài khoản hay máy chủ • Nhận ảnh, sửa khối và tìm nước đi</p></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -473,7 +664,7 @@ html,body{overflow-x:hidden}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">Hiện đầy đủ mọi bước. Bàn trước/sau khi xóa đường được vẽ cạnh nhau; H/C là hàng/cột, tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và khối rồi nhấn <b>Tìm nước đi</b>. Chương trình chỉ chọn kết quả đặt được toàn bộ 3 khối.</div></div></section>
 </main><footer>Web tĩnh • Ảnh xử lý trên thiết bị của bạn • Không tự thao tác trong trò chơi • Kết quả phụ thuộc độ chính xác của 8×8 và 3 khối.</footer>
-<script src="./solver-engine.js"></script>
+<script src="./solver-engine.js?v=10.5.1"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -975,14 +1166,14 @@ async function runSolver(aid){
  // On GitHub Pages/Web HTTPS, run the heavy search off the UI thread.
  if(typeof Worker!=='undefined'&&location.protocol!=='file:'){
   try{
-   const worker=new Worker(new URL('./solver-worker.js',location.href));activeWorker=worker;
+   const worker=new Worker(new URL('./solver-worker.js?v=10.5.1',location.href));activeWorker=worker;
    worker.onmessage=e=>{
     if(!live())return;
     const msg=e.data;if(msg.id!==id)return;
     if(msg.type==='progress'){
       const n=$('solverProgress');if(n)n.textContent=`Đang duyệt bước ${msg.info.stage}/${msg.info.total} • ${msg.info.states.toLocaleString('vi-VN')} phép đặt`;
     }else if(msg.type==='result')finish(msg.result,null);
-    else if(msg.type==='error')finish(null,msg.error);
+    else if(msg.type==='error')finish(null,msg.error==='Chế độ trợ không hợp lệ.'?'Bộ giải đang tải mã cũ. Hãy tải lại trang để sử dụng trợ Xóa.':msg.error);
    };
    worker.onerror=e=>{if(live())finish(null,'Không tải được solver-worker.js. Hãy tải đủ 3 file của website lên cùng thư mục GitHub Pages.');worker.terminate();};
    worker.postMessage(input);return;
@@ -993,6 +1184,7 @@ async function runSolver(aid){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
+  if(window.BlockPuzzleSolver.version!=='10.5.1')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice),null);
  }catch(err){finish(null,err.message);}
 }
@@ -1003,6 +1195,6 @@ for(const key of ['mode','search','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=10.5.1').catch(()=>{}));
 }
 </script></body></html>

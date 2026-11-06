@@ -1,6 +1,6 @@
 /* Keep the static app usable after first successful online load. */
-const CACHE='block-puzzle-solver-v10-4-20261106-r1';
-const ASSETS=['./','./index.html','./solver-engine.js','./solver-worker.js','./site.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='block-puzzle-solver-v10-5-1-20261106-r1';
+const ASSETS=['./','./index.html','./solver-engine.js?v=10.5.1','./solver-worker.js?v=10.5.1','./site.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
@@ -12,6 +12,12 @@ self.addEventListener('fetch',event=>{
  if(req.mode==='navigate'){
   event.respondWith(fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}return response;}).catch(()=>caches.match(req).then(hit=>hit||caches.match('./index.html'))));
  }else{
-  event.respondWith(caches.match(req).then(hit=>hit||fetch(req)));
+  const url=new URL(req.url);
+  if(url.pathname.endsWith('/solver-engine.js')||url.pathname.endsWith('/solver-worker.js')){
+   event.respondWith(fetch(req).then(response=>{
+     if(response.ok){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(req,copy)));}
+     return response;
+   }).catch(()=>caches.match(req)));
+  }else event.respondWith(caches.match(req).then(hit=>hit||fetch(req)));
  }
 });

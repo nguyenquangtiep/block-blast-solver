@@ -1,8 +1,8 @@
-# Block Puzzle Solver V10.4 — Website tĩnh
+# Block Puzzle Solver V10.5.1 — Website tĩnh
 
 Ứng dụng web HTML/CSS/JavaScript chạy trên GitHub Pages, không cần server Python. Ảnh và phép giải được xử lý trên thiết bị.
 
-## Cập nhật V10.4
+## Cập nhật V10.5.1
 
 - **Ba mục đầu nằm trên một hàng** tại desktop: ảnh bàn cờ, bàn 8×8 và ba khối, chỉnh khối cùng tùy chọn giải.
 - **Phóng lớn ảnh tải lên**, bàn 8×8, mẫu ảnh gốc và lưới chỉnh 5×5, tăng kích thước ô có thể chạm/bấm.
@@ -10,6 +10,15 @@
 - Bước dùng trợ **Xóa** vẫn minh họa ba khối, có dấu X đỏ ở khối bị bỏ.
 - Trên desktop, trang **cho phép cuộn dọc** để các bảng không bị thu nhỏ hoặc cắt mất nội dung, nhưng không cần cuộn ngang. Trên điện thoại các khu vực xếp dọc.
 - Giữ nguyên thuật toán V10.3, tính điểm, chế độ không trợ/Bom/Nhét/Xóa, các chỉ số độ thoáng và cách đọc/sửa ảnh.
+
+### Cải tiến màu và vùng thao tác V10.5.1
+
+- **Mục 1 / ảnh: xanh lam** — nút **Chọn ảnh** là thao tác bắt đầu, **Đọc ảnh** là nút phụ; vùng quét được chọn nổi bật bằng nền xanh đậm và dấu ✓.
+- **Mục 2 / bàn cờ: tím** — ô đã có gạch và khối đang chọn nổi bật; nút xóa dùng sắc đỏ nhạt để phân biệt thao tác có thể mất dữ liệu.
+- **Mục 3 / chỉnh khối: cam** — lưới 5×5 và ô chỉnh sửa có khung ấm dễ nhận ra; **Tìm nước đi** dùng xanh lá đậm, là nút hành động quan trọng nhất.
+- **Mục 4 / lời giải: xanh ngọc** — tổng điểm, trạng thái đủ thoáng và nhóm ảnh từng bước được tách nền/border rõ ràng.
+- Tăng tương phản cho trạng thái đã chọn, hover, focus bàn phím; tôn trọng tùy chọn giảm hiệu ứng chuyển động.
+- Chỉ thay đổi **giao diện/CSS**, không sửa thuật toán giải, cách tính điểm, quy tắc trợ giúp hoặc nhận diện ảnh của V10.4.
 
 ## Cách dùng
 
@@ -33,3 +42,7 @@ Giải nén ZIP, tải toàn bộ file vào **thư mục gốc** repository (bao
 ## Kiểm thử
 
 Đã thử bằng Chromium trên các kích thước 1280×720, 1366×768, 1920×1080 và 430×932. Bài kiểm tra bằng ảnh thực tế trả kết quả Nhét 700 điểm, **4 bước hiện đồng thời**. Đã thử trợ Xóa cho một bước xóa và hai bước đặt. Chưa kiểm thử trực tiếp Safari iPhone vật lý.
+
+## Sửa lỗi chế độ trợ Xóa trong V10.5.1
+
+Tránh ghép giao diện mới với tệp `solver-engine.js` cũ (đặc biệt V9) do service worker cache. Các script JavaScript được tải với query phiên bản, worker import đúng cùng bản và service worker ưu tiên bản mới khi có mạng. Hãy tải toàn bộ tệp trong ZIP lên GitHub Pages, không chỉ `index.html`. Sau deploy, tải lại trang.
