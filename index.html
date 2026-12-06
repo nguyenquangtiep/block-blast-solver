@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V10.6.0</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.45</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -16,7 +16,8 @@ button,.fakefile,select,input[type=range]{font:inherit}button,.fakefile{cursor:p
 .labels{display:flex;justify-content:space-between;align-items:center}.count{font-size:12px;color:#65748b}
 .pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pieceBox{background:#f6f8fd;border:1px solid #e2e8f2;border-radius:12px;padding:7px;min-width:0}.pieceTitle{font-size:12px;font-weight:700;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}.pieceGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.pcell{border:0;border-radius:3px;aspect-ratio:1;padding:0;background:#e2e8f1;min-width:0}.pcell.active{background:#f19a39}.pieceGrid .pcell:hover{outline:2px solid var(--brand)}.pieceCrop{display:block;width:100%;height:90px;object-fit:contain;border-radius:5px;margin-top:3px;background:#e8edf3}.confirmLine{display:flex;gap:8px;align-items:start;line-height:1.3;margin-top:11px;padding:10px;background:#eff8f4;border-radius:10px;font-size:12px;color:#146149;font-weight:600}.confirmLine input{margin-top:2px;accent-color:#12845d}
 .rowbtn{width:100%;display:flex;gap:8px;justify-content:center}.modefield{display:grid;gap:5px;margin:12px 0}.modefield label{font-size:12px;font-weight:700}.modefield select{padding:9px;border-radius:8px;border:1px solid #c9d5e7;background:white;color:#18304a}
-#result{margin-top:12px}.step{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fbfcff}.stephead{font-weight:750;font-size:14px;margin-bottom:4px}.step p{margin:2px 0;color:#50617b;font-size:12px}.stepBoard{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:234px;aspect-ratio:1;background:#b4c0d3;padding:4px;border-radius:7px;margin:8px auto}.stepCell{border-radius:2px;background:#e8edf6}.stepCell.filled{background:#7264cf}.stepCell.new{background:#17a57b}.stepCell.bomb{box-shadow:inset 0 0 0 3px #e24343;background:repeating-linear-gradient(45deg,#ffdddd,#ffdddd 5px,#ffd2d2 5px,#ffd2d2 10px)}.stepCell.cleared{outline:2px solid #e59631;outline-offset:-2px}.stepCell.zone3{box-shadow:inset 0 0 0 2px #e99d22}.stepCell.zoneh{box-shadow:inset 0 0 0 2px #0786d4}.stepCell.zonev{box-shadow:inset 0 0 0 2px #11a76a}.finalZones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.finalZone{min-width:0;text-align:center}.finalZone .stepBoard{width:100%;margin:4px auto}.finalZone .hint{font-size:10px}.warnBad{background:#fff0ec;color:#963f20;border:1px solid #f7bdad;padding:10px;border-radius:9px;margin:12px 0}.ready{background:#e8f6eb;color:#17613f;border:1px solid #a9dfbd;padding:10px;border-radius:9px;margin:10px 0}.boardsPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.boardVisual{min-width:0;text-align:center}.boardVisual .stepBoard{width:100%;margin:5px auto}.boardVisual .hint{font-size:11px}.aidChoices{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.aidChoices button{flex:1;min-width:120px;background:#f3f7ff;border-color:#94b8f9}.pieceError{border-color:#edbd68;background:#fff9ef}.pieceTitle .bad{color:#a14d00;font-weight:650}@media(max-width:440px){.boardsPair{gap:4px}.stepBoard{padding:2px}.boardsPair .stepCell{border-radius:1px}}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:#f2f6fb;border-radius:10px;padding:11px}.metric span{display:block;color:#697b93;font-size:11px}.metric strong{font-size:21px;color:#1e3972}.err{background:#fff2ef;border:1px solid #eec4bd;padding:12px;border-radius:10px;color:#a7372a}.okay{background:#e8f8f0;color:#11664b;padding:11px;border-radius:9px;font-weight:650}
+#deleteChooser[hidden]{display:none}
+#result{display:grid;gap:12px;margin-top:12px}.step{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fbfcff}.stephead{font-weight:750;font-size:14px;margin-bottom:4px}.step p{margin:2px 0;color:#50617b;font-size:12px}.stepBoard{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:234px;aspect-ratio:1;background:#b4c0d3;padding:4px;border-radius:7px;margin:8px auto}.stepCell{border-radius:2px;background:#e8edf6}.stepCell.filled{background:#7264cf}.stepCell.new{background:#17a57b}.stepCell.bomb{box-shadow:inset 0 0 0 3px #e24343;background:repeating-linear-gradient(45deg,#ffdddd,#ffdddd 5px,#ffd2d2 5px,#ffd2d2 10px)}.stepCell.cleared{outline:2px solid #e59631;outline-offset:-2px}.stepCell.zone3{box-shadow:inset 0 0 0 2px #e99d22}.stepCell.zoneh{box-shadow:inset 0 0 0 2px #0786d4}.stepCell.zonev{box-shadow:inset 0 0 0 2px #11a76a}.finalZones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.finalZone{min-width:0;text-align:center}.finalZone .stepBoard{width:100%;margin:4px auto}.finalZone .hint{font-size:10px}.warnBad{background:#fff0ec;color:#963f20;border:1px solid #f7bdad;padding:10px;border-radius:9px;margin:12px 0}.ready{background:#e8f6eb;color:#17613f;border:1px solid #a9dfbd;padding:10px;border-radius:9px;margin:10px 0}.boardsPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.boardVisual{min-width:0;text-align:center}.boardVisual .stepBoard{width:100%;margin:5px auto}.boardVisual .hint{font-size:11px}.aidChoices{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.aidChoices button{flex:1;min-width:120px;background:#f3f7ff;border-color:#94b8f9}.pieceError{border-color:#edbd68;background:#fff9ef}.pieceTitle .bad{color:#a14d00;font-weight:650}@media(max-width:440px){.boardsPair{gap:4px}.stepBoard{padding:2px}.boardsPair .stepCell{border-radius:1px}}.err{background:#fff2ef;border:1px solid #eec4bd;padding:12px;border-radius:10px;color:#a7372a}.okay{background:#e8f8f0;color:#11664b;padding:11px;border-radius:9px;font-weight:650}
 footer{text-align:center;padding:14px;color:#6b7a8e;font-size:12px}.small-btn{font-size:11px;padding:3px 6px}#upload{display:none}
 @media(max-width:1130px){main{grid-template-columns:minmax(310px,1fr) minmax(310px,1fr)}.last{grid-column:1/-1}}
 @media(max-width:700px){main{display:block;padding:11px}.panel{margin-bottom:12px}header{padding:17px}header h1{font-size:21px}.board{width:min(100%,330px)}}
@@ -50,7 +51,8 @@ footer{text-align:center;padding:14px;color:#6b7a8e;font-size:12px}.small-btn{fo
 html{scroll-behavior:smooth}body{overflow-x:hidden}
 button,select,.fakefile{min-height:44px;-webkit-tap-highlight-color:transparent}
 select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulation}
-#cancelSolve[hidden]{display:none}
+#cancelSolve[hidden],#previousTurn[hidden],#nextSavedTurn[hidden]{display:none}
+#previousTurn,#nextSavedTurn{width:100%;min-height:44px}
 @media(max-width:700px){
  header{padding:calc(16px + env(safe-area-inset-top)) 16px 17px}
  header h1{font-size:22px}main{display:flex;flex-direction:column;gap:12px;padding:12px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -63,7 +65,6 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 @media(max-width:360px){.compareEditor{grid-template-columns:1fr;gap:10px}.originalPane #focusCrop{max-height:205px;object-fit:contain}.editorGrid{max-width:330px}.finalZones{gap:4px}}
 
 /* V10 — desktop single-viewport dashboard; mobile remains naturally scrollable. */
-#deleteChooser[hidden]{display:none}
 .compactDetails{border:1px solid #d8e3f1;border-radius:9px;padding:6px 8px;margin-top:8px;font-size:12px}
 .compactDetails summary{cursor:pointer;font-weight:700;color:#28518e}
 .compactDetails[open]{background:#f7faff}
@@ -77,16 +78,8 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 #result .stepNavigator strong{font-size:12px;text-align:center}
 #result .step[hidden]{display:none}
 #result .step{margin:4px 0;padding:7px}
-#result .zoneTags{display:flex;flex-wrap:wrap;gap:5px;font-size:11px;margin:5px 0}
-#result .zoneTags span{border:1px solid #cbd9ea;background:#f5f8fc;border-radius:6px;padding:4px 6px}
 #result .resultExtra{margin-top:5px}
 #result .resultExtra .finalZones{margin-top:6px}
-#result .summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#result .summary .metric{padding:7px 6px}
-#result .summary .metric span{font-size:10px}
-#result .summary .metric strong{font-size:16px}
-#result .summary .metric:first-child{background:#eaf1ff}
-#result .summary .metric:first-child strong{font-size:23px}
 #result .boardsPair .stepBoard{max-width:190px}
 @media(min-width:1120px){
  html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direction:column}
@@ -125,7 +118,6 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
  .resultPanel #result{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;margin-top:4px}
  .resultPanel #result>.warnBad,.resultPanel #result>.ready{margin:2px 0;padding:5px;font-size:11px}
  .resultPanel #result>.notice{margin:2px 0;padding:5px;font-size:11px}
- .resultPanel #result .summary{flex:0 0 auto}
  .resultPanel #result .step{flex:0 1 auto;min-height:0}
  .resultPanel #result .boardsPair{gap:5px;margin-top:4px}
  .resultPanel #result .boardVisual .stepBoard{width:min(100%,24dvh,185px);margin:3px auto}
@@ -144,16 +136,12 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
  .boardPanel .board{width:min(100%,30dvh)}
  .resultPanel #result .boardVisual .stepBoard{width:min(100%,17dvh,125px)}
 }
-@media(min-width:1120px){
- .resultPanel .resultExtra[open]{position:fixed;right:15px;bottom:15px;z-index:40;width:min(540px,calc(100vw - 30px));max-height:65dvh;overflow:auto;background:white;padding:12px;box-shadow:0 12px 36px #12305b45;border:1px solid #9bb3d3}
- .resultPanel .resultExtra[open] .stepBoard{max-width:145px}
-}
 @media(max-width:1119px){.toolPanel .modefield{margin:8px 0}.resultPanel .stepBoard{max-width:230px}}
 
 /* V10.4 — always-visible image calibration; no yellow notice and no expanding tools. */
 .photoPanel .photoRegionControls{flex:0 0 auto;margin-top:6px;border:1px solid #d5e4f8;background:#f5f9ff;border-radius:9px;padding:6px}
 .photoPanel .photoRegionHeading{font-size:11px;line-height:1.25;color:#375a88;margin-bottom:5px;font-weight:600}
-.photoPanel .photoRegionButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.photoPanel .photoRegionButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .photoPanel .photoRegionButtons button{min-width:0;padding:5px 2px;font-size:11px;white-space:nowrap;min-height:29px}
 .photoPanel .photoRegionButtons button.sel{border-color:#1456df;background:#dfeaff;color:#123da0;box-shadow:inset 0 0 0 1px #1456df}
 .photoPanel .photoStatus{flex:0 0 auto;margin:5px 1px 0;color:#63758e;font-size:10.5px;line-height:1.25;max-height:2.5em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -173,7 +161,6 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 /* On shorter desktop layouts, the six primary metrics already cover the three space checks.
    Hide redundant coordinate chips to make room for the illustrated delete step. */
 @media(min-width:1120px) and (max-width:1320px){
- .resultPanel #result .zoneTags{display:none}
  .resultPanel #result .step{flex-shrink:0}
 }
 #result .scoreBreakdown{overflow-wrap:anywhere}
@@ -197,7 +184,6 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 #result .deleteMini.removed .deleteMiniStatus{color:#c72b3c}
 #result .deleteCaption{font-size:10px;line-height:1.35;margin:7px 0 0}
 @media(min-width:1120px){
- .resultPanel #result .analysisMetrics[open]{position:fixed;bottom:12px;right:12px;z-index:35;width:min(330px,calc(100vw - 24px));max-height:66dvh;overflow:auto;background:#fff;box-shadow:0 12px 32px #12345b4d;border-color:#9bb2d6;padding:10px}
  .resultPanel #result .deleteMini{padding:4px 2px}
  .resultPanel #result .deleteShapeGrid{width:min(100%,57px);gap:1px}
  .resultPanel #result .deleteMini.removed:after{font-size:46px}
@@ -247,19 +233,6 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
  .resultPanel .sub{margin:0 0 2px;font-size:10px}
  .resultPanel #result{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);align-items:stretch;gap:12px;min-height:0;flex:1;margin-top:3px;overflow:hidden}
  .resultPanel #result:has(> .notice),.resultPanel #result:has(> .err){display:block}
- .resultPanel #result .resultStats,.resultPanel #result .resultSteps{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0;overflow:hidden}
- .resultPanel #result .resultStats .scoreBreakdown{padding:5px 7px;font-size:11px;line-height:1.35}
- .resultPanel #result .resultStats .scoreBreakdown strong{font-size:15px}
- .resultPanel #result .resultStats .summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
- .resultPanel #result .resultStats .metric{padding:5px 4px}
- .resultPanel #result .resultStats .metric span{font-size:9px}
- .resultPanel #result .resultStats .metric strong{font-size:14px}
- .resultPanel #result .resultStats .metric:first-child strong{font-size:20px}
- .resultPanel #result .resultStats .ready,.resultPanel #result .resultStats .warnBad{font-size:10px;line-height:1.25;margin:2px 0;padding:5px 6px}
- .resultPanel #result .resultStats .analysisMetrics{margin:1px 0;padding:3px 6px}
- .resultPanel #result .resultStats .zoneTags{display:none}
- .resultPanel #result .resultStats .resultExtra{margin-top:0}
- .resultPanel #result .resultStats .technicalNote{font-size:9px;margin-top:auto}
  .resultPanel #result .resultSteps .stepNavigator{flex:0 0 auto;margin:0 0 3px;justify-content:center;gap:14px}
  .resultPanel #result .resultSteps .stepNavigator button{min-width:45px;min-height:28px}
  .resultPanel #result .resultSteps .stepNavigator strong{font-size:13px}
@@ -291,7 +264,6 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 }
 @media(max-width:1119px){
  .toolWorkspace{display:block}
- .resultStats,.resultSteps{min-width:0}
 }
 
 /* V10.4 — readable editing panels + ALL steps visible without carousel navigation.
@@ -299,6 +271,7 @@ select{font-size:16px!important}#imageCanvas,#focusCrop{touch-action:manipulatio
 html,body{overflow-x:hidden}
 #result .stepGalleryTitle{grid-column:1/-1;font-weight:800;color:#264671;font-size:15px;padding:3px 0 1px}
 #result .resultSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:14px;min-width:0}
+#result .nextTurn{grid-column:1/-1;justify-self:end;min-height:44px}
 #result .resultSteps .step{min-width:0;display:flex;flex-direction:column;margin:0;padding:12px;border:1px solid #d7e4f6;background:linear-gradient(#fff,#f8fbff);box-shadow:0 2px 10px #132c4e0a;border-radius:12px;overflow:visible}
 #result .resultSteps .boardsPair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin:9px 0 0}
 #result .resultSteps .boardVisual{min-width:0;width:auto}
@@ -355,23 +328,11 @@ html,body{overflow-x:hidden}
  .toolPanel .modefield label{font-size:12px}
  .toolPanel .modefield select{width:100%;min-height:37px!important;font-size:12px!important;padding:6px 7px!important}
  .toolPanel .priorityHint{grid-column:1/-1;font-size:11px;line-height:1.35;margin:0}
- .toolPanel #solveBtn,.toolPanel #cancelSolve{grid-column:1/-1;min-height:42px;margin:0!important}
+ .toolPanel #solveBtn,.toolPanel #cancelSolve,.toolPanel #previousTurn,.toolPanel #nextSavedTurn{grid-column:1/-1;min-height:42px;margin:0!important}
  .toolPanel #solverHint{grid-column:1/-1;font-size:11px;margin:0}
  .resultPanel{padding:16px}
  .resultPanel .sub{font-size:12px}
  .resultPanel #result{display:grid;grid-template-columns:1fr;gap:15px;overflow:visible;min-height:0;height:auto;flex:none;margin-top:9px;align-items:start}
- .resultPanel #result .resultStats{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,1.4fr) minmax(240px,.7fr);gap:10px;min-height:0;overflow:visible;align-items:start}
- .resultPanel #result .resultStats .scoreBreakdown{grid-column:1;grid-row:1/span 2;font-size:12px;line-height:1.5;padding:12px}
- .resultPanel #result .resultStats .scoreBreakdown strong{font-size:20px}
- .resultPanel #result .resultStats .summary{grid-column:2;grid-row:1/span 2;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
- .resultPanel #result .resultStats .metric{padding:8px}
- .resultPanel #result .resultStats .metric strong{font-size:17px}
- .resultPanel #result .resultStats .metric:first-child strong{font-size:22px}
- .resultPanel #result .resultStats .ready,.resultPanel #result .resultStats .warnBad{grid-column:3;grid-row:1;align-self:start;font-size:12px;line-height:1.45;padding:8px;margin:0}
- .resultPanel #result .resultStats .analysisMetrics{grid-column:3;grid-row:2;margin:0;padding:6px 8px}
- .resultPanel #result .resultStats .technicalNote{grid-column:1/-1;font-size:11px;margin:0}
- .resultPanel #result .resultStats .zoneTags{display:none}
- .resultPanel #result .resultStats .resultExtra{grid-column:1/-1}
  .resultPanel #result .resultSteps{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;min-width:0;min-height:0;overflow:visible}
  .resultPanel #result .resultSteps .step{display:flex;flex-direction:column;min-height:0;height:auto;flex:none;overflow:visible;padding:13px}
  .resultPanel #result .resultSteps .boardsPair{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:10px 0 0;min-height:0;flex:none}
@@ -383,7 +344,6 @@ html,body{overflow-x:hidden}
  .resultPanel #result .resultSteps .deleteVisuals{width:min(100%,540px);margin:16px auto 0;gap:12px}
  .resultPanel #result .resultSteps .deleteShapeGrid{width:min(100%,95px)}
  .resultPanel #result .resultSteps .deleteMini.removed:after{font-size:64px}
- .resultPanel #result .analysisMetrics[open],.resultPanel .resultExtra[open]{position:static;width:auto;max-height:none;box-shadow:none;overflow:visible}
  footer{display:block}
 }
 @media(min-width:1650px){
@@ -393,11 +353,6 @@ html,body{overflow-x:hidden}
 @media(min-width:1120px) and (max-width:1300px){
  .toolPanel .editorGrid{max-width:200px;gap:3px}
  .toolPanel #focusCrop{max-height:195px}
- .resultPanel #result .resultStats{grid-template-columns:250px minmax(0,1fr)}
- .resultPanel #result .resultStats .scoreBreakdown{grid-column:1;grid-row:1}
- .resultPanel #result .resultStats .summary{grid-column:2;grid-row:1}
- .resultPanel #result .resultStats .ready,.resultPanel #result .resultStats .warnBad{grid-column:1;grid-row:2}
- .resultPanel #result .resultStats .analysisMetrics{grid-column:2;grid-row:2}
 }
 @media(max-width:1119px){
  .resultPanel #result .resultSteps{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -405,8 +360,6 @@ html,body{overflow-x:hidden}
 }
 @media(max-width:760px){
  .resultPanel #result .resultSteps{grid-template-columns:1fr}
- .resultPanel #result .resultStats{display:block}
- .resultPanel #result .resultStats>*{margin:9px 0}
  .resultPanel #result .resultSteps .boardVisual .stepBoard{width:min(100%,190px);max-width:190px}
  .resultPanel #result .resultSteps .boardsPair{gap:8px}
  .toolPanel .editorGrid{max-width:280px}
@@ -556,15 +509,6 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
  border-left:4px solid #0b9270;color:#255b48;
 }
 .resultPanel #result .scoreBreakdown strong{color:#077455}
-.resultPanel #result .summary .metric{
- background:#f4f7fc;border:1px solid #e3ebf5;
-}
-.resultPanel #result .summary .metric:first-child{
- background:#e4f7ef;border:1px solid #a7dec6;
-}
-.resultPanel #result .summary .metric:first-child strong{color:#076c53}
-.resultPanel #result .summary .metric strong{color:#294777}
-.resultPanel #result .summary .metric span{color:#5b6c85}
 .resultPanel #result .ready{background:#edf9f1;color:#176448;border-color:#b6ddc4}
 .resultPanel #result .stepGalleryTitle{
  background:#eaf5f3;color:#146b5b;padding:9px 11px;
@@ -582,6 +526,19 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .resultPanel #result .analysisMetrics summary{color:#31557e}
 .resultPanel #result .deleteMini.removed{background:#fff0ef;border-color:#d65356}
 .resultPanel #result .deleteMini:not(.removed){background:#f1fbf5;border-color:#b6ddcd}
+.solutionPicker{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.solutionPicker label{color:#385a78;font-size:13px;font-weight:700}
+.solutionPicker select{max-width:100%;min-height:44px;padding:5px 10px;border:1px solid #cad9e8;border-radius:8px;background:#fff;color:#18304a}
+#result .resultOverview{display:grid;justify-items:center;text-align:center;gap:10px;padding:14px 16px;border:1px solid #cfe3db;border-radius:10px;background:#f4faf7}
+#result .resultScore{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 14px;color:#35564a;font-size:17px;font-weight:650}
+#result .resultScore strong{color:#086a51;font-size:clamp(28px,4vw,36px);line-height:1.15}
+#result .resultZones{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 8px}
+#result .resultZone{padding:5px 9px;border:1px solid #e4d6c5;border-radius:999px;background:#fff8ef;color:#784c29;font-size:14px;font-weight:650}
+#result .resultZone.present{border-color:#c3e4d1;background:#e8f7ee;color:#176448}
+#result .resultDetails{display:grid;gap:8px}
+#result .resultDetails>.compactDetails{margin:0;padding:8px 10px}
+#result .resultDetails .scoreBreakdown{margin-top:8px}
+#result .resultDetails .stepBoard{max-width:205px}
 /* Pointer/touch targets are never made smaller than original V10.4 dimensions. */
 @media(min-width:1120px){
  .photoPanel>.inline button,.photoPanel>.inline .fakefile{min-height:38px}
@@ -603,8 +560,83 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .toolPanel .cropTools button.sel{background:#ffe8c4!important;color:#8c4d0a!important;border:1px solid #c88321!important;box-shadow:inset 0 0 0 1px #c88321}
 .toolPanel .compactDetails.cropDetails summary{color:#845114}
 .toolPanel .compactDetails.cropDetails[open]{background:#fff7e8;border-color:#e6c69b}
+
+.aidStock{border:0;padding:0;margin:10px 0 0;min-width:0}
+.aidStock legend{font-size:13px;font-weight:700;color:#34475e;margin-bottom:6px;padding:0}
+.aidChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.aidChip{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 10px;border:1.5px solid #cdd8e8;border-radius:12px;background:#f6f8fc;color:#5b6b80;font-size:15px;font-weight:700;cursor:pointer;user-select:none;transition:background .15s,border-color .15s}
+.aidChip input{width:20px;height:20px;margin:0;accent-color:#1456df;flex:none}
+.aidChip .aidIcon{font-size:18px;line-height:1}
+.aidChip:has(input:checked){border-color:#1456df;background:#e8f0ff;color:#123da0}
+.aidChip:has(input:not(:checked)) .aidIcon{filter:grayscale(1);opacity:.55}
+.aidChip:focus-within{outline:2px solid #1456df;outline-offset:2px}
+.toolPanel #aidStock,.toolPanel #adviseBtn{grid-column:1/-1}
+.toolPanel #adviseBtn{min-height:42px;font-size:14px}
+.riskTable{border-collapse:collapse;width:100%;margin-top:4px;font-size:12.5px}.riskTable th,.riskTable td{padding:3px 6px;text-align:right;border-bottom:1px solid rgba(127,127,127,.18)}.riskTable th:first-child,.riskTable td:first-child{text-align:left}.riskTable tr.good td:first-child{color:#16a34a;font-weight:600}.riskTable tr.warn td:first-child{color:#d97706;font-weight:600}.riskTable tr.bad td:first-child{color:#dc2626;font-weight:600}.riskHead{margin:0}.trayBox{grid-column:1/-1;min-width:0;display:grid;gap:2px;font-size:13px;line-height:1.4}.trayTitle{color:#6a7a8f;margin-bottom:1px}.trayLine{display:grid;grid-template-columns:minmax(0,1fr) 3.6em 8.2em;gap:10px;align-items:baseline;padding:1px 0;border-bottom:1px solid rgba(127,127,127,.12)}.trayLine b{font-weight:600;overflow-wrap:anywhere}.trayPct{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:#1d2c40}.trayCount{text-align:right;font-size:12px;color:#6a7a8f;font-variant-numeric:tabular-nums;white-space:nowrap}.trayBox button{justify-self:start;margin-top:6px}.trayLine.good b{color:#16a34a}.trayLine.warn b{color:#d97706}.trayLine.bad b{color:#dc2626}
+.adviceMode{margin-left:auto;font-size:12px;font-weight:600;opacity:.75;white-space:nowrap}
+.adviceBox{display:grid;gap:8px}
+.adviceHead{display:flex;flex-wrap:wrap;align-items:center;gap:9px;font-size:18px;color:#1d2c40}
+.adviceHead .adviceIcon{font-size:25px;line-height:1}
+.adviceReasons{margin:0;padding:8px 12px 8px 26px;border-radius:10px;background:#f3f6fb;color:#3b4b60;font-size:14px;line-height:1.45}
+.adviceList{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.adviceRow{display:grid;grid-template-columns:108px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border:1px solid #dbe3ef;border-radius:12px;background:#fff}
+.adviceRow.best{border:2px solid #2e9e5b;background:#f3fbf6}
+.adviceRow.off{grid-template-columns:1fr;opacity:.65;background:#f8f9fb}
+.adviceTitle{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:2px}
+.adviceName{font-size:16px;font-weight:800;color:#1d2c40}
+.adviceBadge{background:#2e9e5b;color:#fff;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px}
+.advicePoints{font-size:22px;font-weight:900;color:#123da0;line-height:1.15;margin-bottom:6px}
+.advicePoints small{font-size:13px;font-weight:700;color:#a14a3a;margin-left:5px}
+.adviceFacts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 10px;margin:0 0 8px;font-size:14px;line-height:1.4}
+.adviceFacts dt{color:#6a7a8f}
+.adviceFacts dd{margin:0;color:#1d2c40;font-weight:600}
+.adviceFacts dd.good{color:#1f6e40}
+.adviceFacts dd.bad{color:#9b3b2c}
+.adviceRow button{min-height:36px;font-size:14px;padding:5px 14px}
+.miniBoard{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:108px;padding:4px;border-radius:7px;background:#cfd8e6;box-sizing:border-box}
+.miniBoard i{display:block;aspect-ratio:1;border-radius:1.5px;background:#fff}
+.miniBoard i.f{background:#6f7f96}
+.miniBoard i.z{background:#bfe6cc}
+@media(max-width:420px){
+ .aidChips{gap:6px}
+ .aidChip{font-size:14px;gap:5px;padding:6px 4px;min-height:44px}
+ .aidChip input{width:18px;height:18px}
+ .aidChip .aidIcon{font-size:16px}
+ .adviceList{grid-template-columns:1fr}
+ .adviceRow{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px}
+ .miniBoard{width:92px}
+ .advicePoints{font-size:20px}
+ .adviceFacts{font-size:13px}
+}
+.adviceNote{font-size:13px;color:#5b6b80;margin:0}
+.adviceBack{justify-self:start}
+/* V12.30: the photo frame keeps its size; a tall screenshot is scaled down to fit inside it. */
+.photoPanel .canvasframe{height:clamp(380px,calc(100dvh - 240px),780px)!important;min-height:0!important;max-height:none!important;flex:none!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:6px!important;box-sizing:border-box}
+.photoPanel #imageCanvas{max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important;min-height:0!important}
+@media(min-width:701px){
+ /* Side-by-side layouts: the photo frame fills the panel down to the bottom of panels 2 and 3. The canvas is centred
+    on top of it, so a large screenshot never makes the row taller. */
+ .photoPanel{align-self:stretch;display:flex!important;flex-direction:column!important}
+ .photoPanel .canvasframe{position:relative!important;flex:1 1 0!important;height:auto!important;min-height:380px!important}
+ .photoPanel #imageCanvas{position:absolute!important;top:50%;left:50%;transform:translate(-50%,-50%);max-width:calc(100% - 12px)!important;max-height:calc(100% - 12px)!important}
+}
+@media(max-width:700px){.photoPanel .canvasframe{height:clamp(320px,68dvh,620px)!important}}
+/* The photo status line under the frame is hidden at the user's request; the code still writes to it. */
+#photoNote,.photoPanel .photoStatus{display:none!important}
+.photoPanel #photoNote.isError{display:block!important;color:#9b3b2c;font-weight:600}
+/* V12.30: single-choice chips replace the mode, aid and delete-piece dropdowns (the selects stay hidden as the source of truth). */
+.chipField select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.toolPanel .modefield.chipField{display:block!important;grid-column:1/-1;margin:6px 0 2px!important;position:relative}
+.toolPanel .modefield.chipField>label{display:block;font-size:13px!important;font-weight:700;color:#34475e;margin-bottom:6px}
+.choiceChips{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+#deleteChooser[hidden],.toolPanel #deleteChooser[hidden]{display:none!important}
+.choiceChip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:7px 8px;border:1.5px solid #cdd8e8;border-radius:12px;background:#f6f8fc;color:#46566b;font-size:14px;font-weight:700;cursor:pointer;line-height:1.2;text-align:center}
+.choiceChip[aria-checked="true"]{border-color:#1456df;background:#e8f0ff;color:#123da0;box-shadow:inset 0 0 0 1px #1456df}
+.choiceChip:disabled{opacity:.45;cursor:not-allowed}
+.choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
+@media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V10.6.0 • Web tĩnh • Safari iPhone</div><h1>🧩 Bộ giải Xếp Gạch</h1><p>Giải trên thiết bị • Không cần Python, tài khoản hay máy chủ • Nhận ảnh, sửa khối và tìm nước đi</p></header>
+<header><div class="tag">Bản V12.45</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -612,7 +644,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <div class="photoRegionControls" aria-label="Chỉnh vùng quét trên ảnh">
   <div class="photoRegionHeading">Chọn vùng → chạm 2 góc → Đọc ảnh</div>
   <div class="photoRegionButtons" id="calButtons">
-    <button type="button" data-region="board">Bàn 8×8</button><button type="button" data-region="p0">Khối 1</button><button type="button" data-region="p1">Khối 2</button><button type="button" data-region="p2">Khối 3</button>
+    <button type="button" data-region="board">Bàn 8×8</button><button type="button" data-region="tray">Vùng 3 khối</button>
   </div>
 </div>
 <div class="canvasframe"><canvas id="imageCanvas" width="360" height="210"></canvas></div>
@@ -623,7 +655,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <div class="labels"><strong>Bàn cờ 8 × 8</strong><span class="count" id="filledCount">0/64 ô</span></div>
 <div class="board" id="board"></div>
 <div class="inline boardActions" style="justify-content:center;margin-top:10px"><button id="clearBoard">Xóa bàn</button><button id="demoBoard" class="ghost">Bàn mẫu</button></div>
-<h3 class="pieceHeading">Ba khối được cho</h3>
+<h3 class="pieceHeading">Khối cần đặt</h3>
 <div class="pieces" id="pieces"></div>
 <p class="hint miniHint">Chọn hình khối để chỉnh bên cạnh. Không cần xác nhận từng khối.</p>
 </section>
@@ -648,23 +680,32 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 </div>
 <div class="inline smallActions"><button id="clearPieces">Xóa cả 3 khối</button><button id="demoPieces" class="ghost">Khối mẫu</button></div>
 </div><div class="solverColumn">
-<div class="modefield"><label for="mode">Ưu tiên giải</label><select id="mode">
-<option value="score" selected>Điểm cao nhất → Giữ thoáng (khuyên dùng)</option>
-<option value="balanced">Đủ 3 vùng thoáng → Điểm cao nhất</option>
-<option value="space">Độ thoáng nhiều nhất → Điểm</option>
-<option value="streak">Đủ 3 vùng → Điểm → Giữ chuỗi</option></select></div>
-<div class="modefield"><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete">🗑️ Xóa 1 trong 3 khối</option></select></div>
-<div class="modefield" id="deleteChooser" hidden><label for="deletePiece">Khối cần xóa</label><select id="deletePiece"><option value="auto">Tự chọn phương án tốt nhất</option><option value="0">Khối 1</option><option value="1">Khối 2</option><option value="2">Khối 3</option></select></div>
-<div class="modefield"><label for="search">Mức tìm kiếm</label><select id="search"><option value="accurate" selected>Chính xác — duyệt rộng (khuyên dùng)</option><option value="fast">Nhanh — có thể bỏ sót nước tốt</option><option value="deep">Rất sâu — chậm hơn khi bàn nhiều nhánh</option></select></div>
-<p class="hint priorityHint">Xóa: chọn bỏ 1 khối, đặt đủ 2 khối còn lại. Ưu tiên ăn đường + đủ 3 vùng thoáng → ăn đường → thoáng dù 0 điểm. Không trợ: 0 điểm là phương án cuối cùng.</p>
-<button class="primary" id="solveBtn" style="width:100%" disabled>⚡ TÌM NƯỚC ĐI</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
-<p class="hint" id="solverHint">Ba khối hợp lệ sẽ tự động được sử dụng khi giải.</p>
+<div class="modefield chipField"><label for="mode">Ưu tiên giải</label><select id="mode">
+<option value="default" selected>Mặc định</option>
+<option value="max-score">Ưu tiên điểm</option>
+<option value="open-space">Ưu tiên thoáng</option>
+<option value="edge">Gọn ra rìa (thử)</option>
+<option value="tdung">Giống tool khác</option></select></div>
+<div class="modefield chipField"><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete" id="deleteAssist" disabled>🗑️ Xóa 1 trong 3 khối</option></select></div>
+<div class="modefield chipField" id="deleteChooser" hidden>
+ <label for="deletePiece">Khối cần xóa</label>
+ <select id="deletePiece">
+  <option value="auto">Tự chọn</option>
+  <option value="0">Khối 1</option>
+  <option value="1">Khối 2</option>
+  <option value="2">Khối 3</option>
+ </select>
+</div>
+<button class="primary" id="solveBtn" style="width:100%" disabled>⚡ TÌM NƯỚC ĐI</button><fieldset class="aidStock" id="aidStock"><legend>Trợ còn dùng được</legend><div class="aidChips"><label class="aidChip"><input type="checkbox" id="haveSingle" checked><span class="aidIcon" aria-hidden="true">🔸</span><span>Nhét</span></label><label class="aidChip"><input type="checkbox" id="haveBomb" checked><span class="aidIcon" aria-hidden="true">💣</span><span>Bom</span></label><label class="aidChip"><input type="checkbox" id="haveDelete" checked><span class="aidIcon" aria-hidden="true">🗑️</span><span>Xóa</span></label></div></fieldset><button type="button" id="adviseBtn" class="ghost" style="width:100%;margin-top:7px" disabled>🧭 PHÂN TÍCH TRỢ</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
+<button type="button" id="previousTurn" class="ghost" hidden>Quay lại lượt trước</button>
+<button type="button" id="nextSavedTurn" class="ghost" hidden>Quay lại bàn hiện tại</button>
+<p class="hint" id="solverHint">Nhập hoặc quét ít nhất một khối để tìm nước đi.</p>
 </div></div>
 </section>
-<section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">Hiện đầy đủ mọi bước. Bàn trước/sau khi xóa đường được vẽ cạnh nhau; H/C là hàng/cột, tọa độ bắt đầu từ 1.</p>
-<div id="result"><div class="notice">Nhập bàn cờ và khối rồi nhấn <b>Tìm nước đi</b>. Chương trình chỉ chọn kết quả đặt được toàn bộ 3 khối.</div></div></section>
-</main><footer>Web tĩnh • Ảnh xử lý trên thiết bị của bạn • Không tự thao tác trong trò chơi • Kết quả phụ thuộc độ chính xác của 8×8 và 3 khối.</footer>
-<script src="./solver-engine.js?v=10.6.0"></script>
+<section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
+<div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
+</main>
+<script src="./solver-engine.js?v=12.45"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -677,14 +718,16 @@ function normalizeDetected(shape){
  const minr=Math.min(...coords.map(x=>x[0])),minc=Math.min(...coords.map(x=>x[1]));
  const out=blankPiece();for(const [r,c] of coords)out[r-minr][c-minc]=true;return out;
 }
-let activeWorker=null, solveId=0;
-function cancelActiveSolve(){if(activeWorker){activeWorker.terminate();activeWorker=null;}solveId++;}
+let activeWorker=null, adviceWorkers=[], solveId=0, pendingPhoto=null, currentSolution=null;
+const previousTurns=[], nextSavedTurns=[];
+function cancelActiveSolve(){if(activeWorker){activeWorker.terminate();activeWorker=null;}stopAdviceWorkers();solveId++;}
+function stopAdviceWorkers(){for(const w of adviceWorkers)w.terminate();adviceWorkers=[];}
 const game={board:Array.from({length:8},()=>Array(8).fill(false)),pieces:Array.from({length:3},blankPiece),screenshot:null,
- regions:null,select:null,first:null,selectedPiece:0,verified:[false,false,false],source:['trống','trống','trống'],
+ regions:null,pieceRegions:null,select:null,first:null,selectedPiece:0,verified:[false,false,false],source:['trống','trống','trống'],
  autoPieces:[null,null,null],history:[[],[],[]],edited:[false,false,false],revision:0,running:false,
  cropMode:null,manualPoints:[[],[],[]],cropViewport:null,scanPitch:[null,null,null]};
 const picture=$('imageCanvas'), ctx=picture.getContext('2d',{willReadFrequently:true});
-function markStale(){cancelActiveSolve();game.running=false;game.revision++;$('result').innerHTML='<div class="notice">Bàn cờ / hình khối đã thay đổi. Lời giải trước không còn giá trị. Sửa xong hãy bấm Tìm nước đi để giải lại.</div>';updateReady();}
+function markStale(){cancelActiveSolve();currentSolution=null;game.running=false;game.revision++;$('result').innerHTML='<div class="notice">Bàn cờ / hình khối đã thay đổi. Lời giải trước không còn giá trị. Sửa xong hãy bấm Tìm nước đi để giải lại.</div>';updateReady();}
 function cellsOf(i){return game.pieces[i].flatMap((row,r)=>row.flatMap((v,c)=>v?[[r,c]]:[]));}
 function checkPiece(i){const cells=cellsOf(i),n=cells.length;
  if(!n)return {valid:false,count:0,reason:'Chưa có ô nào. Hãy thêm các ô giống ảnh.'};
@@ -696,11 +739,20 @@ function checkPiece(i){const cells=cellsOf(i),n=cells.length;
  if(seen.size!==n)return {valid:true,count:n,reason:'⚠️ Có nhóm ô tách rời. Kiểm tra lại hình gốc trước khi giải.'};
  return {valid:true,count:n,reason:'Hình hợp lệ ('+n+' ô). Bấm Tìm nước đi để dùng hình này.'};
 }
+function availablePieceSlots(){return [0,1,2].filter(i=>checkPiece(i).valid);}
 function updateReady(){
- const valid=[0,1,2].every(i=>checkPiece(i).valid);
- const solve=$('solveBtn');solve.disabled=!valid||game.running;$('cancelSolve').hidden=!game.running;
- solve.textContent=game.running?'ĐANG TÌM…':valid?'⚡ TÌM NƯỚC ĐI':'⚡ NHẬP ĐỦ 3 KHỐI ĐỂ GIẢI';
- $('solverHint').textContent=valid?'✓ Ba khối hợp lệ. Bấm tìm đáp án để tự lấy hình đã quét/chỉnh, không cần xác nhận.':'Sửa hoặc quét đủ ba khối trước khi tìm lời giải.';
+ const count=availablePieceSlots().length;
+ const assist=$('assist');
+ $('deleteAssist').disabled=count!==3;
+ if(count<3&&assist.value==='delete')assist.value='none';
+ $('deleteChooser').hidden=assist.value!=='delete';
+ const solve=$('solveBtn');solve.disabled=count===0||game.running;$('adviseBtn').disabled=count===0||game.running;$('cancelSolve').hidden=!game.running;
+ $('previousTurn').hidden=previousTurns.length===0;
+ $('nextSavedTurn').hidden=nextSavedTurns.length===0;
+ solve.textContent=game.running?'ĐANG TÌM…':count?'⚡ TÌM NƯỚC ĐI':'⚡ NHẬP KHỐI ĐỂ GIẢI';
+ if(typeof chipGroups!=='undefined'&&chipGroups&&chipGroups.length)syncChips();
+ $('solverHint').textContent=count?`✓ Có ${count} khối để giải.`+(count<3?' Trợ Xóa cần đủ ba khối.':''):
+  'Nhập hoặc quét ít nhất một khối để tìm nước đi.';
 }
 function drawBoard(){const host=$('board');host.replaceChildren();let n=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){
  const filled=game.board[r][c];n+=+filled;let b=document.createElement('button');b.className='cell'+(filled?' filled':'');b.type='button';b.title=`H${r+1}–C${c+1}: ${filled?'có gạch':'trống'}`;
@@ -718,12 +770,12 @@ function drawPieces(){const host=$('pieces');host.replaceChildren();for(let i=0;
  const tile=document.createElement('span');tile.className='pcell'+(game.pieces[i][r][c]?' active':'');grid.appendChild(tile);
  }button.appendChild(grid);
  const tag=document.createElement('span');tag.className='pieceStatus'+(checkPiece(i).valid?' verified':' invalid');
- tag.textContent=checkPiece(i).valid?'✓ Hợp lệ':'Chưa có khối';button.appendChild(tag);
+ tag.textContent=checkPiece(i).valid?(game.source[i]==='mô phỏng'?'Mô phỏng':'✓ Hợp lệ'):'Chưa có khối';button.appendChild(tag);
  button.onclick=()=>selectPiece(i);box.appendChild(button);host.appendChild(box);
  }updateReady();}
 function drawFocusCrop(){const can=$('focusCrop'),g=can.getContext('2d');g.clearRect(0,0,can.width,can.height);
  g.fillStyle='#e4ebf5';g.fillRect(0,0,can.width,can.height);
- const region=game.regions?.['p'+game.selectedPiece];if(game.screenshot&&region){const rc=imgRect(region);
+ const region=pieceRegion(game.selectedPiece);if(game.screenshot&&region){const rc=imgRect(region);
  // Fit source crop entirely without distortion, centered in preview.
  const k=Math.min((can.width-12)/rc.w,(can.height-12)/rc.h),w=rc.w*k,h=rc.h*k;
  game.cropViewport={region:rc,k,left:(can.width-w)/2,top:(can.height-h)/2};
@@ -743,7 +795,8 @@ function drawEditor(){const i=game.selectedPiece,p=game.pieces[i],status=checkPi
   b.title=`Khối ${i+1} – hàng ${r+1}, cột ${c+1} – ${p[r][c]?'bỏ ô':'thêm ô'}`;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(!!p[r][c]));
   b.onclick=()=>changePiece(i,(piece)=>{piece[r][c]=!piece[r][c]});host.appendChild(b);
  }
- drawFocusCrop();updateCropTools();$('pieceCheckMessage').textContent=status.reason+(game.source[i]==='đã sửa tay'?' Đang sử dụng hình bạn đã sửa tay.':'');
+ const sourceNote=game.source[i]==='mô phỏng'?' Đây là khối mô phỏng.':game.source[i]==='đã sửa tay'?' Đang sử dụng hình bạn đã sửa tay.':'';
+ drawFocusCrop();updateCropTools();$('pieceCheckMessage').textContent=status.reason+sourceNote;
  $('pieceCheckMessage').className=status.reason.startsWith('⚠️')?'notice':status.valid?'ready':'warnBad';
   $('undoPiece').disabled=game.history[i].length===0;
  $('resetPiece').disabled=!game.autoPieces[i];
@@ -756,27 +809,80 @@ $('clearPiece').onclick=()=>changePiece(game.selectedPiece,p=>p.forEach(row=>row
 $('resetPiece').onclick=()=>{const i=game.selectedPiece;if(!game.autoPieces[i])return;changePiece(i,p=>game.autoPieces[i].forEach((row,r)=>row.forEach((v,c)=>p[r][c]=v)));game.source[i]='tự nhận diện';game.edited[i]=false;drawEditor();};
 $('previousPiece').onclick=()=>selectPiece(game.selectedPiece-1);
 $('nextPiece').onclick=()=>selectPiece(game.selectedPiece+1);
+const regionStorageKey='blockPuzzleSolverTrayRegions';
 function defaultRegions(){const w=picture.width,h=picture.height,large=w>=650,boardWidth=(large?.94:.88)*w,br=boardWidth/h;return {
- board:{x:large?.03:.06,y:large?.286:.28,w:large?.94:.88,h:br},p0:{x:.065,y:.745,w:.27,h:.11},p1:{x:.365,y:.745,w:.27,h:.11},p2:{x:.67,y:.745,w:.27,h:.11}
+ board:{x:large?.03:.06,y:large?.286:.28,w:large?.94:.88,h:br},tray:{x:.055,y:.742,w:.89,h:.12}
 };}
-function loadRegions(){game.regions=defaultRegions();try{const saved=JSON.parse(localStorage.getItem('blockPuzzleSolverRegionsV9')||'null');if(saved&&saved.ratio&&Math.abs(saved.ratio-picture.width/picture.height)<.035)game.regions=saved.regions;}catch(e){} }
-function saveRegions(){try{localStorage.setItem('blockPuzzleSolverRegionsV9',JSON.stringify({ratio:picture.width/picture.height,regions:game.regions}))}catch(e){}}
+function loadRegions(){
+ game.regions=defaultRegions();
+ try{
+  const saved=JSON.parse(localStorage.getItem(regionStorageKey)||localStorage.getItem('blockPuzzleSolverRegionsV9')||'null');
+  if(!saved?.regions||!Number.isFinite(saved.ratio)||Math.abs(saved.ratio-picture.width/picture.height)>=.035)return;
+  const valid=region=>region&&['x','y','w','h'].every(key=>Number.isFinite(region[key]))&&region.w>0&&region.h>0;
+  const {board,tray,p0,p1,p2}=saved.regions;
+  if(valid(board))game.regions.board=board;
+  if(valid(tray))game.regions.tray=tray;
+  else if([p0,p1,p2].every(valid)){
+   const old=[p0,p1,p2],x=Math.min(...old.map(r=>r.x)),y=Math.min(...old.map(r=>r.y));
+   game.regions.tray={x,y,w:Math.max(...old.map(r=>r.x+r.w))-x,h:Math.max(...old.map(r=>r.y+r.h))-y};
+  }
+ }catch(e){}
+}
+function saveRegions(){try{localStorage.setItem(regionStorageKey,JSON.stringify({ratio:picture.width/picture.height,regions:game.regions}))}catch(e){}}
+function pieceRegion(i){
+ if(game.pieceRegions)return game.pieceRegions[i];
+ const tray=game.regions?.tray;
+ if(!tray)return null;
+ return {...tray,x:tray.x+tray.w*i/3,w:tray.w/3};
+}
 function drawImage(){ctx.clearRect(0,0,picture.width,picture.height);if(!game.screenshot){ctx.fillStyle='#e6edf8';ctx.fillRect(0,0,picture.width,picture.height);ctx.fillStyle='#627594';ctx.font='16px Segoe UI,Arial';ctx.textAlign='center';ctx.fillText('Dán hoặc chọn ảnh màn hình trò chơi',picture.width/2,picture.height/2);return}
-ctx.drawImage(game.screenshot,0,0,picture.width,picture.height);const colors={board:'#61f0aa',p0:'#ffb354',p1:'#f889c0',p2:'#62ddff'};ctx.lineWidth=3;ctx.font='bold 14px system-ui';ctx.textAlign='left';for(const [k,v] of Object.entries(game.regions)){
- if(!v)continue;let x=v.x*picture.width,y=v.y*picture.height,w=v.w*picture.width,h=v.h*picture.height;ctx.strokeStyle=colors[k];ctx.strokeRect(x,y,w,h);ctx.fillStyle=colors[k];ctx.fillText(({board:'Bàn 8×8',p0:'Khối 1',p1:'Khối 2',p2:'Khối 3'})[k],x+3,Math.max(15,y-4));}
+ctx.drawImage(game.screenshot,0,0,picture.width,picture.height);const colors={board:'#61f0aa',tray:'#ffb354'};ctx.lineWidth=3;ctx.font='bold 14px system-ui';ctx.textAlign='left';for(const [k,v] of Object.entries(game.regions)){
+ if(!v)continue;let x=v.x*picture.width,y=v.y*picture.height,w=v.w*picture.width,h=v.h*picture.height;ctx.strokeStyle=colors[k];ctx.strokeRect(x,y,w,h);ctx.fillStyle=colors[k];ctx.fillText(k==='board'?'Bàn 8×8':'Vùng 3 khối',x+3,Math.max(15,y-4));}
  if(game.first){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(game.first.x,game.first.y,5,0,7);ctx.fill();}}
-function setPhoto(file){if(!file||!file.type.startsWith('image/')){alert('Vui lòng chọn ảnh PNG/JPG/WebP.');return;}const image=new Image();image.onload=()=>{
-  game.screenshot=image;game.board=Array.from({length:8},()=>Array(8).fill(false));game.pieces=Array.from({length:3},blankPiece);game.autoPieces=[null,null,null];game.history=[[],[],[]];game.edited=[false,false,false];game.verified=[false,false,false];game.source=['trống','trống','trống'];game.manualPoints=[[],[],[]];game.scanPitch=[null,null,null];game.cropMode=null;game.selectedPiece=0;const ww=Math.min(1100,image.naturalWidth),hh=Math.round(image.naturalHeight*ww/image.naturalWidth);picture.width=ww;picture.height=hh;loadRegions();game.select=null;game.first=null;updateButtons();drawImage();drawBoard();markStale();drawPieces();drawEditor();$('photoNote').textContent='Đã tải ảnh. Nếu các đường màu không nằm khít bàn cờ và ba khối, hãy chọn từng vùng bằng 2 điểm rồi bấm Đọc ảnh.';
-  URL.revokeObjectURL(image.src);
-};image.src=URL.createObjectURL(file);}
+function resetPieceInputs(){
+ game.pieces=Array.from({length:3},blankPiece);
+ game.autoPieces=[null,null,null];game.history=[[],[],[]];game.edited=[false,false,false];
+ game.verified=[false,false,false];game.source=['trống','trống','trống'];
+ game.manualPoints=[[],[],[]];game.scanPitch=[null,null,null];game.cropMode=null;game.selectedPiece=0;
+ game.pieceRegions=null;
+}
+function setPhoto(file){
+ if(!file||!file.type.startsWith('image/')){alert('Vui lòng chọn ảnh PNG/JPG/WebP.');return;}
+ const image=new Image();pendingPhoto=image;
+ const source=URL.createObjectURL(file);
+ image.onload=()=>{
+  URL.revokeObjectURL(source);
+  if(image!==pendingPhoto)return;
+  pendingPhoto=null;
+  savePreviousTurn();
+  game.screenshot=image;
+  game.board=Array.from({length:8},()=>Array(8).fill(false));resetPieceInputs();
+  picture.width=Math.min(1100,image.naturalWidth);
+  picture.height=Math.round(image.naturalHeight*picture.width/image.naturalWidth);
+  loadRegions();game.select=null;game.first=null;
+  updateButtons();drawImage();drawBoard();markStale();drawPieces();drawEditor();
+  $('photoNote').textContent='Đã tải ảnh. Chọn Bàn 8×8 hoặc Vùng 3 khối để chỉnh hai góc của vùng đó, rồi bấm Đọc ảnh.';
+ };
+ image.onerror=()=>{
+  URL.revokeObjectURL(source);
+  if(image!==pendingPhoto)return;
+  pendingPhoto=null;
+  $('photoNote').textContent='Không đọc được ảnh. Hãy chọn ảnh khác.';
+ };
+ image.src=source;
+}
 $('upload').addEventListener('change',e=>setPhoto(e.target.files[0]));document.addEventListener('paste',e=>{const item=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(item){e.preventDefault();setPhoto(item.getAsFile());}});
-const regionButtons=[...document.querySelectorAll('[data-region]')];function updateButtons(){for(const b of regionButtons)b.classList.toggle('sel',game.select===b.dataset.region)}
-for(const b of regionButtons)b.addEventListener('click',()=>{if(!game.screenshot){alert('Tải ảnh trước nhé.');return;}game.select=b.dataset.region;game.first=null;updateButtons();drawImage();$('photoNote').textContent='Chọn góc trên-trái và góc dưới-phải của vùng '+b.textContent.toLowerCase()+'. Chừa chút viền, không lấy nhiều nền.'});
+const regionButtons=[...document.querySelectorAll('[data-region]')];function updateButtons(){for(const b of regionButtons){const on=game.select===b.dataset.region;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));b.title=on?'Bấm lần nữa để tắt chọn vùng':'';}}
+for(const b of regionButtons)b.addEventListener('click',()=>{if(!game.screenshot){alert('Tải ảnh trước nhé.');return;}
+ if(game.select===b.dataset.region){game.select=null;game.first=null;updateButtons();drawImage();$('photoNote').textContent='Đã tắt chọn vùng. Bấm lại một nút vùng nếu muốn chỉnh.';return;}
+ game.select=b.dataset.region;game.first=null;updateButtons();drawImage();$('photoNote').textContent=game.select==='tray'?'Chạm góc trên trái và góc dưới phải của cả hàng ba khối. Bao cả các vị trí trống và chừa chút viền nền.':'Chạm góc trên trái và góc dưới phải của bàn 8×8.';});
 picture.addEventListener('click',e=>{if(!game.select||!game.screenshot)return;const rect=picture.getBoundingClientRect(),x=(e.clientX-rect.left)*picture.width/rect.width,y=(e.clientY-rect.top)*picture.height/rect.height;
  if(!game.first){game.first={x,y};drawImage();return;}let a=game.first,b={x,y};let xx=Math.min(a.x,b.x),yy=Math.min(a.y,b.y),ww=Math.abs(a.x-b.x),hh=Math.abs(a.y-b.y);if(ww<10||hh<10){game.first=null;alert('Vùng quá nhỏ, hãy chọn lại.');return;}
- game.regions[game.select]={x:xx/picture.width,y:yy/picture.height,w:ww/picture.width,h:hh/picture.height};game.select=null;game.first=null;saveRegions();updateButtons();drawImage();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent='Đã lưu vùng. Đánh dấu tiếp vùng khác hoặc nhấn Đọc ảnh.';
+ game.regions[game.select]={x:xx/picture.width,y:yy/picture.height,w:ww/picture.width,h:hh/picture.height};
+ if(game.select==='tray'){game.pieceRegions=null;game.scanPitch=[null,null,null];}
+ game.select=null;game.first=null;saveRegions();updateButtons();drawImage();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent='Đã lưu vùng. Đánh dấu tiếp vùng khác hoặc nhấn Đọc ảnh.';
 });
-$('resetCal').onclick=()=>{if(!game.screenshot)return;game.regions=defaultRegions();saveRegions();game.select=null;game.first=null;updateButtons();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawImage();drawPieces();drawEditor();};
+$('resetCal').onclick=()=>{if(!game.screenshot)return;game.regions=defaultRegions();game.pieceRegions=null;game.scanPitch=[null,null,null];saveRegions();game.select=null;game.first=null;updateButtons();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawImage();drawPieces();drawEditor();};
 
 function rgbaAt(x,y,data,w,h){x=Math.max(0,Math.min(w-1,Math.floor(x)));y=Math.max(0,Math.min(h-1,Math.floor(y)));let p=(y*w+x)*4;return [data[p],data[p+1],data[p+2]]}
 function samplePatch(imageData,x,y,rr){const {width,height,data}=imageData;let nr=0,R=0,G=0,B=0;const step=Math.max(1,Math.floor(rr/4));for(let dy=-rr;dy<=rr;dy+=step)for(let dx=-rr;dx<=rr;dx+=step){let [r,g,b]=rgbaAt(x+dx,y+dy,data,width,height);R+=r;G+=g;B+=b;nr++}return [R/nr,G/nr,B/nr];}
@@ -809,10 +915,10 @@ function tileBands(hist){
  const typical=median(widths);
  return bands.filter(b=>b.width>=Math.max(3,typical*.48));
 }
-function scanPiece(imageData,region,selectedColor=null){
+function readForeground(imageData,region){
  const box=imgRect(region),x0=Math.max(0,Math.floor(box.x)),y0=Math.max(0,Math.floor(box.y)),
  x1=Math.min(picture.width,Math.ceil(box.x+box.w)),y1=Math.min(picture.height,Math.ceil(box.y+box.h));
- if(x1-x0<12||y1-y0<12)throw Error('Vùng khối quá nhỏ.');
+ if(x1-x0<12||y1-y0<12)throw Error('Vùng quét quá nhỏ.');
  const W=x1-x0,H=y1-y0;
  const border=[];
  for(let i=1;i<10;i++){
@@ -823,13 +929,144 @@ function scanPiece(imageData,region,selectedColor=null){
   border.push(rgbaAt(x1-3,y,imageData.data,imageData.width,imageData.height));
  }
  const bg=[0,1,2].map(i=>median(border.map(rgb=>rgb[i])));
- const hueBins=Array(36).fill(0),candidates=[];
+ const minBrightness=Math.max(96,Math.min(125,Math.max(...bg)+22))/255;
+ const candidates=[];
  for(let y=y0;y<y1;y+=1)for(let x=x0;x<x1;x+=1){
   const rgb=rgbaAt(x,y,imageData.data,imageData.width,imageData.height),[h,s,v]=hsv(rgb);
   const distance=Math.hypot(...rgb.map((u,i)=>u-bg[i]));
-  if(s>.23&&v>.22&&distance>48){const bin=Math.floor(h/10)%36;hueBins[bin]++;candidates.push([x,y,h,bin]);}
+  if(s>.23&&v>minBrightness&&distance>48)candidates.push([x,y,h]);
  }
+ return {x0,y0,W,H,candidates};
+}
+function filterTrayFrame({x0,y0,W,H,candidates}){
+ const mask=new Uint8Array(W*H);
+ for(const [x,y] of candidates)mask[(y-y0)*W+x-x0]=1;
+ const minBody=Math.max(4,Math.round(picture.width*.012));
+ const group=[];
+ for(const [x,y] of candidates){
+  const first=(y-y0)*W+x-x0;
+  if(mask[first]!==1)continue;
+  let left=W,right=0,top=H,bottom=0;
+  group.length=0;group.push(first);mask[first]=2;
+  for(let i=0;i<group.length;i++){
+   const point=group[i],col=point%W,row=Math.floor(point/W);
+   left=Math.min(left,col);right=Math.max(right,col);top=Math.min(top,row);bottom=Math.max(bottom,row);
+   for(const next of [col>0?point-1:-1,col+1<W?point+1:-1,row>0?point-W:-1,row+1<H?point+W:-1]){
+    if(mask[next]!==1)continue;
+    mask[next]=2;group.push(next);
+   }
+  }
+  // Tray borders are thin or span several slots. Tile faces are broad
+  // enough in both axes and fit within one slot.
+  const width=right-left+1,height=bottom-top+1;
+  if(width>=minBody&&height>=minBody&&width<W*.58&&group.length>=minBody*minBody/2){
+   for(const point of group)mask[point]=3;
+  }
+ }
+ return candidates.filter(([x,y])=>mask[(y-y0)*W+x-x0]===3);
+}
+function findTraySpans(columns,inkThreshold){
+ const gap=Math.max(5,Math.round(picture.width*.016)),spans=[];
+ for(let x=0;x<columns.length;x++){
+  if(columns[x]<inkThreshold)continue;
+  const last=spans.at(-1);
+  if(last&&x-last.end<=gap){
+   last.end=x;last.ink+=columns[x];
+  }else{
+   spans.push({start:x,end:x,ink:columns[x]});
+  }
+ }
+ return spans.filter(span=>span.ink>=35&&span.end-span.start>=3);
+}
+function cutsFromSpans(spans,width){
+ if(!spans.length||spans.length>3)return null;
+ const choices=spans.length===3?[[0,1,2]]:spans.length===2?[[0,1],[0,2],[1,2]]:[[0],[1],[2]];
+ let closest=null,best=Infinity;
+ for(const slots of choices){
+  const distance=spans.reduce((sum,span,i)=>sum+Math.abs((span.start+span.end)/2-(slots[i]+.5)*width/3),0);
+  if(distance<best){best=distance;closest=slots;}
+ }
+ const bySlot=[null,null,null];
+ for(const [i,slot] of closest.entries())bySlot[slot]=spans[i];
+ const cuts=[0];
+ for(const boundary of [1,2]){
+  const left=bySlot.slice(0,boundary).filter(Boolean).at(-1);
+  const right=bySlot.slice(boundary).find(Boolean);
+  const min=left?left.end+1:0,max=right?right.start:width;
+  const expected=Math.round(boundary*width/3);
+  cuts.push(bySlot[boundary-1]&&bySlot[boundary]?Math.round((min+max)/2):Math.max(min,Math.min(max,expected)));
+ }
+ cuts.push(width);
+ return cuts.every((cut,i)=>i===0||cut-cuts[i-1]>=12)?cuts:null;
+}
+function trayPieceBounds(candidates,x0,columns,inkThreshold,cuts){
+ const bounds=Array.from({length:3},()=>({left:Infinity,top:Infinity,right:-1,bottom:-1,count:0}));
+ for(const [x,y] of candidates){
+  const dx=x-x0;
+  if(columns[dx]<inkThreshold)continue;
+  const box=bounds[dx<cuts[1]?0:dx<cuts[2]?1:2];
+  box.left=Math.min(box.left,x);box.right=Math.max(box.right,x);
+  box.top=Math.min(box.top,y);box.bottom=Math.max(box.bottom,y);box.count++;
+ }
+ return bounds.map(box=>box.count>=35?box:null);
+}
+function estimateTrayPitch(bounds){
+ const spans=bounds.filter(Boolean).flatMap(box=>[box.right-box.left+1,box.bottom-box.top+1]);
+ const nominal=picture.width*.055;
+ let chosen=nominal,best=Infinity;
+ for(const span of spans)for(let n=1;n<=5;n++){
+  const pitch=span/n;
+  if(pitch<nominal*.68||pitch>nominal*1.65)continue;
+  const error=spans.reduce((sum,size)=>{
+   const cells=Math.max(1,Math.min(5,Math.round(size/pitch)));
+   return sum+Math.abs(size/pitch-cells);
+  },.16*Math.abs(pitch/nominal-1));
+  if(error<best){best=error;chosen=pitch;}
+ }
+ return chosen;
+}
+function splitTrayRegions(imageData,tray){
+ const foreground=readForeground(imageData,tray);
+ const {x0,y0,W,H}=foreground;
+ if(W<36)throw Error('Hãy khoanh rộng đủ cả ba vị trí khối.');
+ const candidates=filterTrayFrame(foreground);
+ const columns=new Uint32Array(W);
+ for(const [x] of candidates)columns[x-x0]++;
+ const sums=new Uint32Array(W+1);
+ for(let x=0;x<W;x++)sums[x+1]=sums[x]+columns[x];
+ const peak=Math.max(1,...columns);
+ const shift=Math.floor(W*.14),radius=Math.max(2,Math.round(Math.min(W/24,picture.width*.012)));
+ function separator(expected){
+  let cut=expected,best=Infinity;
+  for(let x=expected-shift;x<=expected+shift;x++){
+   const nearbyInk=(sums[x+radius]-sums[x-radius])/(2*radius*peak);
+   const inkAtCut=(columns[x-1]+columns[x])/(2*peak);
+   // Favor the gap between shapes near the slot boundary, not gaps between
+   // tiles inside a single shape. Empty slots keep their original position.
+   const cost=nearbyInk*.65+inkAtCut*.35+Math.abs(x-expected)/shift*.2;
+   if(cost<best){best=cost;cut=x;}
+  }
+  return cut;
+ }
+ const inkThreshold=Math.max(2,Math.ceil(peak*.035));
+ const cuts=cutsFromSpans(findTraySpans(columns,inkThreshold),W)||
+  [0,separator(Math.round(W/3)),separator(Math.round(W*2/3)),W];
+ const bounds=trayPieceBounds(candidates,x0,columns,inkThreshold,cuts);
+ const pitch=estimateTrayPitch(bounds),padding=Math.max(5,Math.round(pitch*.2));
+ return cuts.slice(0,-1).map((start,i)=>{
+  const box=bounds[i];
+  const left=box?Math.max(x0+start,box.left-padding):x0+start;
+  const right=box?Math.min(x0+cuts[i+1],box.right+padding+1):x0+cuts[i+1];
+  const top=box?Math.max(y0,box.top-padding):y0;
+  const bottom=box?Math.min(y0+H,box.bottom+padding+1):y0+H;
+  return {x:left/picture.width,y:top/picture.height,w:(right-left)/picture.width,h:(bottom-top)/picture.height,pitch};
+ });
+}
+function scanPiece(imageData,region,selectedColor=null){
+ const {x0,y0,W,H,candidates}=readForeground(imageData,region);
  if(candidates.length<35)throw Error('Không nhận thấy màu khối. Hãy chọn sát hình khối và chừa viền nền.');
+ const hueBins=Array(36).fill(0);
+ for(const [, ,h] of candidates)hueBins[Math.floor(h/10)%36]++;
  const smoothed=hueBins.map((n,i)=>n+hueBins[(i+35)%36]+hueBins[(i+1)%36]);
  const mainBin=smoothed.indexOf(Math.max(...smoothed));
  const hue=mainBin*10+5;
@@ -845,14 +1082,15 @@ function scanPiece(imageData,region,selectedColor=null){
  const hx=Array(W).fill(0),hy=Array(H).fill(0);
  for(const [x,y] of relevant){hx[x-x0]++;hy[y-y0]++;}
  const bx=tileBands(hx),by=tileBands(hy);
- // V6 backup for BEVELED TILES: adjacent same-color squares
- // often merge into a single color band. Use the colored bounding rectangle
- // plus a tile pitch scaled from the screenshot (not from a merged band).
+ // Adjacent same-color cells can merge into one band. Use the pitch
+ // estimated across the tray to recover their grid from the bounding box.
+ const pitchHint=region.pitch||picture.width*.055;
+ const merged=bx.concat(by).some(b=>b.width>pitchHint*1.45);
  function fallbackFromBounds(){
   let minx=Infinity,maxx=-Infinity,miny=Infinity,maxy=-Infinity;
   for(const [x,y] of relevant){minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);}
   const spanx=maxx-minx+1,spany=maxy-miny+1;
-  const nominal=picture.width*.055;
+  const nominal=pitchHint;
   const cols=Math.max(1,Math.round(spanx/nominal));
   const rows=Math.max(1,Math.round(spany/nominal));
 
@@ -871,7 +1109,9 @@ function scanPiece(imageData,region,selectedColor=null){
   return {shape,warning:'đã tách ô liền nhau theo kích thước gạch',pitch:Math.round(nominal*10)/10,size:[rows,cols],count:n};
  }
  const fallback=fallbackFromBounds();
- if(picture.width>=650&&(bx.length<=1||by.length<=1)&&fallback&&fallback.count>1)return fallback;
+ if(merged&&fallback&&fallback.size[0]>=by.length&&fallback.size[1]>=bx.length&&
+   (fallback.size[0]>by.length||fallback.size[1]>bx.length))return fallback;
+ if(!region.pitch&&picture.width>=650&&(bx.length<=1||by.length<=1)&&fallback&&fallback.count>1)return fallback;
  if(!bx.length||!by.length){if(fallback)return fallback;throw Error('Không tìm được đường biên từng ô khối.');}
  const widths=bx.concat(by).map(b=>b.width);
  const typical=median(widths);
@@ -905,7 +1145,7 @@ function scanPiece(imageData,region,selectedColor=null){
  const n=shape.flat().filter(Boolean).length;
  if(n<1)throw Error('Không nhận diện được ô nào.');
  // If the projection undercounts joined beveled tiles, use pitch-based grid.
- if(picture.width>=650&&fallback&&fallback.count>n&&fallback.count<=10)return fallback;
+ if(!region.pitch&&picture.width>=650&&fallback&&fallback.count>n&&fallback.count<=10)return fallback;
  const cells=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(shape[r][c])cells.push([r,c]);
  const seen=new Set([cells[0].join(',')]),stack=[cells[0]];
  while(stack.length){const [r,c]=stack.pop();for(const [rr,cc] of cells)if(Math.max(Math.abs(rr-r),Math.abs(cc-c))===1){
@@ -921,8 +1161,26 @@ function scanPiece(imageData,region,selectedColor=null){
 }
 $('scanBtn').onclick=()=>{if(!game.screenshot){alert('Bạn cần chọn ảnh hoặc dán Ctrl+V trước.');return}if(game.select){alert('Bạn đang chọn vùng: hãy nhấn đủ 2 góc trước.');return}if(game.edited.some(Boolean)&&!confirm('Đọc ảnh lại sẽ ghi đè những khối bạn đã sửa tay. Bạn có chắc muốn tiếp tục?'))return;
  const clean=document.createElement('canvas');clean.width=picture.width;clean.height=picture.height;const cleanCtx=clean.getContext('2d',{willReadFrequently:true});cleanCtx.drawImage(game.screenshot,0,0,clean.width,clean.height);const pixels=cleanCtx.getImageData(0,0,clean.width,clean.height);let info=[];try{const b=scanBoard(pixels);info.push('Đã đọc bàn (màu tối '+b.low+', màu sáng '+b.high+').')}catch(e){info.push('Bàn: '+e.message)}
- game.scanPitch=[null,null,null];for(let i=0;i<3;i++){try{const detected=scanPiece(pixels,game.regions['p'+i]);const shape=detected.shape;game.pieces[i]=normalizeDetected(shape);game.autoPieces[i]=clonePiece(game.pieces[i]);game.scanPitch[i]=detected.pitch;game.source[i]='tự nhận diện';info.push('Khối '+(i+1)+': '+detected.count+' ô, bước ô ~'+detected.pitch+'px'+(detected.warning?' ⚠️ '+detected.warning:'')+'.');}catch(e){game.pieces[i]=blankPiece();game.autoPieces[i]=null;game.source[i]='không nhận diện được';info.push('⚠️ Khối '+(i+1)+': '+e.message+' (đã xóa dữ liệu nhận diện cũ)')}}
- game.history=[[],[],[]];game.edited=[false,false,false];game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent=info.join(' ')+' Phải đối chiếu bàn và 3 khối với ảnh trước khi giải.';
+ try{game.pieceRegions=splitTrayRegions(pixels,game.regions.tray);}
+ catch(error){
+  markStale();
+  $('photoNote').textContent=info.join(' ')+' Vùng 3 khối: '+error.message;
+  return;
+ }
+ game.scanPitch=[null,null,null];
+ for(const [i,region] of game.pieceRegions.entries()){
+  try{
+   const detected=scanPiece(pixels,region);
+   game.pieces[i]=normalizeDetected(detected.shape);
+   game.autoPieces[i]=clonePiece(game.pieces[i]);
+   game.scanPitch[i]=detected.pitch;game.source[i]='tự nhận diện';
+   info.push(`Khối ${i+1}: ${detected.count} ô.`+(detected.warning?' ⚠️ '+detected.warning+'.':''));
+  }catch(error){
+   game.pieces[i]=blankPiece();game.autoPieces[i]=null;game.source[i]='không nhận diện được';
+   info.push(`Khối ${i+1}: chưa đọc được hoặc để trống.`);
+  }
+ }
+ game.history=[[],[],[]];game.edited=[false,false,false];game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent=info.join(' ')+' Đối chiếu bàn và các khối cần đặt với ảnh trước khi giải.';
 };
 
 // V5: image-space editor. Clicking the center of each square yields the
@@ -956,7 +1214,7 @@ $('markImageTiles').onclick=()=>{
 };
 function pointsToShape(points,i){
  if(!points.length)return [];
- const region=imgRect(game.regions['p'+i]);
+ const region=imgRect(pieceRegion(i));
  const rough=Math.max(6,Math.min(region.w,region.h)/18);
  const jitterCutoff=Math.max(rough,Math.min((game.scanPitch[i]||rough*2)*.43,rough*3));
  const diffs=[];
@@ -987,7 +1245,7 @@ $('focusCrop').onclick=(e)=>{
   const g=clean.getContext('2d',{willReadFrequently:true});g.drawImage(game.screenshot,0,0,clean.width,clean.height);
   const pixels=g.getImageData(0,0,clean.width,clean.height);
   const selected=samplePatch(pixels,x,y,2);
-  try{const read=scanPiece(pixels,game.regions['p'+i],selected);
+  try{const read=scanPiece(pixels,pieceRegion(i),selected);
    game.manualPoints[i]=[];game.scanPitch[i]=read.pitch;
    game.cropMode=null;
    setScannedShape(i,read.shape,'quét lại theo màu đã chọn');
@@ -1021,27 +1279,65 @@ function printBoard(board,effectCells=[],type='',clearRows=[],clearCols=[],zone=
  }
  return area;
 }
-function outputSolution(data){
+function outputSolution(result){
+ currentSolution=result;
  const host=$('result');host.replaceChildren();
+ const entries=[result,...(result.alternatives??[])];
+ if(entries.length===1){renderSolution(result,host);return;}
+ const picker=document.createElement('div');picker.className='solutionPicker';
+ const label=document.createElement('label');label.htmlFor='solutionOption';label.textContent='Phương án';
+ const select=document.createElement('select');select.id='solutionOption';
+ for(let index=0;index<entries.length;index++){
+  const option=document.createElement('option');option.value=String(index);
+  option.textContent=`Cách ${index+1}${index===0?' (đề xuất)':''}`;
+  select.appendChild(option);
+ }
+ picker.append(label,select);host.appendChild(picker);
+ select.value=String(entries[result.selected_option]?result.selected_option:0);
+ function showSelected(){
+  while(picker.nextSibling)picker.nextSibling.remove();
+  const selected_option=Number(select.value);
+  renderSolution(entries[selected_option],host,{...result,selected_option});
+ }
+ select.onchange=showSelected;
+ showSelected();
+}
+function renderSolution(data,host,solutionSet=data){
  let statHost=host,visualHost=host;
  const aidLabels={none:'Không trợ',bomb:'💣 Bom',single:'🔸 Nhét',delete:'🗑️ Xóa khối'};
  function addAssistChoices(assists){
   const choices=document.createElement('div');choices.className='aidChoices';
   for(const aid of assists){
    const btn=document.createElement('button');btn.type='button';btn.textContent='Thử '+(aidLabels[aid]||aid);
-   btn.onclick=()=>{$('assist').value=aid;$('deleteChooser').hidden=aid!=='delete';runSolver(aid);};
+   btn.onclick=()=>{$('assist').value=aid;runSolver(aid);};
    choices.appendChild(btn);
   }statHost.appendChild(choices);
  }
  if(!data.found){
   const problem=document.createElement('div');problem.className='err';problem.textContent='⚠ '+(data.message||'Không thể đặt hết các khối.');host.appendChild(problem);
-  if(data.suggest_assists?.length)host.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:'Không có nước đi hoàn chỉnh không trợ. Bạn có thể thử một trợ giúp:'}));
-  addAssistChoices(data.suggest_assists?.length?data.suggest_assists:['bomb','single','delete'].filter(a=>a!==$('assist').value));
+  if(data.suggest_assists?.length)host.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:'Thử trợ giúp khác'}));
+  if(data.suggest_assists?.length)addAssistChoices(data.suggest_assists);
   return;
  }
- const stats=document.createElement('div');stats.className='resultStats';
+ const overview=document.createElement('div');overview.className='resultOverview';
+ const score=document.createElement('div');score.className='resultScore';
+ const points=document.createElement('strong');points.textContent=`${data.total_points.toLocaleString('vi-VN')} điểm`;
+ const lines=document.createElement('span');lines.textContent=`${data.total_lines} đường`;
+ score.append(points,lines);
+ const spaces=document.createElement('div');spaces.className='resultZones';spaces.setAttribute('aria-label','Vùng thoáng trên bàn cuối');
+ for(const [label,present] of [['3×3',data.has_3x3],['Ngang 5',data.has_horizontal_5],['Dọc 5',data.has_vertical_5]]){
+  const zone=document.createElement('span');zone.className='resultZone'+(present?' present':'');
+  zone.textContent=`${label} ${present?'✓':'thiếu'}`;
+  if(present)zone.setAttribute('aria-label','Có vùng '+label);
+  spaces.appendChild(zone);
+ }
+ overview.append(score,spaces);
  const visuals=document.createElement('div');visuals.className='resultSteps';
- host.append(stats,visuals);statHost=stats;visualHost=visuals;
+ const details=document.createElement('div');details.className='resultDetails';
+ host.append(overview,visuals,details);statHost=details;visualHost=visuals;
+ const more=document.createElement('details');more.className='compactDetails analysisMetrics';
+ const moreLabel=document.createElement('summary');moreLabel.textContent='Chi tiết điểm và chỉ số bàn';more.appendChild(moreLabel);
+ statHost.appendChild(more);
  const breakdown=data.clearing_groups||[];
  // Summarize repeated SINGLE clears as total separate lines, not "n lần x 1 đường".
  // Multiple lines removed on one move must still be named as simultaneous clears.
@@ -1049,19 +1345,60 @@ function outputSolution(data){
   const name=g.lines===1?`${g.count} đường lẻ`:
     `${g.count} lần ăn ${g.lines===2?'đôi':g.lines===3?'ba':g.lines===4?'bốn':g.lines+' đường cùng lúc'}`;
   return `${name} (${g.points*g.count}đ)`;
- }).join(' + '):'Không ăn được đường (0 điểm)';
+ }).join(' + '):'Không ăn được đường';
+ const fullBreakdown=breakdownText+' + '+data.cell_points+' điểm ô đặt = '+data.total_points+' điểm';
  const scoreBox=document.createElement('div');scoreBox.className='scoreBreakdown';
- scoreBox.innerHTML='<strong>'+escapeHTML(String(data.total_points))+' điểm</strong> · '+data.total_lines+' đường, '+data.clearing_moves+' lần ăn đường<div>'+escapeHTML(breakdownText)+(data.cell_points?' + '+data.cell_points+' điểm ô đặt':'')+' = '+data.total_points+' điểm'+'</div>';
- statHost.appendChild(scoreBox);
- const summary=document.createElement('div');summary.className='summary';
- const metrics=[['Điểm',data.total_points],['Số đường',data.total_lines],['Số lần ăn',data.clearing_moves],
-  ['Trống 3×3',data.has_3x3?'CÓ ✓':'CHƯA'],['Ngang 5 ô',data.has_horizontal_5?'CÓ ✓':'CHƯA'],['Dọc 5 ô',data.has_vertical_5?'CÓ ✓':'CHƯA']];
- for(const [label,value] of metrics){const e=document.createElement('div');e.className='metric';e.innerHTML='<span>'+escapeHTML(label)+'</span><strong>'+escapeHTML(String(value))+'</strong>';summary.appendChild(e);}statHost.appendChild(summary);
- // Supplementary board-health metrics are collapsed by default to keep desktop to one viewport.
- const more=document.createElement('details');more.className='compactDetails analysisMetrics';
- const moreLabel=document.createElement('summary');moreLabel.textContent='Chỉ số bàn cờ mở rộng';more.appendChild(moreLabel);
+ scoreBox.innerHTML='<strong>'+escapeHTML(String(data.total_points))+' điểm</strong> · '+data.total_lines+' đường, '+data.clearing_moves+' lần ăn đường'+(data.next_turn_chain!=null?' · giữ chuỗi lượt sau ~'+data.next_turn_chain+'% (kèm 3 vùng ~'+data.next_turn_chain_zones+'%)':'')+'<div>'+escapeHTML(fullBreakdown)+'</div>';
+ more.appendChild(scoreBox);
+ if(data.stress_test){
+  const test=document.createElement('p');test.className='hint';
+  const {passed,total,openings,criterion,rescued,forced}=data.stress_test;
+  if(criterion==='adaptive-trays'){
+   test.textContent=`Qua ${passed}/${total} bộ đã ghi nếu không trợ. ${total-passed} bộ không đặt nổi`+
+    (forced?`, ${forced} bộ chỉ có một nước mở đầu an toàn.`:'.')+
+    (rescued!==undefined?` Cứu thêm ${rescued} bộ bằng một trợ đầu lượt.`:'');
+  }else if(rescued!==undefined){
+   test.textContent=`Qua ${passed}/${total} bộ không trợ. Cứu thêm ${rescued} bộ bằng 1 trợ ở đầu lượt sau.`;
+   test.title='Thử dùng Bom, Nhét hoặc Xóa trước khi đặt khối ở lượt sau.';
+  }else{
+   test.textContent='Qua '+passed+'/'+total+' bộ gạch khó'+(criterion==='place-all'?' (đặt đủ 3 khối ở lượt sau).':' · '+openings+' nước mở đầu đạt chuẩn.');
+   if(criterion!=='place-all')test.title='Một bộ đạt khi đặt đủ 3 khối, ăn đường và cuối lượt còn 3×3, ngang 5 và dọc 5.';
+  }
+  more.appendChild(test);
+ }
+ // V12.36: the experimental edge mode reports how close to the edges the blocks were packed.
+ if(data.mode==='edge'){
+  const edge=document.createElement('p');edge.className='hint';
+  edge.textContent=`Gọn ra rìa: tổng khoảng cách tới rìa ${data.edge_distance} · ${data.center_3x3_free?'còn':'không còn'} ô 3×3 trống ở giữa · ${data.occupied_groups} cụm khối.`;
+  more.appendChild(edge);
+ }
+ // V12.43: "Giống tool khác" may give up points for a safer next board, as the other tool did in its recorded games.
+ if(data.mode==='tdung'){
+  const td=document.createElement('p');td.className='hint';
+  td.textContent='Giống tool khác: giữ chuỗi và 3 vùng như Mặc định, nhưng chịu bớt tối đa 300 điểm (1 đường) để bàn sau ít rủi ro hơn. Trùng nước đi của tool khác 25/40 lượt đã ghi (Mặc định cũng 25/40).';
+  more.appendChild(td);
+ }
+ // V12.31: how many of all 20,825 possible trays would break the chain or leave the next board stuck.
+ if(data.tray_risk){
+  // V12.41: every tray type with its share (weighted by how often the pieces appear) and its count.
+  const risk=document.createElement('div');risk.className='hint riskLine';
+  const head=document.createElement('p');head.className='riskHead';
+  head.textContent=`Bàn sau, thử ${data.tray_risk.total.toLocaleString('vi-VN')} khay có thể có (% = số khay / tổng khay):`;risk.appendChild(head);
+  const table=document.createElement('table');table.className='riskTable';
+  table.innerHTML='<thead><tr><th>Loại khay</th><th>%</th><th>Số khay</th><th>Đã gặp</th></tr></thead>';
+  const body=document.createElement('tbody');
+  for(const row of trayBreakdown(data.tray_risk)){
+   const tr=document.createElement('tr');if(row.cls)tr.className=row.cls;
+   for(const text of [row.label,row.pct,row.count,row.log]){const td=document.createElement('td');td.textContent=text;tr.appendChild(td);}
+   tr.firstChild.title=row.hint;body.appendChild(tr);
+  }
+  table.appendChild(body);risk.appendChild(table);
+  risk.title='Mặc định chọn bàn có ít khay cắt chuỗi, không đặt nổi và kẹt nhất trong khoảng kém điểm cao nhất tối đa 100 điểm.';
+  more.appendChild(risk);
+ }
  const moreGrid=document.createElement('div');moreGrid.className='analysisGrid';
  const advanced=[
+  ...(data.openness_score!=null?[['Điểm độ thoáng',data.openness_score,'Tính từ số ô trống và số vị trí đặt vừa vuông 3×3, thanh ngang 5 và thanh dọc 5.']]:[]),
   ['Ô còn trống',`${data.empty_cells}/64`,'Ô chưa có gạch sau khi đặt xong.'],
   ['Độ phủ bàn',`${Math.round((64-data.empty_cells)*100/64)}%`,'Tỷ lệ ô đang chứa gạch; càng thấp thường càng dễ xoay xở.'],
   ['Vị trí 3×3',data.empty3_count,'Số vị trí đặt lọt khối vuông 3×3.'],
@@ -1069,7 +1406,12 @@ function outputSolution(data){
   ['Vị trí dọc 5',data.vertical5_count,'Số đoạn 5 ô dọc liên tiếp còn trống, tính cả vị trí chồng lấn.'],
   ['Ngang dài nhất',`${data.longest_horizontal} ô`,'Dải ô trống liên tiếp dài nhất theo hàng.'],
   ['Dọc dài nhất',`${data.longest_vertical} ô`,'Dải ô trống liên tiếp dài nhất theo cột.'],
+  ...(data.occupied_groups!=null?[['Cụm gạch',data.occupied_groups,'Các ô gạch chạm cạnh nhau được tính là cùng một cụm.']]:[]),
   ['Ô trống cô lập',data.isolated_empty,'Ô trống không kề ô trống nào theo bốn hướng. Ít hơn thường tốt hơn.'],
+  ['Giữ chuỗi lượt sau',data.next_turn_chain!=null?`~${data.next_turn_chain}%`:'—',`Bốc ${data.mc_samples} bộ 3 khối mẫu theo tần suất thật; trong các bộ đặt được, tỷ lệ bộ đặt hết 3 khối VÀ ăn được ít nhất 1 đường.`],
+  ['Giữ chuỗi + 3 vùng',data.next_turn_chain_zones!=null?`~${data.next_turn_chain_zones}%`:'—','Như trên nhưng sau lượt sau vẫn còn trống 3×3, dọc 5 và ngang 5.'],
+  ['Khối đặt vừa lượt sau',`${data.next_fit_count}/${data.next_fit_total}`,'Số loại khối thường gặp vẫn còn chỗ đặt trên bàn cuối. Càng cao càng dễ đi tiếp.'],
+  ['Biên gạch',data.transitions,'Số chỗ chuyển giữa ô có gạch và ô trống (tính cả mép bàn). Càng thấp bàn càng gọn.'],
   ['Phạm vi tìm kiếm',data.exact?'Không cắt nhánh':'Có cắt nhánh','Có cắt nhánh nghĩa là lời giải có thể chưa phải tối ưu tuyệt đối.']
  ];
  for(const [label,value,help] of advanced){
@@ -1077,17 +1419,14 @@ function outputSolution(data){
   const key=document.createElement('span');key.textContent=label;const val=document.createElement('strong');val.textContent=String(value);
   e.append(key,val);moreGrid.appendChild(e);
  }
- const moreHint=document.createElement('p');moreHint.className='hint analysisHint';moreHint.textContent='Các chỉ số mô tả bàn cuối, không dự đoán 3 khối của lượt sau.';
- more.append(moreGrid,moreHint);statHost.appendChild(more);
- const verdict=document.createElement('div');verdict.className=((data.line_points??data.total_points)===0||!data.requirements_met)?'warnBad':'ready';
- const aidText=data.assist_used==='delete'?`🗑️ Xóa khối ${data.deleted_piece}, đặt đủ 2 khối còn lại. `:(data.assist_used==='none'?'Không trợ. ':'Trợ '+(aidLabels[data.assist_used]||'')+'. ');
- if((data.line_points??data.total_points)===0)verdict.textContent=aidText+'0 điểm: không thể ăn đường; đây là lựa chọn sau cùng, ưu tiên giữ bàn thoáng nhất có thể.';
- else if(data.requirements_met)verdict.textContent=aidText+'Ăn điểm và giữ đủ ba vùng thoáng (3×3, ngang 5, dọc 5).';
- else verdict.textContent=aidText+'Ăn '+data.total_points+' điểm; chưa giữ đủ: '+data.unmet_requirements.join(', ')+'.';
- statHost.appendChild(verdict);
- if(data.suggest_assists?.length&&(data.line_points??data.total_points)===0)addAssistChoices(data.suggest_assists);
+ const moreHint=document.createElement('p');moreHint.className='hint analysisHint';moreHint.textContent='Các chỉ số mô tả bàn cuối. Chỉ số lượt sau là ước lượng bằng các bộ khối mẫu, không biết trước 3 khối thật.';
+ more.append(moreGrid,moreHint);
+ if(data.aid_note&&(data.assist_used==='delete'||data.assist_skipped)){
+  const note=document.createElement('p');note.className='hint';note.textContent=data.aid_note;more.appendChild(note);
+ }
+ if(data.suggest_assists?.length&&data.line_points===0)addAssistChoices(data.suggest_assists);
  const galleryTitle=document.createElement('div');galleryTitle.className='stepGalleryTitle';
- galleryTitle.textContent='Toàn bộ ' + data.steps.length + ' bước — ảnh bàn cờ sau mỗi thao tác (không cần chuyển bước)';
+ galleryTitle.textContent=`${data.steps.length} bước giải`;
  visualHost.appendChild(galleryTitle);
  data.steps.forEach((s,index)=>{
   const el=document.createElement('article');el.className='step';el.setAttribute('aria-label','Bước '+(index+1));
@@ -1098,7 +1437,7 @@ function outputSolution(data){
   const cleared=[...s.cleared_rows.map(v=>'hàng '+v),...s.cleared_cols.map(v=>'cột '+v)];
   el.innerHTML='<div class="stephead">'+escapeHTML(head)+'</div><p>'+
    (s.type==='delete'?'Không xóa ô nào trên bàn; chỉ bỏ khối này khỏi bộ 3.':
-   cleared.length?'Ăn '+cleared.join(' + ')+' • '+s.points+' điểm':'Không ăn đường • 0 điểm')+'</p>';
+   s.type==='bomb'?'Phá gạch • 0 điểm':cleared.length?'Ăn '+cleared.join(' + ')+' • '+s.line_points+' + '+s.cell_points+' ô = '+s.points+' điểm':'Không ăn đường • +'+s.cell_points+' điểm ô')+'</p>';
   if(s.type==='delete'){
    // A compact illustrated strike-through: all three offered shapes, with the removed piece crossed out.
    const offered=data.offered_shapes||[];
@@ -1113,11 +1452,13 @@ function outputSolution(data){
      const tile=document.createElement('div');tile.className='deleteTile'+(marks.has(r+','+c)?' isFilled':'');grid.appendChild(tile);
     }
     mini.appendChild(grid);
-    const status=document.createElement('span');status.className='deleteMiniStatus';status.textContent=removed?'✕ ĐÃ XÓA':'✓ Giữ lại';mini.appendChild(status);
+    const status=document.createElement('span');status.className='deleteMiniStatus';status.textContent=removed?'✕ ĐÃ XÓA':index===0?'✓ Sẽ đặt':'✓ Đã đặt';mini.appendChild(status);
     display.appendChild(mini);
    });
    el.appendChild(display);
-   const del=document.createElement('p');del.className='deleteCaption';del.textContent='Xóa khối '+s.deleted_piece+' khỏi bộ 3; bàn cờ giữ nguyên. Đặt hai khối còn lại.';el.appendChild(del);
+   const del=document.createElement('p');del.className='deleteCaption';
+   del.textContent=index===0?'Xóa khối '+s.deleted_piece+' trước rồi đặt hai khối còn lại.':'Xóa khối '+s.deleted_piece+' sau khi đã đặt hai khối khác. Khối này vẫn còn vị trí đặt.';
+   el.appendChild(del);
   }else{
    const wrap=document.createElement('div');wrap.className='boardsPair';
    const first=document.createElement('div');first.className='boardVisual';
@@ -1128,45 +1469,148 @@ function outputSolution(data){
   }
   visualHost.appendChild(el);
  });
- const zoneTags=document.createElement('div');zoneTags.className='zoneTags';
- for(const [title,loc] of [['3×3',data.empty3_locations],['Ngang 5',data.horizontal5_locations],['Dọc 5',data.vertical5_locations]]){
-  const span=document.createElement('span');span.textContent=loc.length?'✓ '+title+' H'+loc[0][0]+'–C'+loc[0][1]:'✕ '+title;zoneTags.appendChild(span);
- }statHost.appendChild(zoneTags);
- const extra=document.createElement('details');extra.className='compactDetails resultExtra';const togg=document.createElement('summary');togg.textContent='Xem cả 3 vùng trống trên bàn cuối';extra.appendChild(togg);
+ const nextTurn=document.createElement('button');
+ nextTurn.type='button';nextTurn.className='primary nextTurn';
+ nextTurn.textContent='Dùng bàn cuối cho lượt tiếp theo';
+ nextTurn.onclick=()=>useFinalBoard(data,solutionSet);
+ visualHost.appendChild(nextTurn);
+ const tag=(locations,kind)=>locations?.length?{kind,r:locations[0][0],c:locations[0][1]}:null;
+ const zoneList=[
+  ['3×3',tag(data.empty3_locations,'3')],
+  ['Ngang 5 ô',tag(data.horizontal5_locations,'h')],
+  ['Dọc 5 ô',tag(data.vertical5_locations,'v')]
+ ];
+ const extra=document.createElement('details');extra.className='compactDetails resultExtra';const togg=document.createElement('summary');togg.textContent='Xem các vùng trống trên bàn cuối';extra.appendChild(togg);
  const zones=document.createElement('div');zones.className='finalZones';
- for(const [kind,locations,title] of [['3',data.empty3_locations,'3×3'],['h',data.horizontal5_locations,'Ngang 5 ô'],['v',data.vertical5_locations,'Dọc 5 ô']]){
-  const sec=document.createElement('div');sec.className='finalZone';const cap=document.createElement('div');cap.className='hint';cap.textContent=locations.length?title+' · H'+locations[0][0]+'–C'+locations[0][1]:title+' · Chưa có';sec.appendChild(cap);
-  const zone=locations.length?{r:locations[0][0],c:locations[0][1],kind}:null;
+ for(const [title,zone] of zoneList){
+  const sec=document.createElement('div');sec.className='finalZone';const cap=document.createElement('div');cap.className='hint';cap.textContent=zone?title+' · H'+zone.r+'–C'+zone.c:title+' · Chưa có';sec.appendChild(cap);
   sec.appendChild(printBoard(data.final_board,[], '',[],[],zone));zones.appendChild(sec);
  }extra.appendChild(zones);statHost.appendChild(extra);
  const technical=document.createElement('div');technical.className='hint technicalNote';
  const visitedText='Đã xét '+data.states.toLocaleString('vi-VN')+' phép đặt';
  const confidence=data.exact?'Không cắt nhánh':'Có cắt nhánh: chưa chắc tối ưu';
- technical.textContent=visitedText+' · '+confidence+(data.provisional_score?' · Điểm ≥5 đường chưa xác minh':'');
- technical.title=technical.textContent+'\n'+(data.aid_note||'');statHost.appendChild(technical);
+ technical.textContent=visitedText+' · '+confidence;
+ technical.title=data.aid_note||technical.textContent;more.appendChild(technical);
+}
+function captureTurn(solutionSet=currentSolution){
+ const {screenshot,...state}=game;
+ const selected=$('solutionOption');
+ return {
+  state:{...JSON.parse(JSON.stringify(state)),screenshot},
+  solutionSet:solutionSet&&selected?{...solutionSet,selected_option:Number(selected.value)}:solutionSet,
+  width:picture.width,height:picture.height,
+  mode:$('mode').value,assist:$('assist').value,deletePiece:$('deletePiece').value,
+  photoNote:$('photoNote').textContent
+ };
+}
+function savePreviousTurn(solutionSet){
+ previousTurns.push(captureTurn(solutionSet));
+ nextSavedTurns.length=0;
+}
+function useFinalBoard(solution,solutionSet){
+ const practice=window.BlockPuzzleSolver.samplePracticeTray(solution.final_board);
+ savePreviousTurn(solutionSet);
+ pendingPhoto=null;
+ game.board=solution.final_board.map(row=>row.slice());
+ game.screenshot=null;
+ game.regions=null;game.select=null;game.first=null;
+ resetPieceInputs();
+ game.pieces=practice.pieces.map(cells=>{
+  const piece=blankPiece();
+  for(const [r,c] of cells)piece[r][c]=true;
+  return piece;
+ });
+ game.source=['mô phỏng','mô phỏng','mô phỏng'];
+ $('upload').value='';
+ $('assist').value='none';$('deletePiece').value='auto';
+ markStale();updateButtons();drawImage();drawBoard();drawPieces();drawEditor();
+ $('photoNote').textContent='Đã dùng bàn cuối và điền ba khối mô phỏng. Bạn có thể chỉnh các khối hoặc bấm Tìm nước đi.';
+ const notice=document.createElement('div');notice.className='notice';notice.setAttribute('role','status');
+ notice.textContent='Đã điền ba khối mô phỏng cho lượt tiếp theo. '+
+  (practice.openings===0?'Bộ này cần thử trợ để đặt tiếp.':practice.openings===1?'Bộ này chỉ có một nước mở đầu an toàn.':'Bấm Tìm nước đi để giải tiếp.');
+ $('result').replaceChildren(notice);
+ $('editorHeading').scrollIntoView({block:'start'});
+ $('editorGrid').querySelector('button')?.focus({preventScroll:true});
+}
+function moveTurn(from,to){
+ const turn=from.pop();
+ if(!turn)return;
+ to.push(captureTurn());
+ pendingPhoto=null;
+ Object.assign(game,turn.state,{revision:game.revision});
+ picture.width=turn.width;picture.height=turn.height;
+ $('upload').value='';
+ $('mode').value=turn.mode;$('assist').value=turn.assist;$('deletePiece').value=turn.deletePiece;
+ $('photoNote').textContent=turn.photoNote;
+ markStale();updateButtons();drawImage();drawBoard();drawPieces();drawEditor();
+ if(turn.solutionSet){
+  outputSolution(turn.solutionSet);
+  $('result').scrollIntoView({block:'start'});
+  $('result').querySelector('#solutionOption, .nextTurn')?.focus({preventScroll:true});
+ }else{
+  $('editorHeading').scrollIntoView({block:'start'});
+  $('editorGrid').querySelector('button')?.focus({preventScroll:true});
+ }
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function runSolver(aid){
- const pieces=game.pieces.map(p=>p.flatMap((row,r)=>row.flatMap((v,c)=>v?[[r,c]]:[])));
- if(![0,1,2].every(i=>checkPiece(i).valid)){alert('Hãy quét hoặc chỉnh đủ ba khối hợp lệ trước khi giải.');return;}
- game.verified=[true,true,true];
+async function runSolver(aid,advise=false){
+ const slots=availablePieceSlots();
+ if(!slots.length)return;
+ const pieces=slots.map(cellsOf);
+ if(aid==='delete'&&slots.length<3)aid='none';
+ game.verified=game.pieces.map((_,i)=>slots.includes(i));
  cancelActiveSolve();
+ currentSolution=null;
  const id=solveId, revision=game.revision, host=$('result');
- const input={id,board:game.board.map(row=>row.slice()),pieces,mode:$('mode').value,assist:aid,search:$('search').value,deleteChoice:$('deletePiece').value};
+ const input={id,board:game.board.map(row=>row.slice()),pieces,mode:$('mode').value,assist:aid,search:'accurate',
+  deleteChoice:aid==='delete'?$('deletePiece').value:'auto',
+  advise,available:{single:$('haveSingle').checked?1:0,bomb:$('haveBomb').checked?1:0,delete:$('haveDelete').checked?1:0}};
  game.running=true;updateReady();
- host.innerHTML='<div class="notice" role="status" id="solverProgress">Đang tìm nước đi trên thiết bị... </div>';
+ host.innerHTML='<div class="notice" role="status" id="solverProgress">'+(advise?'Đang thử từng lựa chọn trợ trên bàn hiện tại...':'Đang tìm nước đi trên thiết bị... ')+'</div>';
  const live=()=>id===solveId&&revision===game.revision;
  function finish(result,error){
   if(!live())return;
-  if(activeWorker){activeWorker.terminate();activeWorker=null;}game.running=false;updateReady();
+  if(activeWorker){activeWorker.terminate();activeWorker=null;}stopAdviceWorkers();game.running=false;updateReady();
   if(error){host.innerHTML='<div class="err">Lỗi: '+escapeHTML(String(error))+'</div>';return;}
-  try{outputSolution(result);if(window.innerWidth<900)document.querySelector('.last')?.scrollIntoView({behavior:'smooth',block:'start'});}
+  try{
+   const remap=res=>{
+    if(res&&res.found&&slots.length<3){
+     for(const solution of [res,...(res.alternatives??[])]){
+      for(const step of solution.steps)if(step.type==='piece')step.piece=slots[step.piece-1]+1;
+     }
+    }
+   };
+   if(advise){for(const option of result.options)remap(option.result);renderAdvice(result,host);}
+   else{remap(result);outputSolution(result);}
+   if(window.innerWidth<900)document.querySelector('.last')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
   catch(err){host.innerHTML='<div class="err">Không thể vẽ lời giải: '+escapeHTML(err.message)+'</div>';}
+ }
+ // V12.40: the advisor solves each aid in its own worker at the same time, then combines the options here.
+ if(advise&&typeof Worker!=='undefined'&&location.protocol!=='file:'&&window.BlockPuzzleSolver?.adviseAidList){
+  try{
+   const S=window.BlockPuzzleSolver,aids=S.adviseAidList(pieces,input.available),options=new Array(aids.length);let left=aids.length;
+   const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},done=new Set();
+   const status=()=>{const n=$('solverProgress');if(n)n.textContent='Đang thử song song: '+aids.map(a=>names[a]+(done.has(a)?' ✓':' …')).join(' · ');};
+   status();
+   aids.forEach((aid,i)=>{
+    const worker=new Worker(new URL('./solver-worker.js?v=12.45',location.href));adviceWorkers.push(worker);
+    worker.onmessage=e=>{
+     if(!live())return;const msg=e.data;if(msg.id!==id||msg.type==='progress')return;
+     options[i]=msg.type==='result'?msg.result:{aid,found:false,result:{found:false,message:msg.error}};
+     done.add(aid);status();worker.terminate();
+     if(--left===0){try{finish(S.adviseCombine(input.board,options,input.mode,input.available),null);}catch(err){finish(null,err.message);}}
+    };
+    worker.onerror=()=>{if(live())finish(null,'Không tải được solver-worker.js. Hãy tải đủ 3 file của website lên cùng thư mục GitHub Pages.');};
+    worker.postMessage({...input,adviseAid:aid});
+   });
+   return;
+  }catch(err){stopAdviceWorkers();}
  }
  // On GitHub Pages/Web HTTPS, run the heavy search off the UI thread.
  if(typeof Worker!=='undefined'&&location.protocol!=='file:'){
   try{
-   const worker=new Worker(new URL('./solver-worker.js?v=10.6.0',location.href));activeWorker=worker;
+   const worker=new Worker(new URL('./solver-worker.js?v=12.45',location.href));activeWorker=worker;
    worker.onmessage=e=>{
     if(!live())return;
     const msg=e.data;if(msg.id!==id)return;
@@ -1184,17 +1628,164 @@ async function runSolver(aid){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='10.6.0')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
-  finish(window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice),null);
+  if(window.BlockPuzzleSolver.version!=='12.45')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search):
+   window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice),null);
  }catch(err){finish(null,err.message);}
 }
-$('cancelSolve').onclick=()=>{cancelActiveSolve();game.running=false;updateReady();$('result').innerHTML='<div class="notice">Đã hủy tìm kiếm. Bạn có thể chọn mức Nhanh hoặc giải lại.</div>';};
+$('cancelSolve').onclick=()=>{cancelActiveSolve();game.running=false;updateReady();$('result').innerHTML='<div class="notice">Đã hủy tìm kiếm.</div>';};
+$('previousTurn').onclick=()=>moveTurn(previousTurns,nextSavedTurns);
+$('nextSavedTurn').onclick=()=>moveTurn(nextSavedTurns,previousTurns);
+// V12.30: single-choice chips mirror the hidden mode, aid and delete-piece selects.
+var chipGroups=chipGroups||[];
+function buildChips(selectId,labels){
+ const select=$(selectId),group=document.createElement('div');
+ group.className='choiceChips';group.setAttribute('role','radiogroup');
+ group.style.gridTemplateColumns=`repeat(${select.options.length},minmax(0,1fr))`;
+ group.setAttribute('aria-label',select.closest('.modefield').querySelector('label').textContent);
+ for(const option of select.options){
+  const chip=document.createElement('button');chip.type='button';chip.className='choiceChip';chip.dataset.value=option.value;
+  chip.setAttribute('role','radio');chip.textContent=labels[option.value]||option.textContent;
+  chip.onclick=()=>{if(chip.disabled||select.value===option.value)return;select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncChips();};
+  group.appendChild(chip);
+ }
+ select.insertAdjacentElement('afterend',group);chipGroups.push({select,group});
+}
+function syncChips(){
+ for(const {select,group} of chipGroups)for(const chip of group.children){
+  const option=[...select.options].find(o=>o.value===chip.dataset.value);
+  chip.disabled=!!option?.disabled;chip.setAttribute('aria-checked',String(select.value===chip.dataset.value));
+ }
+}
+buildChips('mode',{'default':'Mặc định','max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa (thử)','tdung':'Giống tool khác'});
+buildChips('assist',{none:'Không trợ',bomb:'💣 Bom',single:'🔸 Nhét',delete:'🗑️ Xóa'});
+buildChips('deletePiece',{auto:'Tự chọn','0':'Khối 1','1':'Khối 2','2':'Khối 3'});
+syncChips();
 $('solveBtn').onclick=()=>runSolver($('assist').value);
-$('assist').addEventListener('change',()=>{$('deleteChooser').hidden=$('assist').value!=='delete';markStale();});
-for(const key of ['mode','search','deletePiece'])$(key).addEventListener('change',markStale);
+// The photo status line stays hidden except for read errors and scan warnings.
+new MutationObserver(()=>{const n=$('photoNote');n.classList.toggle('isError',/Không đọc được|Vùng 3 khối:|Cảnh báo/.test(n.textContent));})
+ .observe($('photoNote'),{childList:true,characterData:true,subtree:true});
+$('adviseBtn').onclick=()=>runSolver('none',true);
+for(const key of ['haveSingle','haveBomb','haveDelete']){
+ try{const saved=localStorage.getItem('aidStock.'+key);if(saved!==null)$(key).checked=saved==='1';}catch(e){}
+ $(key).addEventListener('change',()=>{try{localStorage.setItem('aidStock.'+key,$(key).checked?'1':'0');}catch(e){}});
+}
+// V12.30 aid advisor: one card per option with a small picture of the board it leaves; the recommended one is marked.
+function miniBoard(grid,zone){
+ const box=document.createElement('div');box.className='miniBoard';box.setAttribute('aria-hidden','true');
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const cell=document.createElement('i');
+  if(grid[r][c])cell.className='f';
+  else if(zone&&r>=zone[0]&&r<zone[0]+3&&c>=zone[1]&&c<zone[1]+3)cell.className='z';
+  box.appendChild(cell);
+ }
+ return box;
+}
+function adviceAction(option){
+ const steps=option.result.steps||[];
+ if(option.aid==='single'){const s=steps.find(x=>x.type==='single');return s?`Nhét 1 ô vào hàng ${s.row}, cột ${s.col}`:'Nhét 1 ô';}
+ if(option.aid==='bomb'){const s=steps.find(x=>x.type==='bomb');return s?`Nổ bom tại hàng ${s.row}, cột ${s.col}`:'Dùng bom';}
+ if(option.aid==='delete'){const i=steps.findIndex(x=>x.type==='delete');const s=steps[i];if(!s)return 'Xóa 1 khối';
+  return i===steps.length-1?`Đặt 2 khối rồi xóa khối ${s.deleted_piece}`:`Xóa khối ${s.deleted_piece} trước rồi đặt 2 khối`;}
+ return 'Đặt đủ 3 khối, không dùng trợ';
+}
+// V12.41: shares of the 4 tray types on the next board. "Cắt chuỗi" = placeable but no line; "không đặt nổi" = cannot place all 3;
+// "kẹt" = clears a line but every such play loses one of the 3 zones; the rest clear a line and keep the 3 zones.
+function trayBreakdown(k){
+ const fmt=n=>n.toLocaleString('vi-VN'),pct=x=>x<=0?'0%':x<0.1?'<0,1%':x>99.9&&x<100?'>99,9%':x.toFixed(1).replace('.',',')+'%';
+ const L=k.log_total,log=n=>n==null?'–':`${n}/${L}`;
+ // V12.44 (user): % = số khay / tổng khay, every tray counted once (not weighted by how often its pieces appear).
+ const share=n=>n*100/k.total;
+ const cutN=k.break_count-k.stuck_count,cutPct=share(cutN),cutLog=k.log_break-k.log_stuck;
+ const rows=[];
+ if(k.trap_count!=null){
+  rows.push({short:'tốt',label:'Tốt',hint:'Ăn được đường và vẫn còn đủ 3 vùng.',pct:pct(share(k.total-k.break_count-k.trap_count)),
+   count:fmt(k.total-k.break_count-k.trap_count),log:log(L-k.log_break-k.log_trap),cls:'good'});
+  rows.push({short:'kẹt',label:'Kẹt (mất vùng)',hint:'Ăn được đường nhưng mọi cách đặt đều làm bàn không còn đủ 3 vùng.',pct:pct(share(k.trap_count)),
+   count:fmt(k.trap_count),log:log(k.log_trap),cls:'warn'});
+ }else rows.push({short:'giữ chuỗi',label:'Giữ chuỗi',hint:'Ăn được đường (chưa tách phần mất vùng).',pct:pct(share(k.total-k.break_count)),
+   count:fmt(k.total-k.break_count),log:log(L-k.log_break),cls:'good'});
+ rows.push({short:'cắt chuỗi',label:'Cắt chuỗi',hint:'Đặt được cả 3 khối nhưng không ăn đường nào.',pct:pct(cutPct),count:fmt(cutN),log:log(cutLog),cls:'bad'});
+ rows.push({short:'không đặt nổi',label:'Không đặt nổi',hint:'Không đặt được đủ 3 khối: phải dùng trợ.',pct:pct(share(k.stuck_count)),count:fmt(k.stuck_count),log:log(k.log_stuck),cls:'bad'});
+ return rows;
+}
+function renderAdvice(advice,host){
+ const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'};
+ const icons={none:'✋',single:'🔸',bomb:'💣',delete:'🗑️'};
+ currentSolution=null;host.replaceChildren();
+ const box=document.createElement('div');box.className='adviceBox';
+ const head=document.createElement('div');head.className='adviceHead';
+ const rec=advice.recommended;
+ const modeNames={'default':'Mặc định','max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa','tdung':'Giống tool khác'};
+ head.innerHTML='<span class="adviceIcon" aria-hidden="true">'+(rec?icons[rec]:'⚠️')+'</span><strong>Nên chọn: '+escapeHTML(rec?names[rec]:'không có lựa chọn')+'</strong>'+
+  '<span class="adviceMode">theo chế độ '+escapeHTML(modeNames[advice.mode]||modeNames['default'])+'</span>';
+ box.appendChild(head);
+ const reasons=document.createElement('ul');reasons.className='adviceReasons';
+ for(const reason of advice.reasons)reasons.appendChild(Object.assign(document.createElement('li'),{textContent:reason}));
+ box.appendChild(reasons);
+ const list=document.createElement('div');list.className='adviceList';
+ const order=[...advice.options].sort((x,y)=>(y.aid===rec)-(x.aid===rec)||(y.found-x.found));
+ for(const option of order){
+  const row=document.createElement('div');row.className='adviceRow'+(option.aid===rec?' best':'')+(option.found?'':' off');
+  const info=document.createElement('div');
+  const title=document.createElement('div');title.className='adviceTitle';
+  title.appendChild(Object.assign(document.createElement('span'),{className:'adviceName',textContent:icons[option.aid]+' '+names[option.aid]}));
+  if(option.aid===rec)title.appendChild(Object.assign(document.createElement('span'),{className:'adviceBadge',textContent:'★ Nên chọn'}));
+  info.appendChild(title);
+  if(!option.found){
+   info.appendChild(Object.assign(document.createElement('p'),{className:'adviceNote',
+    textContent:option.aid==='none'?'Không dùng trợ thì không đặt được đủ 3 khối hoặc không ăn được đường.':'Không dùng được với khay này.'}));
+   row.appendChild(info);list.appendChild(row);continue;
+  }
+  const spot=option.result.empty3_locations&&option.result.empty3_locations[0];
+  row.appendChild(miniBoard(option.result.final_board,spot?[spot[0]-1,spot[1]-1]:null)); // locations are 1-based
+  const pts=document.createElement('div');pts.className='advicePoints';
+  pts.textContent=option.points.toLocaleString('vi-VN')+' điểm';
+  if(!option.keepsChain)pts.appendChild(Object.assign(document.createElement('small'),{textContent:'mất chuỗi'}));
+  info.appendChild(pts);
+  const facts=document.createElement('dl');facts.className='adviceFacts';
+  const fact=(label,value,cls)=>{facts.appendChild(Object.assign(document.createElement('dt'),{textContent:label}));
+   const dd=Object.assign(document.createElement('dd'),{textContent:value});if(cls)dd.className=cls;facts.appendChild(dd);};
+  fact('Cách đi',adviceAction(option));
+  // V12.37: placing two pieces and then deleting the last one keeps the chain even without a line.
+  fact('Ăn được',option.lines?option.lines+' đường':option.deleteLast?'không ăn đường · vẫn giữ chuỗi (xóa khối cuối)':'không ăn đường',option.lines||option.deleteLast?null:'bad');
+  fact('Bàn sau',option.zones===3?'đủ 3 vùng':`thiếu vùng (${option.zones}/3)`,option.zones===3?'good':'bad');
+  fact('Chỗ 3×3',option.empty3?option.empty3+' chỗ':'không còn',option.empty3?null:'bad');
+  // V12.45: every mode shows the board-shape facts (open space and edge packing), not only the mode that ranks by them.
+  if(option.disjoint3!=null)fact('3×3 rời nhau',option.disjoint3+' ô · sót '+option.nearLines+' hàng/cột');
+  const res=option.result;
+  if(res.edge_distance!=null)fact('Sát rìa','khoảng cách '+res.edge_distance+' · '+(res.center_3x3_free?'giữa trống':'giữa không trống')+
+   (res.occupied_groups!=null?' · '+res.occupied_groups+' cụm khối':''));
+  const risk=option.result.tray_risk;
+  info.appendChild(facts);
+  // V12.41: the next-tray shares get the full card width (label · % · trays/total), one tray type per line.
+  let trays=null;
+  if(risk){
+   trays=document.createElement('div');trays.className='trayBox';
+   trays.appendChild(Object.assign(document.createElement('div'),{className:'trayTitle',textContent:'Khay lượt sau (% · số khay/tổng)'}));
+   for(const r of trayBreakdown(risk)){const line=document.createElement('div');line.className='trayLine '+r.cls;line.title=r.hint;
+    line.append(Object.assign(document.createElement('b'),{textContent:r.label}),Object.assign(document.createElement('span'),{className:'trayPct',textContent:r.pct}),
+     Object.assign(document.createElement('span'),{className:'trayCount',textContent:`${r.count}/${risk.total.toLocaleString('vi-VN')}`}));trays.appendChild(line);}
+  }
+  const btn=document.createElement('button');btn.type='button';btn.textContent='Xem từng bước';
+  btn.onclick=()=>{
+   outputSolution(option.result);
+   const back=document.createElement('button');back.type='button';back.className='ghost adviceBack';back.textContent='← Quay lại phân tích trợ';
+   back.onclick=()=>renderAdvice(advice,host);host.prepend(back);
+  };
+  row.appendChild(info);
+  if(trays){trays.appendChild(btn);row.appendChild(trays);}else info.appendChild(btn);
+  list.appendChild(row);
+ }
+ box.appendChild(list);
+ host.appendChild(box);
+}
+
+for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change',markStale);
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=10.6.0').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.45').catch(()=>{}));
 }
-</script></body></html>
+</script>
+</body></html>

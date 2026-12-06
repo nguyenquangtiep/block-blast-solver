@@ -56,14 +56,10 @@ assert.equal(removed.clearing_groups.reduce((v,g)=>v+g.count*g.points,0),removed
 const deleted2=s.solve(board,pieces,'score','delete','accurate',null,'1');
 assert.equal(deleted2.deleted_piece,2);
 assert.equal(deleted2.steps.filter(st=>st.type==='piece').length,2);
-// V11.1: auto-delete is always used: it deletes the piece that leaves the best next-turn chance.
-const deletedEmpty=s.solve(empty,pieces,'score','delete','fast');
-assert.equal(deletedEmpty.assist_skipped,false);assert.equal(deletedEmpty.assist_used,'delete');
-assert.equal(deletedEmpty.steps.filter(st=>st.type==='piece').length,2);
-assert.ok(deletedEmpty.requirements_met);
-// An explicit delete choice is always honoured.
-const forcedDelete=s.solve(empty,pieces,'score','delete','fast',null,'0');
-assert.equal(forcedDelete.deleted_piece,1);assert.equal(forcedDelete.steps.filter(st=>st.type==='piece').length,2);
+// Placing both remaining pieces without clearing a line is insufficient.
+for(const choice of ['auto','0']){
+ assert.equal(s.solve(empty,pieces,'score','delete','fast',null,choice).found,false);
+}
 const impossibleDelete=s.solve(checker,[[[0,0],[0,1]],[[0,0],[0,1]],[[0,0],[0,1]]],'score','delete','fast');
 assert.equal(impossibleDelete.found,false);
 console.log('ALL V10 DELETE + SCORE BREAKDOWN TESTS PASS');
@@ -101,7 +97,7 @@ assert.equal(two.found,true);assert.equal(two.assist_used,'single');assert.equal
 assert.equal(low.next_fit_total,s.catalog.length);assert.ok(low.next_fit_count>0&&low.next_fit_count<=low.next_fit_total);
 // "Vẫn dùng": forceAid uses the aid even when the solver would keep it.
 {const fd=s.solve(empty,pieces,'score','delete','fast',null,'auto',{forceAid:true});
- assert.equal(fd.assist_used,'delete');assert.equal(fd.assist_skipped,false);assert.equal(fd.steps.filter(st=>st.type==='piece').length,2);
+ assert.equal(fd.found,false);
  const fb=s.solve(empty,pieces,'score','bomb','fast',null,'auto',{forceAid:true});
  assert.equal(fb.assist_used,'bomb');assert.ok(fb.steps.some(st=>st.type==='bomb'));}
 console.log('ALL V10.6 TESTS PASS');
@@ -142,3 +138,476 @@ console.log('ALL V10.8 LOOKAHEAD TESTS PASS');
  assert.equal(s.solve(checker,[[[0,0]],dom],'score','single','fast').found,false);
 }
 console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
+
+
+// V12: the selected priority determines the winner before testing next-turn survival.
+{
+ const grid=rows=>rows.map(row=>[...row].map(c=>c==='#'));
+ const scoreBoard=grid(['#.#####.','......#.','##.##.##','#....###','.#......','....#.#.','#.#..#..','#.#.....']);
+ const scorePieces=[[[0,0],[1,0],[2,0],[2,1],[2,2]],[[0,1],[1,0]],[[0,1],[1,1],[2,0],[2,1],[2,2]]];
+ const high=s.solve(scoreBoard,scorePieces,'max-score','none','fast');
+ const open=s.solve(scoreBoard,scorePieces,'open-space','none','fast');
+ const standard=s.solve(scoreBoard,scorePieces,'default','none','fast');
+ assert.equal(standard.total_points,412);
+ assert.equal(standard.requirements_met,true);
+ assert.equal(high.total_points,612);
+ assert.equal(open.total_points,412);
+ assert.ok(open.openness_score>high.openness_score);
+ assert.equal(high.requirements_met,false);
+ assert.equal(open.requirements_met,true);
+ assert.ok(high.stress_test.passed>=90); // V12.29: compactness now ranks before the logged trays
+ assert.ok(open.stress_test.passed>=140);
+ for(const result of [high,open]){
+  const {total,criterion,forced}=result.stress_test;
+  assert.equal(total,147);
+  assert.equal(criterion,'adaptive-trays');
+  assert.ok(forced>=0&&forced<=result.stress_test.passed);
+ }
+ checkSteps(high,scoreBoard);
+ checkSteps(open,scoreBoard);
+ for(const mode of ['max-score','open-space']){
+  const auto=s.solve(scoreBoard,scorePieces,mode,'delete','fast');
+  assert.equal(auto.assist_used,'delete');
+  assert.equal(auto.assist_skipped,false);
+  assert.deepEqual(auto.steps.map(step=>step.type),['delete','piece','piece']);
+  assert.equal(auto.steps[0].deleted_piece,auto.deleted_piece);
+  assert.ok(auto.steps.slice(1).every(step=>step.piece!==auto.deleted_piece));
+  assert.equal(s.solve(scoreBoard,scorePieces,mode,'none','fast').assist_used,'none');
+ }
+ const manualFallback=s.solve(scoreBoard,scorePieces,'max-score','delete','fast',null,'1');
+ assert.equal(manualFallback.deleted_piece,2);
+ assert.equal(manualFallback.total_lines,0);
+ assert.deepEqual(manualFallback.steps.map(step=>step.type),['piece','piece','delete']);
+ for(const index of [0,2]){
+  const chosen=s.solve(scoreBoard,scorePieces,'max-score','delete','fast',null,String(index));
+  for(const result of [chosen,...(chosen.alternatives??[])]){
+   assert.ok(result.total_lines>=1);
+   assert.equal(result.steps.filter(step=>step.type==='piece').length,2);
+   assert.equal(result.deleted_piece,index+1);
+   assert.equal(result.steps.find(step=>step.type==='delete').deleted_piece,index+1);
+   assert.ok(result.steps.every(step=>step.piece!==index+1));
+  }
+ }
+
+ const aidBoard=grid(['.#.#....','.#.###..','##..##..','#.......','#...###.','#...##..','#####...','.##.....']);
+ const aidPieces=[[[0,1],[1,0],[1,1],[2,1]],[[0,1],[1,1],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,2],[2,2]]];
+ for(const [aid,points] of [['bomb',613],['single',614]]){
+  const fast=s.solve(aidBoard,aidPieces,'max-score',aid,'fast');
+  const deep=s.solve(aidBoard,aidPieces,'max-score',aid,'deep');
+  assert.equal(fast.total_points,points);
+  assert.equal(fast.exact,true);
+  assert.equal(fast.states,deep.states);
+  assert.deepEqual(fast.steps,deep.steps);
+  const options=[fast,...fast.alternatives];
+  assert.equal(options.length,12);
+  assert.equal(new Set(options.map(option=>JSON.stringify(option.final_board))).size,options.length);
+  for(const [index,option] of options.entries()){
+   assert.equal(option.assist_used,aid);
+   assert.equal(option.total_points,points);
+   assert.equal(option.steps.filter(step=>step.type===aid).length,1);
+   if(index){
+    // V12.29: tied boards rank by compactness first, then by the logged trays.
+    const prev=options[index-1];
+    assert.ok(prev.compactness<=option.compactness);
+    if(prev.compactness===option.compactness){
+     assert.ok(prev.stress_test.passed>=option.stress_test.passed);
+     if(prev.stress_test.passed===option.stress_test.passed)assert.ok(prev.stress_test.forced<=option.stress_test.forced);
+    }
+   }
+   checkSteps(option,aidBoard);
+  }
+  const openAid=s.solve(aidBoard,aidPieces,'open-space',aid,'fast');
+  assert.equal(openAid.exact,true);
+  // "Ưu tiên thoáng" ranks by non-overlapping empty 3×3 squares first (capped counts follow), so compare that criterion.
+  assert.ok(s.zoneSpareKey(openAid.final_board)[0]>=s.zoneSpareKey(fast.final_board)[0]);
+  checkSteps(openAid,aidBoard);
+ }
+ console.log('ALL V12 PRIORITY AND HARD TRAY TESTS PASS');
+}
+
+// Logged turn 50 on 2026-11-19: an open 3×3 is possible alongside
+// both five-cell strips and a line clear, even when other boards score higher on openness.
+{
+ const board=['##.#...#','#..#....','........','###.....','###.....','.......#','.#.....#','.###...#']
+  .map(row=>[...row].map(c=>c==='#'));
+ const pieces=[[[0,2],[1,0],[1,1],[1,2],[2,2]],[[0,2],[1,0],[1,1],[1,2]],
+  [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]]];
+ const result=s.solve(board,pieces,'open-space','none','fast');
+ assert.equal(result.total_points,318);
+ assert.equal(result.total_lines,1);
+ assert.equal(result.requirements_met,true);
+ checkSteps(result,board);
+}
+
+// Delayed deletion may preserve all three zones even when the turn cannot score.
+{
+ const square=Array.from({length:9},(_,i)=>[Math.floor(i/3),i%3]);
+ const squares=[square,square,square];
+ for(const mode of ['default','max-score','open-space']){
+  const automatic=s.solve(empty,squares,mode,'none','fast');
+  const manual=s.solve(empty,squares,mode,'delete','fast',null,'2');
+  assert.equal(manual.deleted_piece,3);
+  for(const result of [automatic,manual,...(automatic.alternatives??[]),...(manual.alternatives??[])]){
+   assert.equal(result.assist_used,'delete');
+   assert.equal(result.total_lines,0);
+   assert.equal(result.requirements_met,true);
+   assert.deepEqual(result.steps.map(step=>step.type),['piece','piece','delete']);
+   const before=s.maskFromGrid(result.steps[2].before_board);
+   assert.ok(s.placements(square).some(mask=>!(mask.lo&before.lo)&&!(mask.hi&before.hi)));
+  }
+  const early=s.solve(board,pieces,mode,'none','fast');
+  assert.equal(early.assist_used,'delete');
+  assert.equal(early.assist_requested,'none');
+  for(const solution of [early,...(early.alternatives??[])])assert.ok(solution.total_lines>=1);
+  assert.deepEqual(early.steps.map(step=>step.type),['delete','piece','piece']);
+  assert.deepEqual(early.steps[0].before_board,board);
+  assert.ok(early.steps.slice(1).every(step=>step.piece!==early.deleted_piece));
+  assert.deepEqual(early.steps[2].board,early.final_board);
+ }
+ const impossibleChoice=s.solve(board,pieces,'max-score','delete','fast',null,'0');
+ assert.equal(impossibleChoice.found,false);
+ assert.match(impossibleChoice.message,/1\./);
+ const automaticDespiteSelection=s.solve(board,pieces,'max-score','none','fast',null,'0');
+ assert.equal(automaticDespiteSelection.deleted_piece,2);
+ const dom=[[0,0],[0,1]],lost=s.solve(checker,[dom,dom,dom],'max-score','none','fast');
+ assert.equal(lost.found,false);
+ const noClearRescue=[dom,[[0,0]],[[0,0]]];
+ for(const mode of ['default','max-score','open-space'])for(const assist of ['none','delete']){
+  const result=s.solve(checker,noClearRescue,mode,assist,'fast',null,'0');
+  assert.deepEqual(result.steps.map(step=>step.type),['delete','piece','piece']);
+  assert.equal(result.deleted_piece,1);
+  assert.equal(result.total_lines,0);
+ }
+ console.log('ALL V12 AUTOMATIC AND DELAYED DELETE TESTS PASS');
+}
+
+// Logged turns 26 and 1 on 2026-11-07: Xóa keeps all three zones when possible,
+// then uses the difficult trays to compare options when some zones are missing.
+{
+ const grid=rows=>rows.map(row=>[...row].map(c=>c==='#'));
+ const square=Array.from({length:9},(_,i)=>[Math.floor(i/3),i%3]);
+ const board=grid(['#....###','.#...##.','........','....###.','...#....','.#...##.','#######.','##.###.#']);
+ const pieces=[square,[[0,0],[0,1],[1,0],[1,1]],[[0,2],[1,1],[2,0]]];
+ for(const mode of ['max-score','open-space']){
+  const result=s.solve(board,pieces,mode,'delete','fast');
+  assert.deepEqual(result.steps.map(step=>step.type),['piece','piece','delete']);
+  assert.equal(result.total_lines,0);
+  assert.equal(result.requirements_met,true);
+ }
+ const scoringBoard=grid(['#.....##','.###..#.','#.#..##.','###..##.','.#.#..#.','####..##','###..#..','.##...#.']);
+ const scoringPieces=[[[0,0],[0,1],[1,1],[2,0],[2,1]],[[0,0],[1,0],[2,0],[3,0]],[[0,2],[1,1],[2,0]]];
+ for(const assist of ['none','delete']){
+  const result=s.solve(scoringBoard,scoringPieces,'default',assist,'fast');
+  assert.deepEqual(result.steps.map(step=>step.type),['delete','piece','piece']);
+  assert.equal(result.deleted_piece,1);
+  assert.equal(result.total_lines,1);
+ }
+ const stripsBoard=grid(['#.####.#','###..###','.......#','###.##..','.#.#....','#.#.....','#.#..#.#','##.#.##.']);
+ const stripsPieces=[[[0,0]],[[0,0],[0,1],[0,2],[1,1],[2,1]],[[0,0],[1,0],[2,0],[3,0]]];
+ for(const mode of ['default','max-score','open-space']){
+  const result=s.solve(stripsBoard,stripsPieces,mode,'none','fast');
+  assert.deepEqual(result.steps.map(step=>step.type),['piece','piece','delete']);
+  assert.equal(result.total_lines,0);
+  assert.equal(result.has_3x3,false);
+  assert.equal(result.has_horizontal_5,true);
+  assert.equal(result.has_vertical_5,true);
+ }
+ const tight=grid(['#....##.','#....##.','#.#..##.','..######','#..#.#.#','.#######','.####.##','.....###']);
+ const tightPieces=[square,[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,1]]];
+ const fallback=s.solve(tight,tightPieces,'max-score','none','fast');
+ assert.deepEqual(fallback.steps.map(step=>step.type),['delete','piece','piece']);
+ assert.equal(fallback.requirements_met,false);
+ const {passed,rescued,total}=fallback.stress_test;
+ assert.ok(fallback.total_lines>=1);
+ assert.equal(total,147);
+ assert.ok(fallback.alternatives.every(option=>option.total_lines>=1));
+ for(const option of fallback.alternatives){
+  assert.ok(option.stress_test.passed+option.stress_test.rescued<=total);
+  assert.ok(option.stress_test.passed<=passed);
+ }
+ console.log('ALL V12.2 DELETE OPENING AND RESCUE TESTS PASS');
+}
+
+// The selected priority applies to partial trays, too.
+{
+ const grid=rows=>rows.map(row=>[...row].map(c=>c==='#'));
+ const oneBoard=grid(['#..#.##.','#..#.##.','#.#####.','..####..','#..#....','.####...','.####...','........']);
+ const onePiece=[[[0,2],[1,0],[1,1],[1,2]]];
+ const twoBoard=grid(['.....##.','...###..','........','........','##...#.#','.....###','.....##.','......#.']);
+ const square=Array.from({length:9},(_,i)=>[Math.floor(i/3),i%3]);
+ const twoPieces=[square,[[0,0],[1,0],[2,0],[2,1],[2,2]]];
+ for(const mode of ['default','open-space']){
+  const one=s.solve(oneBoard,onePiece,mode,'none','fast');
+  assert.equal(one.requirements_met,true);
+  assert.equal(one.total_points,4);
+  assert.equal(one.steps.length,1);
+  const two=s.solve(twoBoard,twoPieces,mode,'none','fast');
+  assert.equal(two.requirements_met,true);
+  assert.equal(two.steps.length,2);
+  for(const aid of ['bomb','single']){
+   const assisted=s.solve(oneBoard,onePiece,mode,aid,'fast');
+   assert.equal(assisted.assist_used,aid);
+   assert.equal(assisted.requirements_met,true);
+  }
+ }
+ const high=s.solve(oneBoard,onePiece,'max-score','none','fast');
+ assert.equal(high.total_points,304);
+ assert.equal(high.requirements_met,false);
+ const fallback=s.solve(checker,[[[0,0]]],'default','none','fast');
+ assert.equal(fallback.found,true);
+ assert.equal(fallback.mode_unmet_requirements.length,3);
+ console.log('ALL V12.14 PARTIAL TRAY PRIORITY TESTS PASS');
+}
+
+// Logged turn 11 on 2026-11-20 distinguishes points after space from space after coverage.
+{
+ const board=['#..#..##','###.#.##','##...###','##...###','.....###','........','.#.####.','.###...#']
+  .map(row=>[...row].map(c=>c==='#'));
+ const pieces=[[[0,0],[0,1],[0,2],[1,2],[2,2]],[[0,1],[0,2],[1,0],[1,1]],
+  Array.from({length:9},(_,i)=>[Math.floor(i/3),i%3])];
+ const standard=s.solve(board,pieces,'default','none','fast'),space=s.solve(board,pieces,'open-space','none','fast');
+ assert.equal(standard.requirements_met,true);
+ assert.equal(space.requirements_met,true);
+ assert.equal(standard.total_points,918);
+ // V12.29: "Ưu tiên thoáng" ranks by non-overlapping empty 3×3 squares and leftover near-full lines.
+ assert.ok(space.total_points<=standard.total_points);
+ assert.ok(s.zoneSpareKey(space.final_board)[0]>=s.zoneSpareKey(standard.final_board)[0]);
+ const corner=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>r===0&&c===0));
+ for(const mode of ['default','max-score','open-space']){
+  const result=s.solve(corner,[[[0,0]]],mode,'none','fast');
+  assert.equal(result.stress_test.passed,147);
+  // V12.31: "Mặc định" may leave a gap when that is clearly safer for the next turn's chain (see the risk test below).
+  if(mode==='default')continue;
+  assert.equal(result.occupied_groups,1);
+  assert.equal(result.steps[0].row+result.steps[0].col,3);
+ }
+ console.log('ALL V12.14 DEFAULT PRIORITY AND COMPACTNESS TESTS PASS');
+}
+
+// A simulated tray is sampled for the new board, and changing its shape
+// in the editor must not affect later draws.
+{
+ const fixed=()=>0;
+ const open=s.samplePracticeTray(empty,fixed);
+ const tight=s.samplePracticeTray(checker,fixed);
+ assert.equal(open.pieces.length,3);
+ assert.equal(tight.pieces.length,3);
+ assert.ok(open.openings>1);
+ assert.equal(tight.openings,0);
+ assert.notDeepEqual(open.pieces,tight.pieces);
+ const other=s.samplePracticeTray(empty,()=>0.999);
+ assert.notDeepEqual(open.pieces,other.pieces);
+ const repeated=s.samplePracticeTray(empty,fixed);
+ assert.deepEqual(repeated,open);
+ for(const piece of repeated.pieces)assert.deepEqual(piece,s.canonicalPiece(piece));
+ open.pieces[0][0][0]=99;
+ assert.deepEqual(s.samplePracticeTray(empty,fixed),repeated);
+ console.log('ALL V12.10 SIMULATED TRAY TESTS PASS');
+}
+// V12.27 pocket cells (the 100-point tolerance was removed in V12.29; default is points-first within the 3 zones).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ assert.equal(s.pocketCells(g(['.#......','##......','........','........','........','.....###','.....#.#','.....###'])),2);
+ assert.equal(s.pocketCells(Array.from({length:8},()=>Array(8).fill(false))),0);
+ assert.deepEqual(s.zoneSpareKey(Array.from({length:8},()=>Array(8).fill(false))),[3,5]);
+ const board=g(['.####..#','#####.#.','#.#.##.#','....##..','........','........','..#.....','#.##....']);
+ const pieces=[[[0,2],[1,1],[2,0]],[[0,0],[0,1],[1,1],[1,2]],[[0,0],[0,1],[1,1],[1,2]]];
+ const best=s.solve(board,pieces,'max-score','none','accurate'),r=s.solve(board,pieces,'default','none','accurate');
+ assert.ok(r.requirements_met);assert.ok(r.line_points>0);assert.ok(r.total_points>=best.total_points-100);
+ console.log('ALL V12.27 POCKET AND TOLERANCE TESTS PASS');
+}
+// V12.28: on a full tray, keeping the chain outranks keeping the 3 zones (Tran Thao turn 14 board).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const board=g(['#....###','#....##.','#..#....','#.......','#...##..','........','#....###','#......#']);
+ const tray=[P('#../###/#..'),P('###/###/###'),P('###/#.#')];
+ for(const mode of ['default','open-space']){
+  const r=s.solve(board,tray,mode,'none','accurate');
+  assert.equal(r.assist_used,'none');assert.ok(r.line_points>0);assert.equal(r.total_points,319);
+ }
+ console.log('ALL V12.28 CHAIN-FIRST TESTS PASS');
+}
+// V12.30 aid advisor.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ // Loaded board (7 near-full lines), no aid cannot keep the chain: Nhét clears 5 lines for 1316 points.
+ const loaded=s.adviseAids(g(['.#######','#.######','#####...','###...#.','######.#','##.#....','#####...','####...#']),
+  [P('###/###/###'),P('##/##'),P('#/#')],'default');
+ assert.equal(loaded.recommended,'single');
+ assert.equal(loaded.options.find(o=>o.aid==='single').points,1316);
+ assert.equal(loaded.options.find(o=>o.aid==='none').found,false);
+ // Open board where the tray clears without an aid.
+ const open=s.adviseAids(g(['.....###','.....###','........','..#...#.','..####.#','...#....','..###...','..##...#']),
+  [P('###/###/###'),P('#./#./##'),P('###/###/###')],'default');
+ assert.equal(open.recommended,'none');
+ // Unavailable aids are never tried or recommended.
+ const onlyDelete=s.adviseAids(g(['.#######','#.######','#####...','###...#.','######.#','##.#....','#####...','####...#']),
+  [P('###/###/###'),P('##/##'),P('#/#')],'default',{single:0,bomb:0,delete:1});
+ assert.ok(onlyDelete.options.every(o=>o.aid==='none'||o.aid==='delete'));
+ assert.equal(onlyDelete.recommended,'delete');
+ console.log('ALL V12.30 AID ADVISOR TESTS PASS');
+}
+// V12.31 next-board risk over every possible tray (chain breaks and stuck trays), within 100 points of the best.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ // Real game, score 25210: the 1014-point Nhét left a board the next real tray could not clear; a 914 board could.
+ const r=s.solve(g(['#######.','####.##.','#######.','........','..#####.','...#####','#.###...','#.#.#..#']),
+  [P('###/###/###'),P('##'),P('##')],'default','single','accurate');
+ assert.equal(r.assist_used,'single');assert.equal(r.total_points,914);assert.ok(r.requirements_met);
+ assert.equal(r.tray_risk.total,20825);
+ const nextTray=[P('..#/###'),P('..#/..#/###'),P('###/..#')];
+ assert.equal(s.trayOutcome(r.final_board,nextTray),2);
+ assert.equal(s.trayOutcome(g(['.#..###.','.#...##.','.#..###.','.##.....','.##.###.','........','....#...','....#..#']),nextTray),1);
+ // The fast line-cover check agrees with the exhaustive search.
+ const boards=[g(['.#######','#.######','#####...','###...#.','######.#','##.#....','#####...','####...#']),
+  g(['........','........','..##....','..##....','........','........','........','.......#'])];
+ const trays=[[P('###/###/###'),P('###/#.#'),P('#/#')],[P('#/#/#/#/#'),P('#/#/#/#'),P('#')],[P('##/##/##'),P('#####'),P('###/#..')],[P('#./.#'),P('##'),P('#/#')]];
+ for(const b of boards)for(const t of trays)assert.equal(s.trayOutcome(b,t),s.trayOutcome(b,t,true));
+ // Max points ignores the risk.
+ assert.equal(s.solve(g(['#######.','####.##.','#######.','........','..#####.','...#####','#.###...','#.#.#..#']),
+  [P('###/###/###'),P('##'),P('##')],'max-score','single','accurate').total_points,1014);
+ console.log('ALL V12.31 NEXT-BOARD RISK TESTS PASS');
+}
+// V12.32: keep a central 3×3 empty and push blocks toward the edges (tidiness tiebreak in every mode).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const empty=Array.from({length:8},()=>Array(8).fill(false));
+ const centerFree=g=>[[2,2],[2,3],[3,2],[3,3]].some(([a,b])=>[0,1,2].every(i=>[0,1,2].every(j=>!g[a+i][b+j])));
+ for(const mode of ['default','max-score','open-space']){
+  const r=s.solve(empty,[[[0,0],[0,1],[1,0],[1,1]]],mode,'none','fast');
+  assert.ok(centerFree(r.final_board));
+  assert.ok(r.steps[0].cells.some(([row,col])=>row===1||row===8||col===1||col===8));
+ }
+ // A piece next to an existing block on the edge goes along the edge, not into the middle.
+ const corner=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>r===0&&c<2));
+ const r=s.solve(corner,[[[0,0],[0,1]]],'max-score','none','fast');
+ assert.equal(r.occupied_groups,1);
+ assert.ok(r.steps[0].cells.every(([row,col])=>row===1||col===1));
+ console.log('ALL V12.32 CENTER 3×3 AND EDGE TESTS PASS');
+}
+// V12.33 experimental "Gọn ra rìa": chain and zones first, then blocks packed toward the edges, even for fewer points.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const board=g(['#######.','####.##.','#######.','........','..#####.','...#####','#.###...','#.#.#..#']),tray=[P('###/###/###'),P('##'),P('##')];
+ const edge=s.solve(board,tray,'edge','single','accurate'),def=s.solve(board,tray,'default','single','accurate');
+ assert.equal(edge.mode,'edge');assert.ok(edge.line_points>0);assert.ok(edge.requirements_met);
+ assert.ok(edge.edge_distance<=def.edge_distance);assert.ok(edge.tray_risk&&edge.tray_risk.total===20825);
+ const empty=Array.from({length:8},()=>Array(8).fill(false));
+ const one=s.solve(empty,[P('##/##')],'edge','none','fast');
+ assert.equal(one.edge_distance,1);assert.ok(one.center_3x3_free); // a corner 2×2: three cells on the edge, one cell 1 step in
+ const adv=s.adviseAids(board,tray,'edge');assert.ok(adv.options.length>=2);
+ console.log('ALL V12.33 EDGE MODE TESTS PASS');
+}
+// V12.34: "Gọn ra rìa" no longer gives up a whole line for one step of edge distance (community board, score 18394).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const r=s.solve(g(['#....##.','##...##.','###..###','.#######','.....###','........','..#.....','#.#.#..#']),
+  [P('###/###/###'),P('.##/##.'),P('##./.##')],'edge','single','accurate',null,'auto',{forceAid:true});
+ assert.equal(r.total_points,918);assert.ok(r.requirements_met);
+ console.log('ALL V12.34 EDGE PRICE TESTS PASS');
+}
+// V12.35: a Xóa that cannot keep the chain leaves the board with the fewest risky trays (other tool board, score 20033).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const r=s.solve(g(['#.....#.','####..#.','........','........','...#####','..##....','..#.....','#.#.#..#']),
+  [P('###/..#/..#'),P('#./#./##'),P('#../.#./..#')],'default','delete','accurate');
+ assert.equal(r.assist_used,'delete');assert.equal(r.line_points,0);assert.ok(r.requirements_met);
+ assert.ok(r.tray_risk.break_pct+r.tray_risk.stuck_pct<1); // the old open-space pick left about 11%
+ console.log('ALL V12.35 DELETE RISK TESTS PASS');
+}
+// V12.36: the aid advisor follows the selected priority mode.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const board=g(['#.....#.','####..#.','........','........','...#####','..##....','..#.....','#.#.#..#']);
+ const tray=[P('###/..#/..#'),P('#./#./##'),P('#../.#./..#')];
+ const max=s.adviseAids(board,tray,'max-score');
+ assert.equal(max.mode,'max-score');assert.equal(max.recommended,'single');
+ assert.equal(max.options.find(o=>o.aid==='single').points,Math.max(...max.options.filter(o=>o.found).map(o=>o.points)));
+ for(const mode of ['open-space','edge']){
+  const a=s.adviseAids(board,tray,mode);assert.equal(a.mode,mode);
+  const rec=a.options.find(o=>o.aid===a.recommended);assert.ok(rec&&rec.keepsChain);
+ }
+ // With no aid already keeping the chain and the 3 zones, non-score modes keep the aids.
+ const open=s.adviseAids(g(['.....###','.....###','........','..#...#.','..####.#','...#....','..###...','..##...#']),
+  [P('###/###/###'),P('#./#./##'),P('###/###/###')],'edge');
+ assert.equal(open.recommended,'none');
+ console.log('ALL V12.36 MODE-AWARE ADVISOR TESTS PASS');
+}
+// V12.37: Xóa-first rules of the aid advisor.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const o=(aid,keepsChain,points,zones,nearLines)=>({aid,found:true,keepsChain,points,zones,nearLines});
+ const none=o('none',false,9,3,0);
+ // 1. Xóa keeps the chain and all 3 zones: Xóa even when Nhét/Bom score more.
+ let del=o('delete',true,312,3,1);
+ assert.ok(s.deleteFirst([none,o('single',true,918,3,0),del],none,del));
+ // 2. Nhét/Bom weak (few points or short of zones), Xóa keeps the chain with more nearly full lines.
+ del=o('delete',true,310,2,4);
+ assert.ok(s.deleteFirst([none,o('bomb',true,413,2,1),del],none,del));
+ assert.equal(s.deleteFirst([none,o('bomb',true,713,3,1),del],none,del),null); // Bom strong: no
+ assert.equal(s.deleteFirst([none,o('bomb',true,413,2,4),del],none,del),null); // no easier next board: no
+ // Keeping the chain still comes first: Xóa that loses the chain never beats a chain-keeping Nhét/Bom.
+ del=o('delete',false,9,3,3);
+ assert.equal(s.deleteFirst([none,o('bomb',true,313,2,0),del],none,del),null);
+ // 3. Nothing keeps the chain: Xóa with all 3 zones.
+ assert.ok(s.deleteFirst([none,o('bomb',false,12,2,0),del],none,del));
+ // No aid already keeps the chain: rules off.
+ const ok=o('none',true,309,2,0);assert.equal(s.deleteFirst([ok,o('delete',true,312,3,1)],ok,o('delete',true,312,3,1)),null);
+ // Two pieces then Xóa of the last one keeps the chain without a line (game rule).
+ const grid=rows=>rows.map(row=>[...row].map(c=>c==='#'));const square=Array.from({length:9},(_,i)=>[Math.floor(i/3),i%3]);
+ const late=s.solve(grid(['#....###','.#...##.','........','....###.','...#....','.#...##.','#######.','##.###.#']),
+  [square,[[0,0],[0,1],[1,0],[1,1]],[[0,2],[1,1],[2,0]]],'default','delete','fast');
+ assert.equal(late.delete_last,true);assert.equal(late.total_lines,0);assert.equal(late.requirements_met,true);
+ const lateDel=o('delete',true,8,3,2);lateDel.deleteLast=true;lateDel.lines=0;
+ assert.match(s.deleteFirst([none,o('bomb',true,618,3,1),lateDel],none,lateDel)[0],/xóa khối cuối/);
+ console.log('ALL V12.37 DELETE-FIRST TESTS PASS');
+}
+// V12.38: "kẹt" trays keep the chain but cannot keep the 3 zones.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const empty=Array.from({length:8},()=>Array(8).fill(false));
+ const e=s.zoneTrapRisk(empty);assert.equal(e.trap_count,0);assert.equal(e.stuck_count,0);
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));
+ const r=s.zoneTrapRisk(g(['#.....#.','####..#.','........','........','...#####','..##....','..#.....','#.#.#..#']));
+ assert.ok(r.trap_count>0&&r.trap_count+r.break_count<=r.total&&r.trap_pct>0);
+ const sol=s.solve(empty,[[[0,0]],[[0,0]],[[0,0]]],'default','none','fast');
+ assert.ok(sol.tray_risk&&sol.tray_risk.trap_count!=null);
+ console.log('ALL V12.38 ZONE TRAP TESTS PASS');
+}
+// V12.42: the advisor ranks Nhét/Bom within 100 points by next-board risk (board 25935: Bom 910 is far safer than Nhét 911).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const a=s.adviseAids(g(['.###..##','.######.','###.#.#.','##..##.#','######.#','.###....','####..#.','#..#####']),[P('##'),P('##/.#'),P('..#/###/..#')],'default');
+ assert.equal(a.recommended,'bomb');assert.ok(a.reasons.some(r=>/an toàn hơn/.test(r)));
+ console.log('ALL V12.42 ADVISOR RISK TESTS PASS');
+}
+// V12.43 "Giống tool khác": up to 300 points are traded for a safer next board (other tool, board 25274: 722 instead of 1022).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const b=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
+ const tray=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
+ const td=s.solve(b,tray,'tdung','none','accurate');
+ assert.equal(td.total_points,722);
+ assert.deepEqual(td.final_board.map(r=>r.map(x=>x?'#':'.').join('')),['#######.','###...##','###.....','###....#','........','#..#.##.','...#..#.','...#.###']);
+ const def=s.solve(b,tray,'default','none','accurate');assert.equal(def.total_points,1022);
+ assert.ok(td.tray_risk.combined<def.tray_risk.combined);
+ const a=s.adviseAids(b,tray,'tdung');assert.equal(a.recommended,'none');
+ console.log('ALL V12.43 OTHER-TOOL MODE TESTS PASS');
+}

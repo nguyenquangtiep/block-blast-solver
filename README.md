@@ -1,48 +1,74 @@
-# Block Puzzle Solver V10.5.1 — Website tĩnh
+# Bộ giải Xếp Gạch V12.45
 
-Ứng dụng web HTML/CSS/JavaScript chạy trên GitHub Pages, không cần server Python. Ảnh và phép giải được xử lý trên thiết bị.
-
-## Cập nhật V10.5.1
-
-- **Ba mục đầu nằm trên một hàng** tại desktop: ảnh bàn cờ, bàn 8×8 và ba khối, chỉnh khối cùng tùy chọn giải.
-- **Phóng lớn ảnh tải lên**, bàn 8×8, mẫu ảnh gốc và lưới chỉnh 5×5, tăng kích thước ô có thể chạm/bấm.
-- **Lời giải chiếm riêng một hàng dưới** và hiển thị **đầy đủ mọi bước cùng lúc**. Mỗi bước đặt có hai hình bàn cờ trước và sau khi xóa hàng/cột. Không còn nút mũi tên chuyển bước.
-- Bước dùng trợ **Xóa** vẫn minh họa ba khối, có dấu X đỏ ở khối bị bỏ.
-- Trên desktop, trang **cho phép cuộn dọc** để các bảng không bị thu nhỏ hoặc cắt mất nội dung, nhưng không cần cuộn ngang. Trên điện thoại các khu vực xếp dọc.
-- Giữ nguyên thuật toán V10.3, tính điểm, chế độ không trợ/Bom/Nhét/Xóa, các chỉ số độ thoáng và cách đọc/sửa ảnh.
-
-### Cải tiến màu và vùng thao tác V10.5.1
-
-- **Mục 1 / ảnh: xanh lam** — nút **Chọn ảnh** là thao tác bắt đầu, **Đọc ảnh** là nút phụ; vùng quét được chọn nổi bật bằng nền xanh đậm và dấu ✓.
-- **Mục 2 / bàn cờ: tím** — ô đã có gạch và khối đang chọn nổi bật; nút xóa dùng sắc đỏ nhạt để phân biệt thao tác có thể mất dữ liệu.
-- **Mục 3 / chỉnh khối: cam** — lưới 5×5 và ô chỉnh sửa có khung ấm dễ nhận ra; **Tìm nước đi** dùng xanh lá đậm, là nút hành động quan trọng nhất.
-- **Mục 4 / lời giải: xanh ngọc** — tổng điểm, trạng thái đủ thoáng và nhóm ảnh từng bước được tách nền/border rõ ràng.
-- Tăng tương phản cho trạng thái đã chọn, hover, focus bàn phím; tôn trọng tùy chọn giảm hiệu ứng chuyển động.
-- Chỉ thay đổi **giao diện/CSS**, không sửa thuật toán giải, cách tính điểm, quy tắc trợ giúp hoặc nhận diện ảnh của V10.4.
+Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
 
 ## Cách dùng
 
-1. Bấm **Chọn ảnh** hoặc dán ảnh bằng Ctrl+V trên máy tính, rồi chọn **Đọc ảnh**. Nếu nhận sai, chọn vùng quét và chạm hai góc để chỉnh lại.
-2. Đối chiếu bàn 8×8 và 3 khối; bấm ô để sửa. Lưới khối 5×5 ở mục **Chỉnh khối & giải**. Không cần xác nhận riêng mỗi khối.
-3. Chọn ưu tiên giải, trợ (Không trợ/Bom/Nhét/Xóa) và mức tìm kiếm rồi bấm **Tìm nước đi**.
-4. Cuộn xuống khu **Lời giải** để xem thống kê và tất cả ảnh từng bước.
+1. Chọn hoặc dán ảnh. Để chỉnh khung quét khối, bấm **Vùng 3 khối**, chạm góc trên trái và góc dưới phải của cả hàng khối, rồi bấm **Đọc ảnh**. Lỡ bấm nhầm nút vùng thì bấm lại chính nút đó để tắt chế độ chọn vùng. Bộ giải tự tách từ trái sang phải. Bao cả các vị trí đang trống nếu chỉ còn một hoặc hai khối. Bạn cũng có thể nhập bàn cờ và khối bằng tay.
+2. Nhập từ **1 đến 3 khối**. Lời giải giữ đúng số hiệu khối đã nhập. Trợ **Xóa** cần đủ ba khối.
+3. Chọn chế độ ưu tiên, chọn trợ nếu muốn, rồi bấm **Tìm nước đi**. Xem tọa độ và bàn trước/sau từng bước.
+4. Khi dùng trợ, bạn có thể chọn trong tối đa 12 phương án với bàn cuối khác nhau, cùng hạng theo chế độ đang chọn.
 
-## Luật & lưu ý
+## Chọn nước đi
 
-- Điểm ăn 1, 2, 3, 4 đường cùng lúc: 300, 400, 600, 800. Hai lần ăn một đường riêng biệt được 600, không nhầm với 400 điểm ăn đôi.
-- Ưu tiên điểm và ba vùng thoáng (3×3, ngang 5, dọc 5). Khi không ăn được đường, không trợ vẫn có phương án dự phòng 0 điểm nếu đặt đủ 3 khối.
-- Trợ Xóa loại một **khối đang chờ đặt**, không xóa gạch đã có trên bàn; khi dùng chỉ đặt hai khối còn lại.
-- Lời giải không được bỏ dở một khối khiến bàn thua. Phương án có cắt nhánh có thể không tối ưu tuyệt đối.
-- Mọi ảnh đã quét nên được kiểm tra trước khi thực hiện trên trò chơi.
+- **Giữ chuỗi luôn đứng đầu:** khi khay đủ 3 khối và có cách ăn đường, mọi chế độ (trừ Ưu tiên điểm vốn đã lấy điểm cao nhất) chỉ chọn trong các cách có ăn đường, kể cả khi phải bỏ vùng thoáng. Với trợ Xóa, phương án có ăn đường luôn xếp trên phương án chỉ giữ vùng. Khay còn 1–2 khối giữ thứ tự cũ vì khối đặt trước trong lượt có thể đã ăn đường.
+- **Mặc định** ưu tiên điểm nhưng bắt buộc giữ đủ vuông 3×3, ngang 5 và dọc 5 nếu có thể: trong các cách giữ đủ ba vùng, chọn cách nhiều điểm nhất. Nếu không giữ đủ được, chọn cách giữ nhiều vùng nhất rồi nhiều điểm nhất.
+  - **V12.41 — bảng % từng loại khay:** phần chi tiết bàn sau hiện bảng 4 loại khay với % theo tần suất khối, số khay (trên 20.825) và số đã gặp (trên 147): **Tốt** (ăn đường, còn đủ 3 vùng), **Kẹt** (ăn đường nhưng mất vùng), **Cắt chuỗi** (đặt được nhưng không ăn đường), **Không đặt nổi**. Bốn loại cộng lại 100%. Thẻ Phân tích trợ hiện gọn: "tốt … · kẹt … · cắt chuỗi … · không đặt nổi …".
+  - **V12.39 — tính khay kẹt khi chọn bàn:** trong log 212 lượt, sau một khay kẹt thì 94% lượt kế tiếp bị cắt chuỗi hoặc không đặt nổi (sau khay tốt chỉ 6%). Vì vậy rủi ro dùng để chọn bàn giờ là **rủi ro cắt chuỗi + 4 × tỉ lệ khay kẹt**. Hệ số 4 được chọn bằng cách chỉnh trên 4 file log rồi thử trên file còn lại; cách này đoán khay thật xấu tốt hơn ở cả 5 file. Khay kẹt chỉ được đếm cho tối đa 6 bàn ít rủi ro cắt chuỗi nhất (mỗi bàn ~0,3 giây).
+  - **V12.38 — số khay kẹt:** phần thông số bàn sau và thẻ Phân tích trợ hiện thêm số khay **kẹt**: khay đặt được và ăn được đường, nhưng mọi cách đặt như vậy đều làm bàn không còn đủ 3 vùng (3×3, ngang 5, dọc 5). Khay không đặt được đủ 3 khối giờ gọi là **không đặt nổi** (nằm trong số khay cắt chuỗi). Từ V12.39 số khay kẹt được tính vào bước chọn bàn (xem dưới).
+  - **V12.36 — Xóa theo rủi ro:** khi phải dùng Xóa (kể cả khi không cứu được chuỗi), bàn để lại cũng được chọn theo số khay có thể cắt chuỗi/không đặt nổi thay vì chỉ theo độ thoáng. Ví dụ bàn 20033 của tool khác: rủi ro bàn sau giảm từ ~11% xuống ~0,1%, giống cách tool khác đặt (chừa sẵn hàng gần đầy).
+  - **V12.32 — trống giữa, gọn ra rìa:** khi nhiều cách đặt ngang nhau (cùng điểm, cùng vùng, rủi ro chênh không quá 10%), ở cả ba chế độ bộ giải ưu tiên: (1) để trống một ô 3×3 ở giữa bàn, (2) ít cụm khối rời nhau, (3) dồn khối sát rìa trên/dưới/trái/phải, rồi mới đến ít mép hở và ít hốc kín.
+  - **V12.31 — chống cắt chuỗi:** trong các cách kém điểm cao nhất tối đa 100 điểm, bộ giải thử bàn để lại với **toàn bộ 20.825 khay có thể có** (mọi tổ hợp 3 khối) và 147 khay đã gặp thật, đếm khay nào sẽ **cắt chuỗi** (đặt được nhưng không ăn đường) hoặc **không đặt nổi** (không đặt đủ 3 khối). Bàn ít rủi ro nhất được chọn; chỉ chịu bớt điểm hoặc để hở khi rủi ro giảm rõ (hơn 10%). Lý do: trong 212 lượt đã ghi, game phát khay cắt chuỗi thường gấp 5–30 lần ngẫu nhiên, và bàn càng ít khay cắt được thì càng ít bị cắt (6% so với 60%).
+- **Giống tool khác (V12.43)** chép cách chơi rút ra từ các lượt một tool khác giải (ván 21019→25847, ván 17870→27431, ván 17752→25359, cộng bàn 20033). Cách đặt giống Mặc định: giữ chuỗi, giữ đủ 3 vùng, rồi chọn theo rủi ro bàn sau. Khác ở chỗ chịu bớt tối đa **300 điểm** (Mặc định: 100) để bàn sau an toàn hơn: chọn bàn có điểm/2000 − rủi ro (cắt chuỗi + không đặt nổi + 4 × kẹt) cao nhất. Các bàn gần ngang nhau thì lấy điểm cao hơn, rồi bàn gọn hơn. Gợi ý trợ dùng luật của Mặc định, nhưng so Nhét với Bom theo rủi ro khi hai bên chênh nhau không quá 300 điểm.
+  - **Mức trùng:** trên 26 lượt đầu (dùng để chỉnh chế độ), bàn cuối trùng y hệt tool khác **16/26** lượt (Mặc định V12.42: 15/26), trợ trùng 21/26. Thêm ván 17752 (tổng 40 lượt): bàn cuối trùng **25/40** ở cả hai chế độ, trợ trùng **31/40**. Tức là trên ván mới, chế độ này không hơn Mặc định. Ở 10 lượt lệch, bàn tool khác chọn đều có rủi ro bằng hoặc cao hơn bàn bộ giải chọn. Đã thử thêm 15 đặc điểm bàn (số vùng trống vụn, ô lẻ, khoảng cách tới rìa, hình chữ nhật trống lớn nhất…) nhưng không đặc điểm nào đoán thêm được lượt nào khi kiểm tra chéo, nên không thể chép "y hệt" hơn. Các lượt trợ lệch có thể do lúc đó đã hết Nhét (không ghi lại số trợ còn).
+  - Ván 17870 thiếu ảnh hai bàn giữa (19713 và 21972). Hai bàn này được dựng lại từ tin nhắn kèm theo; điểm mô phỏng khớp đúng điểm trong ảnh ở cả 17 lượt có ảnh bàn sau.
+- **Ưu tiên điểm** chọn cách đặt nhiều điểm nhất, không xét vùng thoáng.
+- **Ưu tiên thoáng** chọn bàn dễ được thả tiếp: sau khi giữ chuỗi và đủ vùng, ưu tiên nhiều khối 3×3 trống không chồng nhau, ít hàng/cột chỉ thiếu 1–2 ô còn sót, rồi nhiều chỗ 3×3 và thanh 5, cuối cùng mới đến điểm. Theo log, bàn sau trợ có từ 2 khối 3×3 rời được thả từ 2 lượt trở lên 69% số lần, so với 34% khi không có.
+- **Gọn ra rìa (thử)** (V12.36, chế độ thử nghiệm): vẫn bắt buộc ăn đường và giữ đủ 3 vùng nếu có thể, sau đó đổi điểm lấy độ sát rìa với giá 25 điểm cho mỗi bước khoảng cách tới rìa (dồn một khối 4 ô vào sát thêm 1 bước = 100 điểm), chấp nhận khối không liền nhau; rồi ưu tiên còn ô 3×3 trống ở giữa. Nhờ vậy không bao giờ bỏ cả một đường (300 điểm) chỉ để sát rìa thêm 1 ô (V12.36). Kết quả vẫn hiện số khay có thể cắt chuỗi/kẹt/không đặt nổi để so với Mặc định khi chơi thật.
+- **Đặt gọn thành khối liền:** khi các phương án đồng hạng theo chế độ đang chọn, cả ba chế độ ưu tiên bàn có ít cụm gạch rời hơn (gạch chung cạnh thuộc cùng một cụm), rồi ít cạnh tiếp giáp giữa gạch và ô trống hơn, rồi ít ô trống bị kẹt trong hốc 1–3 ô hơn. Sau đó mới xét phép thử các bộ đã ghi (Qua X/147).
+- **Bom** và **Nhét** duyệt các vị trí và thứ tự dùng trợ hợp lệ. Bộ giải tự xét **Xóa** khi phương án thường không ăn đường hoặc không đặt hết ba khối. Bạn cũng có thể chủ động chọn Trợ Xóa và chỉ định khối. Khi không ăn được đường hoặc thiếu vùng, bộ giải xét đặt hai khối rồi xóa cuối nếu khối cuối vẫn đặt vừa. Nếu không thể xóa cuối và vẫn đặt được hai khối sau khi xóa trước, bộ giải có thể đưa ra cách xóa trước để tránh kẹt. Khi thiếu vùng và không ăn đường, bộ giải ưu tiên giữ cả chỗ ngang lẫn chỗ dọc, rồi xét độ thoáng.
+- Chỉ số **Qua X/147** đo khả năng đặt hết các bộ đã ghi trên bàn cuối. Mở **Chi tiết điểm và chỉ số bàn** bên dưới các bước giải để xem kết quả.
 
-## Deploy GitHub Pages
+## Phân tích trợ
 
-Giải nén ZIP, tải toàn bộ file vào **thư mục gốc** repository (bao gồm `index.html`, `solver-engine.js`, `solver-worker.js`, `sw.js`, `site.webmanifest`, hai icon PNG và `.nojekyll`). Ở GitHub: **Settings → Pages → Deploy from a branch → main → /(root)**. Nếu trang vẫn hiển thị bản cũ, hãy tải lại sau khi cache/service worker được cập nhật.
+Tích các loại trợ bạn còn dùng được (Nhét, Bom, Xóa), rồi bấm **🧭 Phân tích trợ**. Bộ giải thử bàn hiện tại với không trợ và với từng loại trợ, hiện mỗi lựa chọn thành một thẻ gồm điểm, hình nhỏ của bàn sau khi đặt (ô xanh nhạt là một chỗ còn đặt được khối 3×3), số vùng giữ được và số chỗ 3×3, rồi đánh dấu **★ Đề xuất** kèm lý do. Bấm **Xem cách đi** ở một dòng để xem lời giải đầy đủ của lựa chọn đó.
 
-## Kiểm thử
+**Phân tích trợ (V12.45):** thẻ của mọi chế độ (Mặc định, Ưu tiên điểm, Ưu tiên thoáng, Gọn ra rìa, Giống tool khác) đều hiện thêm "3×3 rời nhau" (số ô 3×3 trống không chồng nhau · số hàng/cột sót) và "Sát rìa" (tổng khoảng cách tới rìa · giữa còn trống hay không · số cụm khối). Chỉ thêm thông số để xem, cách chọn trợ của từng chế độ không đổi.
 
-Đã thử bằng Chromium trên các kích thước 1280×720, 1366×768, 1920×1080 và 430×932. Bài kiểm tra bằng ảnh thực tế trả kết quả Nhét 700 điểm, **4 bước hiện đồng thời**. Đã thử trợ Xóa cho một bước xóa và hai bước đặt. Chưa kiểm thử trực tiếp Safari iPhone vật lý.
+**Cách tính % khay (V12.44):** các % tốt / kẹt / cắt chuỗi / không đặt nổi giờ là **số khay / tổng khay** (mỗi bộ 3 khối tính 1, trên 20.825 bộ), khớp với cột số khay. Trước đây % được tính theo tần suất ra khối (bộ có vuông 3×3 nặng gấp hàng nghìn bộ khối hiếm), nên có lúc bên ít khay hơn lại có % cao hơn. Việc chọn bàn và chọn trợ vẫn xếp theo rủi ro tính theo tần suất khối như cũ; chỉ phần hiển thị đổi.
 
-## Sửa lỗi chế độ trợ Xóa trong V10.5.1
+**Chọn giữa Nhét và Bom (V12.42):** ở chế độ Mặc định, các lựa chọn Nhét/Bom kém lựa chọn nhiều điểm nhất không quá 100 điểm được xếp theo rủi ro bàn sau (cắt chuỗi + không đặt nổi + 4 × kẹt), giống cách bộ giải chọn bàn. Lý do hiện thêm % khay lượt sau của hai lựa chọn. Ví dụ bàn 25935: trước gợi ý Nhét 911 điểm (khay lượt sau tốt 26%, không đặt nổi 33%); giờ gợi ý Bom 910 điểm (tốt 61%, không đặt nổi 14%).
 
-Tránh ghép giao diện mới với tệp `solver-engine.js` cũ (đặc biệt V9) do service worker cache. Các script JavaScript được tải với query phiên bản, worker import đúng cùng bản và service worker ưu tiên bản mới khi có mạng. Hãy tải toàn bộ tệp trong ZIP lên GitHub Pages, không chỉ `index.html`. Sau deploy, tải lại trang.
+**Tốc độ (V12.40):** bốn lựa chọn (Không trợ, Nhét, Bom, Xóa) được giải cùng lúc trên các luồng riêng nên tổng thời gian chỉ bằng lựa chọn chậm nhất (thường là Bom). Số khay kẹt chỉ được đếm cho bàn đề xuất của mỗi lựa chọn, không đếm cho 12 phương án thay thế; kết quả rủi ro của cùng một bàn được dùng lại. Bàn 20033: khoảng 25 giây (V12.39, Node) xuống khoảng 7 giây trên trình duyệt.
+
+**Ưu tiên Xóa (V12.37):** luật game: **đặt 2 khối rồi xóa khối cuối thì không bị tính là mất chuỗi**, kể cả khi không ăn đường. Vì vậy cách Xóa này được tính là giữ chuỗi như ăn đường. Các luật sau áp dụng cho Mặc định, Ưu tiên thoáng và Gọn ra rìa, xét trước luật của chế độ, và chỉ khi không trợ sẽ mất chuỗi:
+1. Xóa giữ chuỗi (ăn đường hoặc xóa khối cuối) và giữ đủ 3 vùng trống → chọn Xóa, kể cả khi Nhét/Bom được nhiều điểm hơn; để dành Nhét/Bom cho bàn sau.
+2. Nhét/Bom chỉ được ít điểm (< 600, dưới 3 đường) hoặc để bàn thiếu vùng, còn Xóa giữ chuỗi, giữ số vùng không kém và để lại nhiều hàng/cột gần đầy hơn (ít nhất 2) → chọn Xóa, tạo sẵn bàn để lượt sau Nhét/Bom ăn nhiều đường.
+3. Không cách nào giữ được chuỗi mà Xóa giữ đủ 3 vùng → chọn Xóa (cả ở Ưu tiên điểm).
+
+Khi bộ giải tự dùng Xóa, cách giữ chuỗi và đủ 3 vùng đứng trên cách ăn đường mà thiếu vùng; trong các cách đủ 3 vùng, chọn bàn ít khay có thể cắt chuỗi/không đặt nổi nhất. Ở Ưu tiên điểm, cách Xóa có ăn đường vẫn đứng đầu. Lưu ý: bàn sau Xóa thường có nhiều hàng gần đầy nên nếu không có trợ thì lượt sau dễ bị cắt chuỗi hơn (log: rủi ro trung bình ~46% so với ~13% sau Nhét/Bom).
+
+**Theo chế độ ưu tiên giải (V12.36):** mỗi lựa chọn trợ được giải theo chế độ đang chọn, và phần "Nên chọn" cũng theo chế độ đó. Mọi chế độ đều ưu tiên lựa chọn giữ được chuỗi; khi hai lựa chọn ngang nhau, chọn trợ rẻ hơn (không trợ → Xóa → Bom → Nhét).
+- **Ưu tiên điểm:** chọn lựa chọn nhiều điểm nhất, kể cả khi không trợ cũng giữ được chuỗi.
+- **Ưu tiên thoáng:** nếu không trợ đã giữ chuỗi và đủ 3 vùng thì không dùng trợ; nếu không, chọn bàn sau thoáng nhất (đủ vùng, nhiều ô 3×3 rời nhau, ít hàng sót).
+- **Gọn ra rìa:** như trên, nhưng chọn bàn dồn khối sát rìa nhất (25 điểm cho mỗi bước gần rìa hơn).
+- **Mặc định:** theo thứ tự dưới đây.
+
+Đề xuất ở chế độ Mặc định theo thứ tự:
+1. Không trợ mà vẫn ăn được đường thì không dùng trợ. Nếu bàn sẽ thiếu vùng, để dành trợ cho lượt bị kẹt.
+2. Bàn có từ 5 hàng/cột chỉ thiếu 1–2 ô thì dùng Nhét hoặc Bom, vì lúc này trợ ăn được nhiều đường nhất.
+3. Xóa vẫn ăn được đường và giữ đủ 3 vùng thì dùng Xóa, để dành Nhét/Bom.
+4. Còn lại chọn Nhét hoặc Bom ăn được đường, ưu tiên bàn sau đủ vùng và thoáng (theo log, bàn đủ 3 vùng thì lượt sau ăn được không cần trợ khoảng 3/4 số lần, bàn thiếu vùng chỉ khoảng 2%), rồi đến điểm.
+5. Không cách nào giữ được chuỗi thì dùng Xóa để giữ bàn thoáng và để dành Nhét/Bom.
+
+## Giải liên tiếp
+
+Bấm **Dùng bàn cuối cho lượt tiếp theo** để dùng bàn của phương án đang xem và điền ba khối mô phỏng có độ khó ước lượng từ các bàn tương tự. Bạn có thể giải ngay hoặc sửa khối theo game. Mỗi lần dán hoặc chọn ảnh mới, hoặc dùng bàn cuối, ứng dụng lưu lượt hiện tại. Bấm **Quay lại lượt trước** để lùi một lượt và **Quay lại bàn hiện tại** để đi tới một lượt đã lưu. Nếu tạo lượt mới từ một bàn cũ, lịch sử tiếp tục từ bàn đó.
+
+## Chạy và triển khai
+
+Mở `index.html` trực tiếp hoặc chạy `python -m http.server 8000` ở thư mục dự án. Dùng địa chỉ HTTP cục bộ để chạy bộ giải qua Web Worker.
+
+GitHub Pages phục vụ thư mục gốc của nhánh `main`. Giữ `index.html`, `solver-engine.js`, `solver-worker.js`, `sw.js`, `site.webmanifest`, hai icon PNG và `.nojekyll` cùng thư mục.
+
+Chạy kiểm thử với `node tests/test-solver.js` và `node tests/test-scan.js`.
