@@ -597,17 +597,19 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  assert.equal(a.recommended,'bomb');assert.ok(a.reasons.some(r=>/an toàn hơn/.test(r)));
  console.log('ALL V12.42 ADVISOR RISK TESTS PASS');
 }
-// V12.43 "Giống tool khác": up to 300 points are traded for a safer next board (other tool, board 25274: 722 instead of 1022).
+// V12.47 "An toàn nhất": chain, then 3 zones, then the fewest bad next trays by plain count (board 25274: 722 instead of 1022).
 {
  const s=require('../solver-engine.js');const assert=require('assert');
  const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
  const b=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
  const tray=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
- const td=s.solve(b,tray,'tdung','none','accurate');
- assert.equal(td.total_points,722);
- assert.deepEqual(td.final_board.map(r=>r.map(x=>x?'#':'.').join('')),['#######.','###...##','###.....','###....#','........','#..#.##.','...#..#.','...#.###']);
+ const safe=s.solve(b,tray,'safe','none','accurate');
+ const bad=k=>k.break_count+k.trap_count;
+ assert.equal(safe.total_points,722);assert.ok(safe.line_points>0);
+ assert.equal(s.assess(...Object.values(s.maskFromGrid(safe.final_board))).met,3);
  const def=s.solve(b,tray,'default','none','accurate');assert.equal(def.total_points,1022);
- assert.ok(td.tray_risk.combined<def.tray_risk.combined);
- const a=s.adviseAids(b,tray,'tdung');assert.equal(a.recommended,'none');
- console.log('ALL V12.43 OTHER-TOOL MODE TESTS PASS');
+ assert.ok(bad(safe.tray_risk)<bad(s.zoneTrapRisk(def.final_board)));
+ assert.equal(s.solve(b,tray,'tdung','none','accurate').total_points,722); // old mode name still works
+ const a=s.adviseAids(b,tray,'safe');assert.equal(a.recommended,'none');
+ console.log('ALL V12.47 SAFEST MODE TESTS PASS');
 }

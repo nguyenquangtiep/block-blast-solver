@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.45</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.47</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -586,6 +586,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .adviceName{font-size:16px;font-weight:800;color:#1d2c40}
 .adviceBadge{background:#2e9e5b;color:#fff;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px}
 .advicePoints{font-size:22px;font-weight:900;color:#123da0;line-height:1.15;margin-bottom:6px}
+.trayFreq{display:flex;flex-wrap:wrap;gap:4px 10px;margin:-2px 0 6px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.trayFreq .good{color:#16a34a}.trayFreq .warn{color:#d97706}.trayFreq .bad{color:#dc2626}.trayFreq .stuck{color:#8f1d1d}
 .advicePoints small{font-size:13px;font-weight:700;color:#a14a3a;margin-left:5px}
 .adviceFacts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 10px;margin:0 0 8px;font-size:14px;line-height:1.4}
 .adviceFacts dt{color:#6a7a8f}
@@ -636,7 +637,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.45</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.47</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -685,7 +686,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <option value="max-score">Ưu tiên điểm</option>
 <option value="open-space">Ưu tiên thoáng</option>
 <option value="edge">Gọn ra rìa (thử)</option>
-<option value="tdung">Giống tool khác</option></select></div>
+<option value="safe">An toàn nhất</option></select></div>
 <div class="modefield chipField"><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete" id="deleteAssist" disabled>🗑️ Xóa 1 trong 3 khối</option></select></div>
 <div class="modefield chipField" id="deleteChooser" hidden>
  <label for="deletePiece">Khối cần xóa</label>
@@ -705,7 +706,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.45"></script>
+<script src="./solver-engine.js?v=12.47"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1372,11 +1373,11 @@ function renderSolution(data,host,solutionSet=data){
   edge.textContent=`Gọn ra rìa: tổng khoảng cách tới rìa ${data.edge_distance} · ${data.center_3x3_free?'còn':'không còn'} ô 3×3 trống ở giữa · ${data.occupied_groups} cụm khối.`;
   more.appendChild(edge);
  }
- // V12.43: "Giống tool khác" may give up points for a safer next board, as the other tool did in its recorded games.
- if(data.mode==='tdung'){
-  const td=document.createElement('p');td.className='hint';
-  td.textContent='Giống tool khác: giữ chuỗi và 3 vùng như Mặc định, nhưng chịu bớt tối đa 300 điểm (1 đường) để bàn sau ít rủi ro hơn. Trùng nước đi của tool khác 25/40 lượt đã ghi (Mặc định cũng 25/40).';
-  more.appendChild(td);
+ // V12.47: "An toàn nhất" keeps the chain and the 3 zones, then leaves the fewest bad next trays (số khay / tổng khay).
+ if(data.mode==='safe'&&data.tray_risk&&data.tray_risk.trap_count!=null){
+  const k=data.tray_risk,sf=document.createElement('p');sf.className='hint';
+  sf.textContent=`An toàn nhất: giữ chuỗi, đủ 3 vùng, rồi chọn bàn có ít khay xấu nhất (${(k.break_count+k.trap_count).toLocaleString('vi-VN')}/${k.total.toLocaleString('vi-VN')} khay cắt chuỗi hoặc kẹt); điểm chỉ dùng khi số khay xấu bằng nhau.`;
+  more.appendChild(sf);
  }
  // V12.31: how many of all 20,825 possible trays would break the chain or leave the next board stuck.
  if(data.tray_risk){
@@ -1594,7 +1595,7 @@ async function runSolver(aid,advise=false){
    const status=()=>{const n=$('solverProgress');if(n)n.textContent='Đang thử song song: '+aids.map(a=>names[a]+(done.has(a)?' ✓':' …')).join(' · ');};
    status();
    aids.forEach((aid,i)=>{
-    const worker=new Worker(new URL('./solver-worker.js?v=12.45',location.href));adviceWorkers.push(worker);
+    const worker=new Worker(new URL('./solver-worker.js?v=12.47',location.href));adviceWorkers.push(worker);
     worker.onmessage=e=>{
      if(!live())return;const msg=e.data;if(msg.id!==id||msg.type==='progress')return;
      options[i]=msg.type==='result'?msg.result:{aid,found:false,result:{found:false,message:msg.error}};
@@ -1610,7 +1611,7 @@ async function runSolver(aid,advise=false){
  // On GitHub Pages/Web HTTPS, run the heavy search off the UI thread.
  if(typeof Worker!=='undefined'&&location.protocol!=='file:'){
   try{
-   const worker=new Worker(new URL('./solver-worker.js?v=12.45',location.href));activeWorker=worker;
+   const worker=new Worker(new URL('./solver-worker.js?v=12.47',location.href));activeWorker=worker;
    worker.onmessage=e=>{
     if(!live())return;
     const msg=e.data;if(msg.id!==id)return;
@@ -1628,7 +1629,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.45')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.47')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice),null);
  }catch(err){finish(null,err.message);}
@@ -1657,7 +1658,7 @@ function syncChips(){
   chip.disabled=!!option?.disabled;chip.setAttribute('aria-checked',String(select.value===chip.dataset.value));
  }
 }
-buildChips('mode',{'default':'Mặc định','max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa (thử)','tdung':'Giống tool khác'});
+buildChips('mode',{'default':'Mặc định','max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa (thử)','safe':'An toàn nhất'});
 buildChips('assist',{none:'Không trợ',bomb:'💣 Bom',single:'🔸 Nhét',delete:'🗑️ Xóa'});
 buildChips('deletePiece',{auto:'Tự chọn','0':'Khối 1','1':'Khối 2','2':'Khối 3'});
 syncChips();
@@ -1716,7 +1717,7 @@ function renderAdvice(advice,host){
  const box=document.createElement('div');box.className='adviceBox';
  const head=document.createElement('div');head.className='adviceHead';
  const rec=advice.recommended;
- const modeNames={'default':'Mặc định','max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa','tdung':'Giống tool khác'};
+ const modeNames={'default':'Mặc định','max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa','safe':'An toàn nhất'};
  head.innerHTML='<span class="adviceIcon" aria-hidden="true">'+(rec?icons[rec]:'⚠️')+'</span><strong>Nên chọn: '+escapeHTML(rec?names[rec]:'không có lựa chọn')+'</strong>'+
   '<span class="adviceMode">theo chế độ '+escapeHTML(modeNames[advice.mode]||modeNames['default'])+'</span>';
  box.appendChild(head);
@@ -1743,6 +1744,13 @@ function renderAdvice(advice,host){
   pts.textContent=option.points.toLocaleString('vi-VN')+' điểm';
   if(!option.keepsChain)pts.appendChild(Object.assign(document.createElement('small'),{textContent:'mất chuỗi'}));
   info.appendChild(pts);
+  // V12.46 (user): the frequency-weighted shares that rank the boards, shown without labels (tốt · kẹt · cắt chuỗi · không đặt nổi).
+  const fr=option.result.tray_risk;
+  if(fr&&fr.trap_pct!=null){const freq=document.createElement('div');freq.className='trayFreq';
+   const p=x=>x<=0?'0%':x<0.1?'<0,1%':x>99.9&&x<100?'>99,9%':x.toFixed(1).replace('.',',')+'%';
+   for(const [v,c,t] of [[100-fr.break_pct-fr.trap_pct,'good','Tốt'],[fr.trap_pct,'warn','Kẹt'],[fr.break_pct-fr.stuck_pct,'bad','Cắt chuỗi'],[fr.stuck_pct,'stuck','Không đặt nổi']])
+    freq.appendChild(Object.assign(document.createElement('span'),{className:c,textContent:p(v),title:t}));
+   info.appendChild(freq);}
   const facts=document.createElement('dl');facts.className='adviceFacts';
   const fact=(label,value,cls)=>{facts.appendChild(Object.assign(document.createElement('dt'),{textContent:label}));
    const dd=Object.assign(document.createElement('dd'),{textContent:value});if(cls)dd.className=cls;facts.appendChild(dd);};
@@ -1785,7 +1793,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.45').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.47').catch(()=>{}));
 }
 </script>
 </body></html>
