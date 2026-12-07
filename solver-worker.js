@@ -1,9 +1,9 @@
 /* Dedicated worker: heavy searches never block taps/scrolling on iPhone. */
-importScripts('./solver-engine.js?v=12.47');
+importScripts('./solver-engine.js?v=12.50');
 self.onmessage=(event)=>{
   const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid}=event.data;
   try{
-    if(self.BlockPuzzleSolver?.version!=='12.47')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+    if(self.BlockPuzzleSolver?.version!=='12.50')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
     // V12.42: one aid of the advisor (the page runs the aids in parallel workers and combines them).
     const result=adviseAid?self.BlockPuzzleSolver.adviseOption(board,pieces,mode,adviseAid,search):advise?self.BlockPuzzleSolver.adviseAids(board,pieces,mode,available,search):
       self.BlockPuzzleSolver.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);

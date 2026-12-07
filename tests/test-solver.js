@@ -613,3 +613,47 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  const a=s.adviseAids(b,tray,'safe');assert.equal(a.recommended,'none');
  console.log('ALL V12.47 SAFEST MODE TESTS PASS');
 }
+// V12.48 "Ưu tiên điểm": points first, then the fewest bad trays (plain count) among boards within 100 points.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const bad=k=>k.break_count+k.trap_count;
+ // Board 25274: 1022 points is kept (An toàn nhất gives up 300 points for it).
+ const b=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
+ const tray=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
+ assert.equal(s.solve(b,tray,'points','none','accurate').total_points,1022);
+ // Same points as the old "Mặc định" (319), but 0 bad trays instead of 4.
+ const b2=g(['........','........','........','........','.....###','#....###','.....##.','#....##.']);
+ const t2=[P('#.#/###'),P('###/#.#'),P('###/###/###')];
+ const r=s.solve(b2,t2,'points','none','accurate');
+ assert.equal(r.total_points,319);assert.equal(bad(r.tray_risk),0);
+ assert.equal(bad(s.zoneTrapRisk(s.solve(b2,t2,'default','none','accurate').final_board)),4);
+ assert.equal(s.adviseAids(b,tray,'points').recommended,'none');
+ console.log('ALL V12.48 POINTS MODE TESTS PASS');
+}
+// V12.49 "Cân bằng": points − 1300 × P(bad next tray). Board 21019 turn 4: 722 points with 22 bad trays beats 922 with 746.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const bad=k=>k.break_count+k.trap_count;
+ const b=g(['.###...#','.###..##','.###..##','.......#','......##','#.....##','......#.','#.....#.']);
+ const tray=[P('##/.#/.#'),P('###/###/###'),P('###/###/###')];
+ const pts=s.solve(b,tray,'points','none','accurate'),bal=s.solve(b,tray,'balance','none','accurate');
+ assert.equal(pts.total_points,922);assert.equal(bad(pts.tray_risk),746);
+ assert.equal(bal.total_points,722);assert.equal(bad(bal.tray_risk),22);
+ // Board 25274: the 300 points are worth more than the safer board here, so Cân bằng keeps 1022 (An toàn nhất takes 722).
+ const b2=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
+ const t2=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
+ assert.equal(s.solve(b2,t2,'balance','none','accurate').total_points,1022);
+ assert.equal(s.adviseAids(b2,t2,'balance').recommended,'none');
+ console.log('ALL V12.49 BALANCE MODE TESTS PASS');
+}
+// V12.50: with Xóa, "Ưu tiên điểm" keeps its 100-point window (demo board: 607, not the safer 306 that An toàn nhất takes).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const b=['00000000','00000000','00000000','00000000','11001100','11101111','11101111','11101111'].map(x=>[...x].map(v=>v==='1'));
+ const p=[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]]];
+ assert.equal(s.solve(b,p,'points','delete','accurate').total_points,607);
+ assert.equal(s.solve(b,p,'safe','delete','accurate').total_points,306);
+ console.log('ALL V12.50 POINTS WINDOW WITH DELETE TESTS PASS');
+}
