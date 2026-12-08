@@ -657,3 +657,38 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  assert.equal(s.solve(b,p,'safe','delete','accurate').total_points,306);
  console.log('ALL V12.50 POINTS WINDOW WITH DELETE TESTS PASS');
 }
+// V12.52: the three modes rank by cắt chuỗi + kẹt (V12.51 ranked cắt chuỗi first).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const cut=k=>k.break_count-k.stuck_count;
+ const b=g(['.###...#','.###..##','.###..##','.......#','......##','#.....##','......#.','#.....#.']);
+ const tray=[P('##/.#/.#'),P('###/###/###'),P('###/###/###')];
+ const pts=s.solve(b,tray,'points','none','accurate'),safe=s.solve(b,tray,'safe','none','accurate'),bal=s.solve(b,tray,'balance','none','accurate');
+ const bad=k=>cut(k)+k.trap_count;
+ assert.ok(bad(safe.tray_risk)<=bad(pts.tray_risk)&&bad(safe.tray_risk)<=bad(bal.tray_risk));
+ assert.ok(pts.total_points>=safe.total_points&&bal.total_points>=safe.total_points);
+ assert.ok(safe.tray_risk.trap_count!=null&&pts.tray_risk.trap_count!=null);
+ console.log('ALL V12.52 CUT + KẸT TESTS PASS');
+}
+// V12.53: one mode ("main"): 3 zones → points; up to 200 points may be given up for fewer cắt chuỗi + kẹt trays,
+// more only when points − 1300 × P(bad) says so.
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
+ const bad=k=>k.break_count-k.stuck_count+k.trap_count;
+ // 200 points given up (922 → 722) for 21 bad trays instead of 746.
+ const b=g(['.###...#','.###..##','.###..##','.......#','......##','#.....##','......#.','#.....#.']);
+ const r=s.solve(b,[P('##/.#/.#'),P('###/###/###'),P('###/###/###')],'main','none','accurate');
+ assert.equal(r.total_points,722);assert.equal(bad(r.tray_risk),21);
+ // A whole line (1022 → 722) is not worth it here.
+ const b2=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
+ const t2=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
+ assert.equal(s.solve(b2,t2,'main','none','accurate').total_points,1022);
+ // Demo board with Bom: 710 (2 bad trays) instead of 910.
+ const b3=['00000000','00000000','00000000','00000000','11001100','11101111','11101111','11101111'].map(x=>[...x].map(v=>v==='1'));
+ const p3=[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]]];
+ assert.equal(s.solve(b3,p3,'main','bomb','accurate').total_points,710);
+ assert.equal(s.adviseAids(b3,p3,'main').recommended,'none');
+ console.log('ALL V12.53 SINGLE MODE TESTS PASS');
+}
