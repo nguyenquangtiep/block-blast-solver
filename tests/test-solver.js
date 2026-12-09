@@ -671,24 +671,34 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  assert.ok(safe.tray_risk.trap_count!=null&&pts.tray_risk.trap_count!=null);
  console.log('ALL V12.52 CUT + KẸT TESTS PASS');
 }
-// V12.53: one mode ("main"): 3 zones → points; up to 200 points may be given up for fewer cắt chuỗi + kẹt trays,
-// more only when points − 1300 × P(bad) says so.
+// V12.55: one mode ("main"): chain → 3 zones → the most points; the fewest cắt chuỗi + kẹt only among equal points.
+// Advice: no aid if it keeps the chain; else Xóa if it saves the chain; else the most points.
 {
  const s=require('../solver-engine.js');const assert=require('assert');
  const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
  const bad=k=>k.break_count-k.stuck_count+k.trap_count;
- // 200 points given up (922 → 722) for 21 bad trays instead of 746.
+ // V12.53 gave up 200 points here (922 → 722); now the most points.
  const b=g(['.###...#','.###..##','.###..##','.......#','......##','#.....##','......#.','#.....#.']);
  const r=s.solve(b,[P('##/.#/.#'),P('###/###/###'),P('###/###/###')],'main','none','accurate');
- assert.equal(r.total_points,722);assert.equal(bad(r.tray_risk),21);
- // A whole line (1022 → 722) is not worth it here.
+ assert.equal(r.total_points,922);
+ // Among the boards with the top score, the one with the fewest cắt chuỗi + kẹt trays.
+ const all=s.solve(b,[P('##/.#/.#'),P('###/###/###'),P('###/###/###')],'main','none','accurate',null,'auto',{});
+ assert.ok((all.alternatives||[]).filter(a=>a.total_points===922&&a.tray_risk&&a.tray_risk.trap_count!=null).every(a=>bad(a.tray_risk)>=bad(r.tray_risk)));
  const b2=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
  const t2=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
  assert.equal(s.solve(b2,t2,'main','none','accurate').total_points,1022);
- // Demo board with Bom: 710 (2 bad trays) instead of 910.
+ // Demo board with Bom: the most points (910).
  const b3=['00000000','00000000','00000000','00000000','11001100','11101111','11101111','11101111'].map(x=>[...x].map(v=>v==='1'));
  const p3=[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]]];
- assert.equal(s.solve(b3,p3,'main','bomb','accurate').total_points,710);
+ assert.equal(s.solve(b3,p3,'main','bomb','accurate').total_points,910);
+ // No aid keeps the chain here → Không trợ, even though aids give more points.
  assert.equal(s.adviseAids(b3,p3,'main').recommended,'none');
- console.log('ALL V12.53 SINGLE MODE TESTS PASS');
+ // Board 26542 is stuck (no aid cannot place the 2×3), so the 3 aids count alike: Nhét (913, 3 zones) beats Xóa (306, 1 zone).
+ const b4=g(['.#.##...','##.##.#.','.#..#.#.','.#.#..#.','...##.#.','.####.#.','....###.','####.##.']);
+ assert.equal(s.adviseAids(b4,[P('#./##'),P('#./##'),P('###/###')],'main').recommended,'single');
+ // Empty board: all 3 pieces fit but no line is possible → Xóa (place 2, delete the last) keeps the chain.
+ const e8=Array.from({length:8},()=>Array(8).fill(false));
+ const a5=s.adviseAids(e8,[P('###'),P('#/#/#'),P('##/##')],'main');
+ assert.equal(a5.recommended,'delete');assert.equal(a5.options.find(o=>o.aid==='none').placeable,true);
+ console.log('ALL V12.55 POINTS-FIRST TESTS PASS');
 }

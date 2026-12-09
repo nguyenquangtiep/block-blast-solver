@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.54';
+const VERSION='12.55';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
@@ -744,7 +744,7 @@ function priorityRank(s,mode,deleteRescue,chainFirst=true){
   // V12.35: with the 3 zones kept, the remaining choice is made by next-board risk (pickSafest), not raw open space.
   // The other tool's Xóa on board 20033 left 2 near-full lines and 34 risky trays; the old open-space pick left 363.
   if(chain&&a.met===3)return [4,3];
-  if(chain)return [3,a.met,Number(s.linePts>0)];
+  if(chain)return mode==='main'?[3,s.score]:[3,a.met,Number(s.linePts>0)]; // V12.55 (user): without the 3 zones, the most points
   return [1,Number(a.countH>0)+Number(a.countV>0),a.met,availableSpaceScore(a)];
  }
  // V12.28: on a full 3-piece tray, clearing a line (keeping the chain) ranks before the open zones. A partial tray is
@@ -1018,35 +1018,25 @@ const badTrays=r=>cutTrays(r)+r.trap_count;
 const BAL_COST=1300;
 const badChance=n=>1/(1+Math.exp(5.138-1.874*Math.log10(n+1)));
 const balanceValue=(score,n)=>score-BAL_COST*badChance(n);
-// V12.53 (user): one mode only ("main"): keep the chain → the 3 zones → the most points, but any board within MAIN_FREE
-// (200) points of the best may be taken to lower n = cắt chuỗi + kẹt (smallest n wins, then points). A board more than
-// 200 points lower (giving up a whole line or more) is taken only when it is worth it by the "Cân bằng" measure:
-// points − 1300 × P(n) higher than the best board of the 200-point window.
-const MAIN_FREE=200;
+// V12.55 (user): keep the chain → the 3 zones → the MOST points; only among boards with that score, the fewest
+// cắt chuỗi + kẹt trays. cắt chuỗi alone is a lower bound of that sum, so kẹt (the slow count) is counted only while a
+// board can still win.
 function pickMain(candidates,limit){
  const top=Math.max(...candidates.map(e=>e.s.score));let counted=0;
- const exact=e=>{if(!e.exact){const r=zoneTrapRisk(e.s);r.combined=combinedRisk(r);e.n=badTrays(r);e.exact=true;counted++;}return e.n;};
- for(const e of candidates){e.n=cutTrays(boardRisk(e.s));e.exact=false;} // cắt chuỗi alone: a lower bound of n
- const byN=(x,y)=>Number(y.exact)-Number(x.exact)||x.n-y.n||y.s.score-x.s.score||x.compact-y.compact;
- const near=candidates.filter(e=>e.s.score>=top-MAIN_FREE).sort(byN),far=candidates.filter(e=>e.s.score<top-MAIN_FREE);
+ for(const e of candidates){e.n=cutTrays(boardRisk(e.s));e.exact=false;}
+ const byN=(x,y)=>Number(y.exact)-Number(x.exact)||x.n-y.n||x.compact-y.compact;
+ const best=candidates.filter(e=>e.s.score===top).sort(byN),rest=candidates.filter(e=>e.s.score<top).sort((x,y)=>y.s.score-x.s.score||x.compact-y.compact);
  let bestN=Infinity;
- for(const e of [...near]){if(e.n>bestN||counted>=SAFE_TRAP)break;bestN=Math.min(bestN,exact(e));}
- near.sort(byN);
- const a=near[0],aValue=a?balanceValue(a.s.score,a.n):-Infinity;
- // Far boards: their value with cắt chuỗi alone is an upper bound, so kẹt is counted only while one could still win.
- const value=e=>balanceValue(e.s.score,e.n);
- far.sort((x,y)=>value(y)-value(x));
- let b=null;
- for(const e of far){if(value(e)<=Math.max(aValue,b?value(b):-Infinity)||counted>=SAFE_TRAP+4)break;exact(e);if(value(e)>aValue&&(!b||value(e)>value(b)))b=e;}
- const chosen=b||a,rest=[...near,...far.filter(e=>e.exact).sort((x,y)=>value(y)-value(x))].filter(e=>e!==chosen);
- return [chosen,...rest].filter(Boolean).slice(0,limit).map(({s})=>{s.stress=hardTrayStats(s,false);return s;});
+ for(const e of [...best]){if(e.n>bestN||counted>=SAFE_TRAP)break;const r=zoneTrapRisk(e.s);r.combined=combinedRisk(r);e.n=badTrays(r);e.exact=true;counted++;bestN=Math.min(bestN,e.n);}
+ best.sort(byN);
+ return [...best,...rest].slice(0,limit).map(({s})=>{s.stress=hardTrayStats(s,false);return s;});
 }
 function pickSafeCount(buckets,limit,mode='safe'){
  const pool=[],picked=new Set();
  // V12.50: the Xóa rescue passes all its boards in one bucket, so "Ưu tiên điểm" applies its 100-point window here too
  // (demo board with Xóa: 607 points was dropped for a 306-point board).
  const top=Math.max(...buckets.flatMap(b=>[...b.kept.values()].map(e=>e.s.score)));
- const inWindow=e=>mode!=='points'||e.s.score>=top-RISK_TOLERANCE;
+ const inWindow=e=>mode==='main'?e.s.score===top:mode!=='points'||e.s.score>=top-RISK_TOLERANCE; // V12.55: main takes the most points
  for(const bucket of buckets){
   const list=[...bucket.kept.values()].filter(inWindow).sort((x,y)=>x.compact-y.compact).slice(0,RISK_SCREEN);
   list.sort((x,y)=>logBreaks(x.s)-logBreaks(y.s)||x.compact-y.compact);
@@ -1121,7 +1111,7 @@ function preferredBoards(mode,deleteRescue=false,chainFirst=true){
  const boards=new Map();
  // V12.31: "Mặc định" keeps every board within RISK_TOLERANCE points of the best, one compactness bucket per score.
  const tolerant=(mode==='default'||mode==='safe'||mode==='points'||mode==='balance'||mode==='main')&&!deleteRescue,
-  tolerance=mode==='safe'?Infinity:mode==='balance'||mode==='main'?BAL_COST:RISK_TOLERANCE; // a board BAL_COST below the best can never win
+  tolerance=mode==='safe'?Infinity:mode==='balance'?BAL_COST:mode==='main'?0:RISK_TOLERANCE; // a board BAL_COST below the best can never win
  let buckets=new Map(),topScore=-Infinity,kept=null,cut=Infinity;
  let bestRank=null,hasClearing=false,fallback=false;
  return {
@@ -1430,6 +1420,8 @@ function adviseOption(boardGrid,rawPieces,mode,aid,search='accurate'){
   const used=r.found?r.assist_used:null;
   // "Không trợ" that falls back to an automatic Xóa is not a no-aid option.
   const o={aid,found:!!r.found&&used===aid,result:r};
+  // V12.55: can all 3 pieces go down with no aid at all? ("Không trợ" without a line falls back to Xóa, so found is not enough.)
+  if(aid==='none'){try{const m=maskFromGrid(boardGrid);o.placeable=trayOutcomeFast(m.lo,m.hi,rawPieces.map(catalogId))>0;}catch(e){}}
   if(o.found){
    const m=maskFromGrid(r.final_board),a=assess(m.lo,m.hi),d=disjointSquares(m.lo,m.hi);
    o.points=r.total_points;o.lines=r.total_lines;o.keepsChain=r.line_points>0||!!r.delete_last;o.deleteLast=!!r.delete_last;o.zones=a.met;o.empty3=a.count3;
@@ -1449,7 +1441,7 @@ function adviseCombine(boardGrid,options,mode='default',available={single:1,bomb
  const pick=aid=>options.find(o=>o.aid===aid&&o.found);
  const none=pick('none'),del=pick('delete');
  // V12.37: Xóa-first rules, checked before the mode rules ("Ưu tiên điểm" keeps its own points-first rule).
- const delFirst=mode==='max-score'?null:deleteFirst(options,none,del);
+ const delFirst=mode==='max-score'||mode==='main'?null:deleteFirst(options,none,del); // V12.55: main has its own Xóa rule
  if(delFirst)return {startNearLines:startNear,mode,options,recommended:'delete',reasons:delFirst};
  // V12.36: the recommendation follows the selected priority mode (the boards themselves were already solved in it).
  if(mode!=='default'){
@@ -1563,17 +1555,24 @@ function adviseByMode(options,mode,none,del){
  const near=list=>{if(mode!=='points')return;const met=Math.max(...list.map(o=>o.modeKey[0]));const top=Math.max(...list.filter(o=>o.modeKey[0]===met).map(o=>o.points));
   for(const o of list)o.modeKey[1]=o.modeKey[0]===met&&o.points>=top-RISK_TOLERANCE?1:0;};
  const best=list=>{if(mode==='main')return bestMain(list);near(list);return [...list].sort((x,y)=>lexCompare(x.modeKey,y.modeKey)||AID_COST[x.aid]-AID_COST[y.aid])[0];};
- // V12.53: the same rule as the board pick (pickMain), applied to the aid options.
+ // V12.55 (user): the most points; same points → more zones → fewer cắt chuỗi + kẹt trays → cheaper aid.
  function bestMain(list){
   const n=o=>{const k=o.result.tray_risk;return k&&k.trap_count!=null?badTrays(k):Infinity;};
-  const met=Math.max(...list.map(o=>o.modeKey[0])),pool=list.filter(o=>o.modeKey[0]===met),top=Math.max(...pool.map(o=>o.points));
-  const near=pool.filter(o=>o.points>=top-MAIN_FREE).sort((x,y)=>n(x)-n(y)||y.points-x.points||AID_COST[x.aid]-AID_COST[y.aid]);
-  const a=near[0],v=o=>balanceValue(o.points,n(o));
-  const b=pool.filter(o=>o.points<top-MAIN_FREE&&v(o)>v(a)).sort((x,y)=>v(y)-v(x)||AID_COST[x.aid]-AID_COST[y.aid])[0];
-  return b||a;
+  return [...list].sort((x,y)=>y.points-x.points||y.zones-x.zones||n(x)-n(y)||AID_COST[x.aid]-AID_COST[y.aid])[0];
  }
  const chain=found.filter(o=>o.keepsChain);
  const label={'max-score':'Ưu tiên điểm','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa','safe':'An toàn nhất','points':'Ưu tiên điểm','balance':'Cân bằng','main':'mặc định'}[mode];
+ // V12.55 (user): 1) no aid keeps the chain → Không trợ. 2) no aid places all 3 but loses the chain → Xóa first (place 2,
+ // delete the last: the chain is kept). 3) the board is stuck (no aid cannot place all 3) → Nhét, Bom, Xóa compared
+ // alike: chain → 3 zones → points → cheaper aid.
+ if(mode==='main'){
+  if(none&&none.keepsChain)return {recommended:'none',reasons:[`Không cần trợ: vẫn ăn được đường và giữ chuỗi (${none.points} điểm, ${none.zones}/3 vùng).`]};
+  const placeable=options.some(o=>o.aid==='none'&&o.placeable);
+  if(placeable&&del&&del.keepsChain)return {recommended:'delete',reasons:[`Không trợ thì mất chuỗi; Xóa cứu được chuỗi${del.deleteLast?' (đặt 2 khối, xóa khối cuối)':''}: ${del.points} điểm, ${del.zones}/3 vùng. Nhét/Bom được để dành.`]};
+  const t=[...found].sort((x,y)=>Number(y.keepsChain)-Number(x.keepsChain)||Number(y.zones===3)-Number(x.zones===3)||y.points-x.points||AID_COST[x.aid]-AID_COST[y.aid])[0];
+  const why=placeable?'Không trợ thì mất chuỗi và Xóa không cứu được':'Không trợ thì không đặt đủ 3 khối, nên xét Nhét, Bom, Xóa ngang nhau';
+  return {recommended:t.aid,reasons:[`${why}: ${AID_NAME[t.aid]} ${t.keepsChain?'giữ chuỗi':'(mất chuỗi)'}, ${t.zones}/3 vùng, ${t.points} điểm${trayShares(t)?', khay lượt sau '+trayShares(t):''}.`]};
+ }
  if(chain.length){
   // "Ưu tiên điểm" takes the most points. The other modes keep aids when no aid already keeps the chain and the 3 zones.
   if(mode!=='max-score'&&none&&none.keepsChain&&none.zones===3)
@@ -1584,11 +1583,6 @@ function adviseByMode(options,mode,none,del){
    if(top.aid!=='none'&&none&&none.keepsChain)reasons.push(`Không trợ vẫn giữ được chuỗi (${none.points} điểm); dùng trợ là để lấy thêm ${top.points-none.points} điểm.`);
   }else if(mode==='points'){
    reasons.push(`${AID_NAME[top.aid]} giữ chuỗi, ${top.zones}/3 vùng, ${top.points} điểm; trong các lựa chọn kém không quá ${RISK_TOLERANCE} điểm, đây là lựa chọn ít khay cắt chuỗi + kẹt nhất (${trayShares(top)}) (chế độ Ưu tiên điểm).`);
-  }else if(mode==='main'){
-   const most=Math.max(...chain.filter(o=>o.zones===top.zones).map(o=>o.points));
-   reasons.push(most-top.points>MAIN_FREE?
-    `${AID_NAME[top.aid]} giữ chuỗi, ${top.zones}/3 vùng, ${top.points} điểm: bớt ${most-top.points} điểm so với lựa chọn nhiều điểm nhất vì khay lượt sau an toàn hơn hẳn (${trayShares(top)}).`:
-    `${AID_NAME[top.aid]} giữ chuỗi, ${top.zones}/3 vùng, ${top.points} điểm, khay lượt sau ${trayShares(top)}: trong các lựa chọn kém không quá ${MAIN_FREE} điểm, đây là lựa chọn ít khay cắt chuỗi + kẹt nhất.`);
   }else if(mode==='balance'){
    reasons.push(`${AID_NAME[top.aid]} giữ chuỗi, ${top.zones}/3 vùng, ${top.points} điểm và khay lượt sau ${trayShares(top)}: cân giữa điểm và khả năng lượt sau bị cắt chuỗi hoặc kẹt tốt nhất (chế độ Cân bằng).`);
   }else if(mode==='safe'){
