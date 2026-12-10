@@ -657,48 +657,18 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  assert.equal(s.solve(b,p,'safe','delete','accurate').total_points,306);
  console.log('ALL V12.50 POINTS WINDOW WITH DELETE TESTS PASS');
 }
-// V12.52: the three modes rank by cắt chuỗi + kẹt (V12.51 ranked cắt chuỗi first).
+// V12.50.2: aid choice follows the repo rules (V12.55) in the three modes:
+// no aid keeps the chain → none; no aid places all 3 but loses the chain and Xóa keeps it → Xóa; else chain → zones → points.
 {
  const s=require('../solver-engine.js');const assert=require('assert');
- const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
- const cut=k=>k.break_count-k.stuck_count;
- const b=g(['.###...#','.###..##','.###..##','.......#','......##','#.....##','......#.','#.....#.']);
- const tray=[P('##/.#/.#'),P('###/###/###'),P('###/###/###')];
- const pts=s.solve(b,tray,'points','none','accurate'),safe=s.solve(b,tray,'safe','none','accurate'),bal=s.solve(b,tray,'balance','none','accurate');
- const bad=k=>cut(k)+k.trap_count;
- assert.ok(bad(safe.tray_risk)<=bad(pts.tray_risk)&&bad(safe.tray_risk)<=bad(bal.tray_risk));
- assert.ok(pts.total_points>=safe.total_points&&bal.total_points>=safe.total_points);
- assert.ok(safe.tray_risk.trap_count!=null&&pts.tray_risk.trap_count!=null);
- console.log('ALL V12.52 CUT + KẸT TESTS PASS');
-}
-// V12.55: one mode ("main"): chain → 3 zones → the most points; the fewest cắt chuỗi + kẹt only among equal points.
-// Advice: no aid if it keeps the chain; else Xóa if it saves the chain; else the most points.
-{
- const s=require('../solver-engine.js');const assert=require('assert');
- const g=r=>r.map(x=>[...x].map(c=>c==='#'));const P=str=>{const o=[];str.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([r,c]);}));return o;};
- const bad=k=>k.break_count-k.stuck_count+k.trap_count;
- // V12.53 gave up 200 points here (922 → 722); now the most points.
- const b=g(['.###...#','.###..##','.###..##','.......#','......##','#.....##','......#.','#.....#.']);
- const r=s.solve(b,[P('##/.#/.#'),P('###/###/###'),P('###/###/###')],'main','none','accurate');
- assert.equal(r.total_points,922);
- // Among the boards with the top score, the one with the fewest cắt chuỗi + kẹt trays.
- const all=s.solve(b,[P('##/.#/.#'),P('###/###/###'),P('###/###/###')],'main','none','accurate',null,'auto',{});
- assert.ok((all.alternatives||[]).filter(a=>a.total_points===922&&a.tray_risk&&a.tray_risk.trap_count!=null).every(a=>bad(a.tray_risk)>=bad(r.tray_risk)));
- const b2=g(['#######.','...#####','...####.','...#####','........','#..#.##.','...#..#.','...#.###']);
- const t2=[P('###/###/###'),P('###/###/###'),P('##/.#/.#')];
- assert.equal(s.solve(b2,t2,'main','none','accurate').total_points,1022);
- // Demo board with Bom: the most points (910).
- const b3=['00000000','00000000','00000000','00000000','11001100','11101111','11101111','11101111'].map(x=>[...x].map(v=>v==='1'));
- const p3=[[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]]];
- assert.equal(s.solve(b3,p3,'main','bomb','accurate').total_points,910);
- // No aid keeps the chain here → Không trợ, even though aids give more points.
- assert.equal(s.adviseAids(b3,p3,'main').recommended,'none');
- // Board 26542 is stuck (no aid cannot place the 2×3), so the 3 aids count alike: Nhét (913, 3 zones) beats Xóa (306, 1 zone).
- const b4=g(['.#.##...','##.##.#.','.#..#.#.','.#.#..#.','...##.#.','.####.#.','....###.','####.##.']);
- assert.equal(s.adviseAids(b4,[P('#./##'),P('#./##'),P('###/###')],'main').recommended,'single');
- // Empty board: all 3 pieces fit but no line is possible → Xóa (place 2, delete the last) keeps the chain.
- const e8=Array.from({length:8},()=>Array(8).fill(false));
- const a5=s.adviseAids(e8,[P('###'),P('#/#/#'),P('##/##')],'main');
- assert.equal(a5.recommended,'delete');assert.equal(a5.options.find(o=>o.aid==='none').placeable,true);
- console.log('ALL V12.55 POINTS-FIRST TESTS PASS');
+ const fb=Array.from({length:8},()=>Array(8).fill(false));
+ const opt=(aid,f)=>({aid,found:true,points:0,zones:3,keepsChain:true,result:{final_board:fb,tray_risk:null},...f});
+ for(const mode of ['safe','points','balance']){
+  assert.equal(s.adviseCombine(fb,[opt('none',{points:300}),opt('single',{points:900})],mode).recommended,'none');
+  assert.equal(s.adviseCombine(fb,[{aid:'none',found:false,placeable:true,result:{}},opt('single',{points:900}),opt('delete',{points:300})],mode).recommended,'delete');
+  assert.equal(s.adviseCombine(fb,[{aid:'none',found:false,placeable:false,result:{}},opt('single',{points:900}),opt('bomb',{points:900}),opt('delete',{points:600})],mode).recommended,'bomb');
+  assert.equal(s.adviseCombine(fb,[{aid:'none',found:false,placeable:false,result:{}},opt('single',{points:900,zones:2}),opt('delete',{points:300})],mode).recommended,'delete');
+  assert.equal(s.adviseCombine(fb,[{aid:'none',found:false,placeable:false,result:{}},opt('single',{points:900,keepsChain:false}),opt('delete',{points:0,zones:2})],mode).recommended,'delete');
+ }
+ console.log('ALL V12.50.2 REPO AID RULES TESTS PASS');
 }

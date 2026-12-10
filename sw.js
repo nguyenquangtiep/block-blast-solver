@@ -1,6 +1,6 @@
 /* Keep the static app usable after first successful online load. */
-const CACHE='block-puzzle-solver-v12-30';
-const ASSETS=['./','./index.html','./solver-engine.js?v=12.55','./solver-worker.js?v=12.55','./site.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='block-puzzle-solver-v12-50-2';
+const ASSETS=['./','./index.html','./solver-engine.js?v=12.50.2','./solver-worker.js?v=12.50.2','./site.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });

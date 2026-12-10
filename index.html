@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.55</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.2</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -637,7 +637,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.55</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.2</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -681,8 +681,10 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 </div>
 <div class="inline smallActions"><button id="clearPieces">Xóa cả 3 khối</button><button id="demoPieces" class="ghost">Khối mẫu</button></div>
 </div><div class="solverColumn">
-<!-- V12.53 (user): one mode only, no choice shown. The hidden select keeps the value the rest of the page reads. -->
-<select id="mode" hidden aria-hidden="true" tabindex="-1"><option value="main" selected>Mặc định</option></select>
+<div class="modefield chipField"><label for="mode">Ưu tiên giải</label><select id="mode">
+<option value="points">Ưu tiên điểm</option>
+<option value="balance">Cân bằng</option>
+<option value="safe" selected>An toàn nhất</option></select></div>
 <div class="modefield chipField"><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete" id="deleteAssist">🗑️ Xóa 1 trong 3 khối</option></select></div>
 <div class="modefield chipField" id="deleteChooser" hidden>
  <label for="deletePiece">Khối cần xóa</label>
@@ -702,7 +704,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.55"></script>
+<script src="./solver-engine.js?v=12.50.2"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -718,17 +720,6 @@ function normalizeDetected(shape){
 let activeWorker=null, adviceWorkers=[], solveId=0, pendingPhoto=null, currentSolution=null;
 const previousTurns=[], nextSavedTurns=[];
 function cancelActiveSolve(){if(activeWorker){activeWorker.terminate();activeWorker=null;}stopAdviceWorkers();solveId++;}
-// V12.54: opened from a file (file://), Chrome refuses solver-worker.js and the solver used to run on the page itself,
-// which froze it ("Page Unresponsive – Wait/Exit"). Build the same worker from a Blob instead.
-function solverWorkerMain(){self.onmessage=event=>{const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid}=event.data;const S=self.BlockPuzzleSolver;
- try{const result=adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search):advise?S.adviseAids(board,pieces,mode,available,search):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
- catch(error){self.postMessage({id,type:'error',error:error?.message||String(error)});}};}
-let solverBlobUrl=null;
-function newSolverWorker(){
- if(location.protocol!=='file:')return new Worker(new URL('./solver-worker.js?v=12.55',location.href));
- if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
- return new Worker(solverBlobUrl);
-}
 function stopAdviceWorkers(){for(const w of adviceWorkers)w.terminate();adviceWorkers=[];}
 const game={board:Array.from({length:8},()=>Array(8).fill(false)),pieces:Array.from({length:3},blankPiece),screenshot:null,
  regions:null,pieceRegions:null,select:null,first:null,selectedPiece:0,verified:[false,false,false],source:['trống','trống','trống'],
@@ -1375,11 +1366,22 @@ function renderSolution(data,host,solutionSet=data){
   more.appendChild(test);
  }
  // V12.47: "An toàn nhất" keeps the chain and the 3 zones, then leaves the fewest bad next trays (số khay / tổng khay).
- // V12.53 (user): one mode: 3 zones → points; up to 200 points may be given up for fewer cắt chuỗi + kẹt trays.
- if(data.tray_risk&&data.tray_risk.trap_count!=null){
-  const k=data.tray_risk,cut=k.break_count-k.stuck_count,n=x=>x.toLocaleString('vi-VN'),hint=document.createElement('p');hint.className='hint';
-  hint.textContent=`Cách chọn: giữ chuỗi → đủ 3 vùng → nhiều điểm nhất; trong các bàn cùng điểm, chọn bàn ít khay cắt chuỗi + kẹt nhất. Bàn này: ${n(cut)} khay cắt chuỗi, ${n(k.trap_count)} khay kẹt / ${n(k.total)}.`;
-  more.appendChild(hint);
+ // V12.48: "Ưu tiên điểm" takes the most points, but among boards within 100 points keeps the one with the fewest bad trays.
+ if(data.mode==='points'&&data.tray_risk&&data.tray_risk.trap_count!=null){
+  const k=data.tray_risk,pt=document.createElement('p');pt.className='hint';
+  pt.textContent=`Ưu tiên điểm: giữ chuỗi, đủ 3 vùng, lấy điểm cao; trong các bàn kém không quá 100 điểm thì chọn bàn ít khay xấu nhất (${(k.break_count+k.trap_count).toLocaleString('vi-VN')}/${k.total.toLocaleString('vi-VN')} khay cắt chuỗi hoặc kẹt).`;
+  more.appendChild(pt);
+ }
+ // V12.49: "Cân bằng" weighs points against the chance that the real next tray is bad (fitted on 212 logged turns).
+ if(data.mode==='balance'&&data.tray_risk&&data.tray_risk.trap_count!=null){
+  const k=data.tray_risk,n=k.break_count+k.trap_count,p=100/(1+Math.exp(5.968-2.198*Math.log10(n+1))),bl=document.createElement('p');bl.className='hint';
+  bl.textContent=`Cân bằng: giữ chuỗi, đủ 3 vùng, rồi chọn bàn có điểm − 1.300 × khả năng lượt sau gặp khay xấu cao nhất. Bàn này: ${n.toLocaleString('vi-VN')}/${k.total.toLocaleString('vi-VN')} khay xấu, khả năng gặp khay xấu khoảng ${p.toFixed(0)}%.`;
+  more.appendChild(bl);
+ }
+ if(data.mode==='safe'&&data.tray_risk&&data.tray_risk.trap_count!=null){
+  const k=data.tray_risk,sf=document.createElement('p');sf.className='hint';
+  sf.textContent=`An toàn nhất: giữ chuỗi, đủ 3 vùng, rồi chọn bàn có ít khay xấu nhất (${(k.break_count+k.trap_count).toLocaleString('vi-VN')}/${k.total.toLocaleString('vi-VN')} khay cắt chuỗi hoặc kẹt); điểm chỉ dùng khi số khay xấu bằng nhau.`;
+  more.appendChild(sf);
  }
  // V12.31: how many of all 20,825 possible trays would break the chain or leave the next board stuck.
  if(data.tray_risk){
@@ -1543,8 +1545,7 @@ function moveTurn(from,to){
  Object.assign(game,turn.state,{revision:game.revision});
  picture.width=turn.width;picture.height=turn.height;
  $('upload').value='';
- $('mode').value='main';$('assist').value=turn.assist; // V12.53: older saved turns may name a removed mode
- $('deletePiece').value=turn.deletePiece;
+ $('mode').value=turn.mode;$('assist').value=turn.assist;$('deletePiece').value=turn.deletePiece;
  $('photoNote').textContent=turn.photoNote;
  markStale();updateButtons();drawImage();drawBoard();drawPieces();drawEditor();
  if(turn.solutionSet){
@@ -1614,43 +1615,35 @@ async function runSolver(aid,advise=false){
   catch(err){host.innerHTML='<div class="err">Không thể vẽ lời giải: '+escapeHTML(err.message)+'</div>';}
  }
  // V12.40: the advisor solves each aid in its own worker at the same time, then combines the options here.
- if(advise&&typeof Worker!=='undefined'&&window.BlockPuzzleSolver?.adviseAidList){
+ if(advise&&typeof Worker!=='undefined'&&location.protocol!=='file:'&&window.BlockPuzzleSolver?.adviseAidList){
   try{
    const S=window.BlockPuzzleSolver,aids=S.adviseAidList(pieces,input.available),options=new Array(aids.length);let left=aids.length;
    const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},done=new Set();
    const status=()=>{const n=$('solverProgress');if(n)n.textContent='Đang thử song song: '+aids.map(a=>names[a]+(done.has(a)?' ✓':' …')).join(' · ');};
    status();
    const settle=()=>{if(--left===0){try{finish(S.adviseCombine(input.board,options,input.mode,input.available),null);}catch(err){finish(null,err.message);}}};
-   // V12.54: phones froze ("Page unresponsive – Wait/Exit") with 4 workers at full load, so cap how many run at once.
-   const cores=navigator.hardwareConcurrency||4,phone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-   const maxRun=Math.max(1,phone?Math.min(2,cores-2):Math.min(4,cores-1)),queue=[];let running=0;
-   const next=()=>{while(running<maxRun&&queue.length&&live())queue.shift()();};
    aids.forEach((aid,i)=>{
     const key=cacheKey(input.board,pieces,input.mode,'advise:'+aid,'auto'),hit=cacheGet(key);
     if(hit){options[i]=hit;done.add(aid);status();setTimeout(()=>{if(live())settle();},0);return;}
-    queue.push(()=>{
-     running++;
-     const worker=newSolverWorker();adviceWorkers.push(worker);
-     worker.onmessage=e=>{
-      if(!live())return;const msg=e.data;if(msg.id!==id||msg.type==='progress')return;
-      options[i]=msg.type==='result'?msg.result:{aid,found:false,result:{found:false,message:msg.error}};
-      if(msg.type==='result')cachePut(key,msg.result);
-      done.add(aid);status();worker.terminate();running--;next();settle();
-     };
-     worker.onerror=()=>{if(live())finish(null,'Không tải được solver-worker.js. Hãy tải đủ 3 file của website lên cùng thư mục GitHub Pages.');};
-     worker.postMessage({...input,adviseAid:aid});
-    });
+    const worker=new Worker(new URL('./solver-worker.js?v=12.50.2',location.href));adviceWorkers.push(worker);
+    worker.onmessage=e=>{
+     if(!live())return;const msg=e.data;if(msg.id!==id||msg.type==='progress')return;
+     options[i]=msg.type==='result'?msg.result:{aid,found:false,result:{found:false,message:msg.error}};
+     if(msg.type==='result')cachePut(key,msg.result);
+     done.add(aid);status();worker.terminate();settle();
+    };
+    worker.onerror=()=>{if(live())finish(null,'Không tải được solver-worker.js. Hãy tải đủ 3 file của website lên cùng thư mục GitHub Pages.');};
+    worker.postMessage({...input,adviseAid:aid});
    });
-   next();
    return;
   }catch(err){stopAdviceWorkers();}
  }
  const solveKey=advise?null:cacheKey(input.board,pieces,input.mode,input.assist,input.deleteChoice);
  if(solveKey){const hit=cacheGet(solveKey);if(hit){setTimeout(()=>finish(hit,null),0);return;}}
  // On GitHub Pages/Web HTTPS, run the heavy search off the UI thread.
- if(typeof Worker!=='undefined'){
+ if(typeof Worker!=='undefined'&&location.protocol!=='file:'){
   try{
-   const worker=newSolverWorker();activeWorker=worker;
+   const worker=new Worker(new URL('./solver-worker.js?v=12.50.2',location.href));activeWorker=worker;
    worker.onmessage=e=>{
     if(!live())return;
     const msg=e.data;if(msg.id!==id)return;
@@ -1663,12 +1656,12 @@ async function runSolver(aid,advise=false){
    worker.postMessage(input);return;
   }catch(err){if(activeWorker){activeWorker.terminate();activeWorker=null;}}
  }
- // Last resort (no Worker support): runs on the page and may block it.
+ // file:// preview fallback: runs locally but may briefly block the page.
  await new Promise(resolve=>setTimeout(resolve,40));
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.55')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.2')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice),null);
  }catch(err){finish(null,err.message);}
@@ -1701,6 +1694,7 @@ function syncChips(){
   chip.disabled=!!option?.disabled;chip.setAttribute('aria-checked',String(select.value===chip.dataset.value));
  }
 }
+buildChips('mode',{'points':'Ưu tiên điểm','balance':'Cân bằng','safe':'An toàn nhất'}); // V12.48–12.49 (user): only these modes
 buildChips('assist',{none:'Không trợ',bomb:'💣 Bom',single:'🔸 Nhét',delete:'🗑️ Xóa'});
 buildChips('deletePiece',{auto:'Tự chọn','0':'Khối 1','1':'Khối 2','2':'Khối 3'});
 syncChips();
@@ -1759,8 +1753,9 @@ function renderAdvice(advice,host){
  const box=document.createElement('div');box.className='adviceBox';
  const head=document.createElement('div');head.className='adviceHead';
  const rec=advice.recommended;
+ const modeNames={'points':'Ưu tiên điểm','balance':'Cân bằng','safe':'An toàn nhất','default':'Mặc định','max-score':'Ưu tiên điểm (cũ)','open-space':'Ưu tiên thoáng','edge':'Gọn ra rìa'};
  head.innerHTML='<span class="adviceIcon" aria-hidden="true">'+(rec?icons[rec]:'⚠️')+'</span><strong>Nên chọn: '+escapeHTML(rec?names[rec]:'không có lựa chọn')+'</strong>'+
-  ''; // V12.53: one mode only, so no mode label
+  '<span class="adviceMode">theo chế độ '+escapeHTML(modeNames[advice.mode]||advice.mode)+'</span>';
  box.appendChild(head);
  const reasons=document.createElement('ul');reasons.className='adviceReasons';
  for(const reason of advice.reasons)reasons.appendChild(Object.assign(document.createElement('li'),{textContent:reason}));
@@ -1834,7 +1829,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.55').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.2').catch(()=>{}));
 }
 </script>
 </body></html>
