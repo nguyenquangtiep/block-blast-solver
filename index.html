@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.3</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.4</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -637,7 +637,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.3</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.4</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -704,7 +704,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.3"></script>
+<script src="./solver-engine.js?v=12.50.4"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1625,7 +1625,7 @@ async function runSolver(aid,advise=false){
    aids.forEach((aid,i)=>{
     const key=cacheKey(input.board,pieces,input.mode,'advise:'+aid,'auto'),hit=cacheGet(key);
     if(hit){options[i]=hit;done.add(aid);status();setTimeout(()=>{if(live())settle();},0);return;}
-    const worker=new Worker(new URL('./solver-worker.js?v=12.50.3',location.href));adviceWorkers.push(worker);
+    const worker=new Worker(new URL('./solver-worker.js?v=12.50.4',location.href));adviceWorkers.push(worker);
     worker.onmessage=e=>{
      if(!live())return;const msg=e.data;if(msg.id!==id||msg.type==='progress')return;
      options[i]=msg.type==='result'?msg.result:{aid,found:false,result:{found:false,message:msg.error}};
@@ -1643,7 +1643,7 @@ async function runSolver(aid,advise=false){
  // On GitHub Pages/Web HTTPS, run the heavy search off the UI thread.
  if(typeof Worker!=='undefined'&&location.protocol!=='file:'){
   try{
-   const worker=new Worker(new URL('./solver-worker.js?v=12.50.3',location.href));activeWorker=worker;
+   const worker=new Worker(new URL('./solver-worker.js?v=12.50.4',location.href));activeWorker=worker;
    worker.onmessage=e=>{
     if(!live())return;
     const msg=e.data;if(msg.id!==id)return;
@@ -1661,7 +1661,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.3')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.4')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice),null);
  }catch(err){finish(null,err.message);}
@@ -1829,7 +1829,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.3').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.4').catch(()=>{}));
 }
 </script>
 </body></html>

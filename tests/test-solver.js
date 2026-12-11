@@ -672,3 +672,12 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  }
  console.log('ALL V12.50.2 REPO AID RULES TESTS PASS');
 }
+// V12.50.4: without aid and short of the 3 zones, take the most points, then leave no empty 3×3 (board 29283).
+{
+ const s=require('../solver-engine.js');const assert=require('assert');
+ const b=['00000000','10000011','11100011','00100011','11110000','00001100','10011001','11011110'].map(x=>[...x].map(v=>v==='1'));
+ const sq=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]];
+ const r=s.solve(b,[sq,[[0,0],[1,0],[2,0],[1,1]],sq],'safe','none','accurate');
+ assert.equal(r.total_points,622);assert.equal(r.has_3x3,false);
+ console.log('ALL V12.50.4 NO EMPTY 3x3 WHEN SHORT OF ZONES TESTS PASS');
+}

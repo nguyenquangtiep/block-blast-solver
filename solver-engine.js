@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function (root) {
 'use strict';
-const VERSION='12.50.3';
+const VERSION='12.50.4';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
@@ -732,7 +732,7 @@ function disjointSquares(lo,hi){
  return best;
 }
 function zoneSpareKey(s){const a=assess(s.lo,s.hi);return a.met===3?[disjointSquares(s.lo,s.hi),Math.min(a.count3,5)]:[0,0];}
-function priorityRank(s,mode,deleteRescue,chainFirst=true){
+function priorityRank(s,mode,deleteRescue,chainFirst=true,barsFirst=false){
  if(mode==='max-score'&&!deleteRescue)return [s.score];
  const a=assess(s.lo,s.hi);
  if(deleteRescue){
@@ -751,7 +751,11 @@ function priorityRank(s,mode,deleteRescue,chainFirst=true){
  // entered mid-turn, when an earlier piece may already have kept the chain, so it keeps the old zone-first order.
  const clears=chainFirst?Number(s.linePts>0):0;
  // V12.29 "Mặc định": points first, but the 3 zones (3×3, horizontal 5, vertical 5) are mandatory when possible.
- if(mode==='default'||mode==='safe'||mode==='points'||mode==='balance')return [clears,a.met,s.score];
+ // V12.50.4 (user): in a turn without aid, an empty 3×3 is only worth keeping with both 5-bars (the 3 zones). When the
+ // 3 zones cannot all be kept, the zone count no longer ranks before points (as in the repo's V12.55: "without the 3
+ // zones, the most points"); pickSafeCount then keeps only the top score and prefers no empty 3×3 left.
+ if(mode==='default'||mode==='safe'||mode==='points'||mode==='balance')
+  return [clears,barsFirst&&a.met<3?0:a.met,s.score];
  // V12.33 "Gọn ra rìa" (experimental, user request): keep the chain and the 3 zones, then trade points for blocks
  // nearer the edges at EDGE_POINT_PRICE points per step of edge distance (a 4-cell piece one step closer = 100 points),
  // so a tiny edge gain never costs a whole line (V12.34: board 18394 lost 300 points for 1 step); then a central 3×3.
@@ -1067,12 +1071,16 @@ const badTrays=r=>r.break_count+r.trap_count;
 const BAL_COST=1300;
 const badChance=n=>1/(1+Math.exp(5.968-2.198*Math.log10(n+1)));
 const balanceValue=(score,n)=>score-BAL_COST*badChance(n);
-function pickSafeCount(buckets,limit,mode='safe'){
+function pickSafeCount(buckets,limit,mode='safe',shortZones=false){
  const pool=[],picked=new Set();
  // V12.50: the Xóa rescue passes all its boards in one bucket, so "Ưu tiên điểm" applies its 100-point window here too
  // (demo board with Xóa: 607 points was dropped for a 306-point board).
  const top=Math.max(...buckets.flatMap(b=>[...b.kept.values()].map(e=>e.s.score)));
- const inWindow=e=>mode!=='points'||e.s.score>=top-RISK_TOLERANCE;
+ // V12.50.4 (user): a turn without aid that cannot keep the 3 zones takes the most points (never trades points); among
+ // those boards it leaves no empty 3×3 when it can, then keeps the most 5-bars (barsKept), before the bad-tray count.
+ let bestTier=-1;
+ if(shortZones)for(const b of buckets)for(const e of b.kept.values())if(e.s.score===top)bestTier=Math.max(bestTier,barsKept(e.s));
+ const inWindow=e=>shortZones?e.s.score===top&&barsKept(e.s)===bestTier:mode!=='points'||e.s.score>=top-RISK_TOLERANCE;
  for(const bucket of buckets){
   const list=[...bucket.kept.values()].filter(inWindow).sort((x,y)=>x.compact-y.compact).slice(0,RISK_SCREEN);
   list.sort((x,y)=>logBreaks(x.s)-logBreaks(y.s)||x.compact-y.compact);
@@ -1109,8 +1117,8 @@ function pickSafeCount(buckets,limit,mode='safe'){
 }
 // Among boards within RISK_TOLERANCE points of the best, keep the safest; a lower score or a less compact board wins
 // only when it is clearly safer (risk more than 10% + 0.2 points lower), so tiny differences never cost points or tidiness.
-function pickSafest(buckets,limit,mode){
- if(mode==='safe'||mode==='points'||mode==='balance')return pickSafeCount(buckets,limit,mode);
+function pickSafest(buckets,limit,mode,shortZones=false){
+ if(mode==='safe'||mode==='points'||mode==='balance')return pickSafeCount(buckets,limit,mode,shortZones);
  const candidates=[],extra=[];
  for(const bucket of buckets){
   const list=[...bucket.kept.values()].sort((x,y)=>x.compact-y.compact).slice(0,RISK_SCREEN);
@@ -1153,7 +1161,8 @@ function* compactFirst(boards){
 // COMPACT_KEEP most compact tied boards stay in memory, so a huge frontier (an empty board with an aid) never piles up.
 const COMPACT_KEEP=400;
 const BARS_TIE=1e12;
-function barsKept(s){const a=assess(s.lo,s.hi);return a.met<3?Number(a.countH>0)+Number(a.countV>0):0;}
+// Tiebreak for boards short of the 3 zones (higher is better): no empty 3×3 left first, then the 5-bars kept.
+function barsKept(s){const a=assess(s.lo,s.hi);return a.met<3?(a.count3===0?4:0)+Number(a.countH>0)+Number(a.countV>0):0;}
 function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false){
  const boards=new Map();
  // V12.31: "Mặc định" keeps every board within RISK_TOLERANCE points of the best, one compactness bucket per score.
@@ -1165,7 +1174,7 @@ function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false
   get found(){return bestRank!==null;},
   get hasClearing(){return hasClearing;},
   add(s){
-   let rank=priorityRank(s,mode,deleteRescue,chainFirst),score=0;
+   let rank=priorityRank(s,mode,deleteRescue,chainFirst,barsFirst),score=0;
    if(tolerant){score=rank[rank.length-1];rank=rank.slice(0,-1);}
    const order=bestRank?lexCompare(rank,bestRank):-1;
    if(order>0)return;
@@ -1185,8 +1194,8 @@ function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false
     if(!previous||historyBetter(s,previous))row.set(s.hi,s);
     return;
    }
-   // V12.50.3 (user): in a turn without aid where the 3 zones cannot all be kept, boards tied on everything the mode
-   // ranks by (chain, zones, points, bad trays) keep the horizontal and vertical 5-bars free first; it never costs points.
+   // V12.50.3/12.50.4 (user): in a turn without aid where the 3 zones cannot all be kept, boards tied on everything the
+   // mode ranks by (chain, points, bad trays) leave no empty 3×3 first, then keep the 5-bars; it never costs points.
    // It goes into the compactness tiebreak, ahead of the compactness itself.
    const compact=compactness(s)-(barsFirst?BARS_TIE*barsKept(s):0);
    if(compact>cut)return;
@@ -1200,7 +1209,7 @@ function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false
   },
   ranked(limit){
    const ranked=[];
-   if(tolerant)return pickSafest([...buckets.entries()].sort((x,y)=>y[0]-x[0]).map(([,b])=>b),limit,mode);
+   if(tolerant)return pickSafest([...buckets.entries()].sort((x,y)=>y[0]-x[0]).map(([,b])=>b),limit,mode,barsFirst&&bestRank[1]===0);
    if(!deleteRescue){
     const list=[...[...buckets.values()][0].kept.values()].sort((x,y)=>x.compact-y.compact);
     let evaluated=0;

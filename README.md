@@ -1,4 +1,4 @@
-# Bộ giải Xếp Gạch V12.50.3
+# Bộ giải Xếp Gạch V12.50.4
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
 
@@ -19,6 +19,7 @@
   - **V12.36 — Xóa theo rủi ro:** khi phải dùng Xóa (kể cả khi không cứu được chuỗi), bàn để lại cũng được chọn theo số khay có thể cắt chuỗi/không đặt nổi thay vì chỉ theo độ thoáng. Ví dụ bàn 20033 của tool khác: rủi ro bàn sau giảm từ ~11% xuống ~0,1%, giống cách tool khác đặt (chừa sẵn hàng gần đầy).
   - **V12.32 — trống giữa, gọn ra rìa:** khi nhiều cách đặt ngang nhau (cùng điểm, cùng vùng, rủi ro chênh không quá 10%), ở cả ba chế độ bộ giải ưu tiên: (1) để trống một ô 3×3 ở giữa bàn, (2) ít cụm khối rời nhau, (3) dồn khối sát rìa trên/dưới/trái/phải, rồi mới đến ít mép hở và ít hốc kín.
   - **V12.31 — chống cắt chuỗi:** trong các cách kém điểm cao nhất tối đa 100 điểm, bộ giải thử bàn để lại với **toàn bộ 20.825 khay có thể có** (mọi tổ hợp 3 khối) và 147 khay đã gặp thật, đếm khay nào sẽ **cắt chuỗi** (đặt được nhưng không ăn đường) hoặc **không đặt nổi** (không đặt đủ 3 khối). Bàn ít rủi ro nhất được chọn; chỉ chịu bớt điểm hoặc để hở khi rủi ro giảm rõ (hơn 10%). Lý do: trong 212 lượt đã ghi, game phát khay cắt chuỗi thường gấp 5–30 lần ngẫu nhiên, và bàn càng ít khay cắt được thì càng ít bị cắt (6% so với 60%).
+- **V12.50.4 — thiếu vùng thì lấp kín 3×3:** lượt không trợ mà không giữ được đủ 3 vùng: lấy nhiều điểm nhất (không đổi điểm lấy vùng); trong các cách cùng điểm đó, ưu tiên không còn ô 3×3 trống, rồi giữ nhiều thanh 5 ô (ngang, dọc) nhất, rồi mới xét số khay xấu theo chế độ. Ô 3×3 trống chỉ đáng giữ khi còn cả hai thanh 5 ô.
 - **V12.50.3 — giữ 2 thanh 5 ô khi hòa điểm:** lượt không trợ mà không giữ được đủ 3 vùng: trong các cách đặt ngang nhau (cùng chuỗi, cùng số vùng, cùng điểm, cùng số khay xấu), ưu tiên cách còn trống cả thanh ngang 5 và thanh dọc 5. Không bao giờ đổi điểm lấy hai thanh này.
 - **V12.50.2 — luật chọn trợ theo bản repo (V12.55):** ở cả 3 chế độ, Phân tích trợ chọn: (1) Không trợ nếu vẫn ăn đường giữ chuỗi; (2) nếu không trợ đặt được đủ 3 khối nhưng mất chuỗi mà Xóa cứu được chuỗi thì Xóa, để dành Nhét/Bom; (3) còn lại so Nhét, Bom, Xóa ngang nhau: giữ chuỗi → đủ 3 vùng → nhiều điểm → trợ rẻ hơn. Bàn của từng trợ vẫn được xếp theo chế độ đang chọn.
 - **V12.50.1 — giải nhanh hơn:** chế độ An toàn nhất giải nhanh gần gấp đôi (40 bàn trong log: 124 giây → 65 giây); cách đi được chọn giống hệt V12.50. Một số "Cách" phụ ở cuối danh sách có thể không hiện số kẹt.
