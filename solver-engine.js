@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function (root) {
 'use strict';
-const VERSION='12.50.2';
+const VERSION='12.50.3';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
@@ -1152,7 +1152,9 @@ function* compactFirst(boards){
 // pockets, fewer separate groups, fewer filled/empty edges: one solid block), then by the logged trays. Only the
 // COMPACT_KEEP most compact tied boards stay in memory, so a huge frontier (an empty board with an aid) never piles up.
 const COMPACT_KEEP=400;
-function preferredBoards(mode,deleteRescue=false,chainFirst=true){
+const BARS_TIE=1e12;
+function barsKept(s){const a=assess(s.lo,s.hi);return a.met<3?Number(a.countH>0)+Number(a.countV>0):0;}
+function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false){
  const boards=new Map();
  // V12.31: "Mặc định" keeps every board within RISK_TOLERANCE points of the best, one compactness bucket per score.
  const tolerant=(mode==='default'||mode==='safe'||mode==='points'||mode==='balance')&&!deleteRescue,
@@ -1183,7 +1185,10 @@ function preferredBoards(mode,deleteRescue=false,chainFirst=true){
     if(!previous||historyBetter(s,previous))row.set(s.hi,s);
     return;
    }
-   const compact=compactness(s);
+   // V12.50.3 (user): in a turn without aid where the 3 zones cannot all be kept, boards tied on everything the mode
+   // ranks by (chain, zones, points, bad trays) keep the horizontal and vertical 5-bars free first; it never costs points.
+   // It goes into the compactness tiebreak, ahead of the compactness itself.
+   const compact=compactness(s)-(barsFirst?BARS_TIE*barsKept(s):0);
    if(compact>cut)return;
    const id=s.lo+':'+s.hi;
    if(kept.has(id))return;
@@ -1300,7 +1305,7 @@ function collectDeleteBoards(board,pieces,choices,boards){
  return visited;
 }
 function solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices){
- let boards=preferredBoards(mode,false,pieces.length===3),usedAid=assist,visited=0,aidNote='';
+ let boards=preferredBoards(mode,false,pieces.length===3,assist!=='bomb'&&assist!=='single'),usedAid=assist,visited=0,aidNote='';
  const manualDelete=deleteChoices.length===1;
  if(assist==='bomb'||assist==='single'){
   visited=solveAssisted(board,pieces,assist,mode,Infinity,progress,boards.add).visited;
