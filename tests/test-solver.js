@@ -320,8 +320,9 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  const {passed,rescued,total}=fallback.stress_test;
  assert.ok(fallback.total_lines>=1);
  assert.equal(total,147);
- assert.ok(fallback.alternatives.every(option=>option.total_lines>=1));
- for(const option of fallback.alternatives){
+ // V12.50.8: a stuck board's Xóa keeps only its top-score plans, so there may be no alternative left.
+ assert.ok((fallback.alternatives||[]).every(option=>option.total_lines>=1));
+ for(const option of fallback.alternatives||[]){
   assert.ok(option.stress_test.passed+option.stress_test.rescued<=total);
   assert.ok(option.stress_test.passed<=passed);
  }
@@ -680,4 +681,16 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  const r=s.solve(b,[sq,[[0,0],[1,0],[2,0],[1,1]],sq],'safe','none','accurate');
  assert.equal(r.total_points,622);assert.equal(r.has_3x3,false);
  console.log('ALL V12.50.4 NO EMPTY 3x3 WHEN SHORT OF ZONES TESTS PASS');
+}
+
+// V12.50.8 (user): on a stuck board (the 3 pieces cannot all be placed) Xóa takes the most points it can.
+{
+ const s=require('../solver-engine.js');
+ const g=['11111001','00011011','10000001','11011111','11110111','01101100','01100000','00001100'].map(r=>[...r].map(v=>v==='1'));
+ const pieces=[[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],[[0,0],[0,1],[1,1],[1,2]]];
+ for(const mode of ['safe','points','balance']){
+  const r=s.solve(g,pieces,mode,'delete','accurate');
+  assert.equal(r.total_points,408,mode);
+ }
+ console.log('ALL V12.50.8 STUCK DELETE MAX POINTS TESTS PASS');
 }

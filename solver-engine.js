@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.7';
+const VERSION='12.50.8';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
@@ -739,6 +739,9 @@ function priorityRank(s,mode,deleteRescue,chainFirst=true,barsFirst=false){
   // V12.37 (game rule, user 2026-12-06): placing two pieces and then deleting the last one does NOT lose the chain,
   // even without a line. So a delete-last plan keeps the chain like a line clear, and then the 3 zones decide.
   const chain=s.linePts>0||s.deleteInfo.last;
+  // V12.50.8 (user): when the board is stuck (the 3 pieces cannot all be placed) Xóa takes the most points it can while
+  // keeping the chain; the zones only break ties. Board 27096: 408 points instead of 308.
+  if(mode==='delete-stuck')return chain?[4,s.score,a.met,Number(s.deleteInfo.last)]:[1,Number(a.countH>0)+Number(a.countV>0),a.met,availableSpaceScore(a)];
   // "Ưu tiên điểm": line points first; without a line only a few cell points differ, so the zones decide.
   if(chain&&mode==='max-score')return s.linePts>0?[4,1,s.score,a.met,Number(s.deleteInfo.last)]:[4,0,a.met,s.score];
   // V12.35: with the 3 zones kept, the remaining choice is made by next-board risk (pickSafest), not raw open space.
@@ -1333,7 +1336,7 @@ function solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices){
   usedAid='none';
   const deleteFirst=!boards.found;
   if(pieces.length===3&&(deleteFirst||!boards.hasClearing||assist==='delete')){
-   const deleteBoards=preferredBoards(deleteFirst?'open-space':mode,true);
+   const deleteBoards=preferredBoards(deleteFirst?'delete-stuck':mode,true);
    visited+=collectDeleteBoards(board,pieces,deleteChoices,deleteBoards);
    if(deleteBoards.found||assist==='delete'||!boards.found){
     usedAid='delete';
