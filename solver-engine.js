@@ -2,9 +2,9 @@
    Board = two unsigned 32-bit halves: lo = rows 1–4, hi = rows 5–8 (bit = row*8 + col).
    Scoring (Shopee): 1 point per placed cell + line points (1/2/3/4 lines at once: 300/400/600/800).
    Combo carries across turns and is lost only when a whole turn clears no line. */
-(function (root) {
+(function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.6';
+const VERSION='12.50.7';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
@@ -1673,5 +1673,7 @@ root.BlockPuzzleSolver={version:VERSION,
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
  adviseAids,adviseAidList,adviseOption,adviseCombine,deleteFirst,pocketCells:g=>{const m=maskFromGrid(g);return pocketCells(m.lo,m.hi);},zoneSpareKey:g=>zoneSpareKey(maskFromGrid(g)),solve,samplePracticeTray,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
+// V12.54/12.50.7: the page opened from a file (file://) cannot load solver-worker.js, so it builds a Blob worker from this source.
+root.BlockPuzzleSolver.engineSource=()=>'('+blockSolverEngine.toString()+')(self);';
 if(typeof module!=='undefined'&&module.exports)module.exports=root.BlockPuzzleSolver;
 })(typeof self!=='undefined'?self:globalThis);
