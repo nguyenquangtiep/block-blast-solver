@@ -694,3 +694,14 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  }
  console.log('ALL V12.50.8 STUCK DELETE MAX POINTS TESTS PASS');
 }
+// V12.50.9 (user): "Thoáng 3×3" = most points, then the most places a 3×3 still fits, then the fewest bad trays.
+{
+ const g=['10001011','01001010','11001010','01000011','11001001','11011001','01010011','11010000'].map(r=>[...r].map(Number));
+ const sq=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],tray=[[[0,0],[1,0],[1,1]],[[0,0],[1,0]],sq];
+ const pts=s.solve(g,tray,'points','bomb','accurate'),o3=s.solve(g,tray,'open3','bomb','accurate');
+ assert.equal(o3.total_points,pts.total_points);
+ assert.equal(o3.requirements_met,true);
+ assert.equal(o3.empty3_count,6);
+ assert.ok(pts.empty3_count<6);
+ console.log('ALL V12.50.9 OPEN 3x3 MODE TESTS PASS');
+}

@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.8';
+const VERSION='12.50.9';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
@@ -757,7 +757,7 @@ function priorityRank(s,mode,deleteRescue,chainFirst=true,barsFirst=false){
  // V12.50.4 (user): in a turn without aid, an empty 3×3 is only worth keeping with both 5-bars (the 3 zones). When the
  // 3 zones cannot all be kept, the zone count no longer ranks before points (as in the repo's V12.55: "without the 3
  // zones, the most points"); pickSafeCount then keeps only the top score and prefers no empty 3×3 left.
- if(mode==='default'||mode==='safe'||mode==='points'||mode==='balance')
+ if(mode==='default'||mode==='safe'||mode==='points'||mode==='open3'||mode==='balance')
   return [clears,barsFirst&&a.met<3?0:a.met,s.score];
  // V12.33 "Gọn ra rìa" (experimental, user request): keep the chain and the 3 zones, then trade points for blocks
  // nearer the edges at EDGE_POINT_PRICE points per step of edge distance (a 4-cell piece one step closer = 100 points),
@@ -1090,7 +1090,12 @@ function pickSafeCount(buckets,limit,mode='safe',shortZones=false){
  let bestTier=-1;
  if(shortZones)for(const b of buckets)for(const e of b.kept.values())if(e.s.score===top)bestTier=Math.max(bestTier,barsKept(e.s));
  // V12.50.5 (user): "Ưu tiên điểm" takes the most points first, then the fewest cắt chuỗi + kẹt (no 100-point window).
- const inWindow=e=>shortZones?e.s.score===top&&barsKept(e.s)===bestTier:mode!=='points'||e.s.score===top;
+ const inWindow0=e=>shortZones?e.s.score===top&&barsKept(e.s)===bestTier:(mode!=='points'&&mode!=='open3')||e.s.score===top;
+ // V12.50.9 "Thoáng 3×3" (user): like "Ưu tiên điểm", then among the top-score boards the most places a 3×3 still fits
+ // (logs: a board left with 1 such place got a bẫy tray next 6/7 times, 2+ places 1/7), then the fewest bad trays.
+ let bestSpots=-1;
+ if(mode==='open3'&&!shortZones)for(const b of buckets)for(const e of b.kept.values())if(inWindow0(e))bestSpots=Math.max(bestSpots,assess(e.s.lo,e.s.hi).count3);
+ const inWindow=e=>inWindow0(e)&&(bestSpots<0||assess(e.s.lo,e.s.hi).count3===bestSpots);
  for(const bucket of buckets){
   const list=[...bucket.kept.values()].filter(inWindow).sort((x,y)=>x.compact-y.compact).slice(0,RISK_SCREEN);
   list.sort((x,y)=>logBreaks(x.s)-logBreaks(y.s)||x.compact-y.compact);
@@ -1131,7 +1136,7 @@ function pickSafeCount(buckets,limit,mode='safe',shortZones=false){
 // Among boards within RISK_TOLERANCE points of the best, keep the safest; a lower score or a less compact board wins
 // only when it is clearly safer (risk more than 10% + 0.2 points lower), so tiny differences never cost points or tidiness.
 function pickSafest(buckets,limit,mode,shortZones=false){
- if(mode==='safe'||mode==='points'||mode==='balance')return pickSafeCount(buckets,limit,mode,shortZones);
+ if(mode==='safe'||mode==='points'||mode==='open3'||mode==='balance')return pickSafeCount(buckets,limit,mode,shortZones);
  const candidates=[],extra=[];
  for(const bucket of buckets){
   const list=[...bucket.kept.values()].sort((x,y)=>x.compact-y.compact).slice(0,RISK_SCREEN);
@@ -1179,8 +1184,8 @@ function barsKept(s){const a=assess(s.lo,s.hi);return a.met<3?(a.count3===0?4:0)
 function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false){
  const boards=new Map();
  // V12.31: "Mặc định" keeps every board within RISK_TOLERANCE points of the best, one compactness bucket per score.
- const tolerant=(mode==='default'||mode==='safe'||mode==='points'||mode==='balance')&&!deleteRescue,
-  tolerance=mode==='safe'?Infinity:mode==='balance'?BAL_COST:mode==='points'?0:RISK_TOLERANCE; // a board BAL_COST below the best can never win
+ const tolerant=(mode==='default'||mode==='safe'||mode==='points'||mode==='open3'||mode==='balance')&&!deleteRescue,
+  tolerance=mode==='safe'?Infinity:mode==='balance'?BAL_COST:(mode==='points'||mode==='open3')?0:RISK_TOLERANCE; // a board BAL_COST below the best can never win
  let buckets=new Map(),topScore=-Infinity,kept=null,cut=Infinity;
  let bestRank=null,hasClearing=false,fallback=false;
  return {
@@ -1210,7 +1215,7 @@ function preferredBoards(mode,deleteRescue=false,chainFirst=true,barsFirst=false
    // V12.50.3/12.50.4 (user): in a turn without aid where the 3 zones cannot all be kept, boards tied on everything the
    // mode ranks by (chain, points, bad trays) leave no empty 3×3 first, then keep the 5-bars; it never costs points.
    // It goes into the compactness tiebreak, ahead of the compactness itself.
-   const compact=compactness(s)-(barsFirst?BARS_TIE*barsKept(s):0);
+   const compact=compactness(s)-(barsFirst?BARS_TIE*barsKept(s):0)-(mode==='open3'?BARS_TIE*assess(s.lo,s.hi).count3:0);
    if(compact>cut)return;
    const id=s.lo+':'+s.hi;
    if(kept.has(id))return;
@@ -1364,7 +1369,7 @@ function solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices){
 function solve(boardGrid,rawPieces,mode='default',assist='none',search='accurate',progress,deleteChoice='auto',options={}){
  if(mode==='open-3'||mode==='open-6')mode='open-space';
  if(mode==='tdung')mode='safe'; // V12.47: the old "Giống tool khác" mode was replaced
- if(!['points','balance','default','safe','max-score','open-space','edge','balanced','score','space','streak'].includes(mode))throw Error('Chế độ ưu tiên không hợp lệ.');
+ if(!['points','open3','balance','default','safe','max-score','open-space','edge','balanced','score','space','streak'].includes(mode))throw Error('Chế độ ưu tiên không hợp lệ.');
  if(!['none','bomb','single','delete'].includes(assist))throw Error('Chế độ trợ không hợp lệ.');
  if(!['fast','accurate','deep'].includes(search))throw Error('Mức tìm kiếm không hợp lệ.');
  if(!Array.isArray(rawPieces)||rawPieces.length<1||rawPieces.length>3)throw Error('Cần nhập 1–3 khối.');
@@ -1376,7 +1381,7 @@ function solve(boardGrid,rawPieces,mode='default',assist='none',search='accurate
  for(let r=0;r<8;r++){const byte=r<4?(board.lo>>>(8*r))&255:(board.hi>>>(8*(r-4)))&255;if(byte===255)throw Error('Có hàng hoặc cột đã đầy sẵn. Chụp sau khi game xóa đường hoặc sửa bàn cờ.');}
  for(let c=0;c<8;c++){const m=COL_HALF[c];if(((board.lo&m)>>>0)===m&&((board.hi&m)>>>0)===m)throw Error('Có hàng hoặc cột đã đầy sẵn. Chụp sau khi game xóa đường hoặc sửa bàn cờ.');}
  const pieces=rawPieces.map(canonicalPiece);
- if(mode==='points'||mode==='balance'||mode==='default'||mode==='safe'||mode==='max-score'||mode==='open-space'||mode==='edge')return solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices);
+ if(mode==='points'||mode==='open3'||mode==='balance'||mode==='default'||mode==='safe'||mode==='max-score'||mode==='open-space'||mode==='edge')return solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices);
  const beam={fast:4500,accurate:32000,deep:110000}[search];
  let best=null,visited=0,exact=true,usedAid=assist,aidSkipped=false;
  const base=solveOrdinary(board,pieces,mode,beam,assist==='none'?progress:null);
@@ -1616,7 +1621,7 @@ const AID_COST={none:0,delete:1,bomb:2,single:3},AID_NAME={none:'Không trợ',s
 // Each option's board is still solved in the selected mode; only the choice between the options follows these rules:
 // 1) no aid keeps the chain → Không trợ. 2) no aid places all 3 but loses the chain, and Xóa keeps it → Xóa (Nhét/Bom
 // saved). 3) otherwise Nhét, Bom and Xóa are compared alike: keeps the chain → 3 zones → points → cheaper aid.
-const REPO_AID_MODES=new Set(['safe','points','balance']);
+const REPO_AID_MODES=new Set(['safe','points','open3','balance']);
 function repoAidAdvice(options,found,none,del,label){
  if(none&&none.keepsChain)return {recommended:'none',reasons:[`Không cần trợ: vẫn ăn được đường và giữ chuỗi (${none.points} điểm, ${none.zones}/3 vùng).`]};
  const placeable=options.some(o=>o.aid==='none'&&o.placeable);
@@ -1629,7 +1634,7 @@ function repoAidAdvice(options,found,none,del,label){
 function adviseByMode(options,mode,none,del){
  const found=options.filter(o=>o.found);
  if(!found.length)return {recommended:null,reasons:['Không có lựa chọn nào đặt được với các trợ đang còn.']};
- if(REPO_AID_MODES.has(mode))return repoAidAdvice(options,found,none,del,{safe:'An toàn nhất',points:'Ưu tiên điểm',balance:'Cân bằng'}[mode]);
+ if(REPO_AID_MODES.has(mode))return repoAidAdvice(options,found,none,del,{safe:'An toàn nhất',points:'Ưu tiên điểm',open3:'Thoáng 3×3',balance:'Cân bằng'}[mode]);
  for(const o of found){const m=maskFromGrid(o.result.final_board),a=assess(m.lo,m.hi);
   o.edgeDistance=edgeDistance(m.lo,m.hi);
   const k=o.result.tray_risk;

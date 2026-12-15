@@ -1,4 +1,4 @@
-# Bộ giải Xếp Gạch V12.50.8
+# Bộ giải Xếp Gạch V12.50.9
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
 
@@ -19,6 +19,7 @@
   - **V12.36 — Xóa theo rủi ro:** khi phải dùng Xóa (kể cả khi không cứu được chuỗi), bàn để lại cũng được chọn theo số khay có thể cắt chuỗi/không đặt nổi thay vì chỉ theo độ thoáng. Ví dụ bàn 20033 của tool khác: rủi ro bàn sau giảm từ ~11% xuống ~0,1%, giống cách tool khác đặt (chừa sẵn hàng gần đầy).
   - **V12.32 — trống giữa, gọn ra rìa:** khi nhiều cách đặt ngang nhau (cùng điểm, cùng vùng, rủi ro chênh không quá 10%), ở cả ba chế độ bộ giải ưu tiên: (1) để trống một ô 3×3 ở giữa bàn, (2) ít cụm khối rời nhau, (3) dồn khối sát rìa trên/dưới/trái/phải, rồi mới đến ít mép hở và ít hốc kín.
   - **V12.31 — chống cắt chuỗi:** trong các cách kém điểm cao nhất tối đa 100 điểm, bộ giải thử bàn để lại với **toàn bộ 20.825 khay có thể có** (mọi tổ hợp 3 khối) và 147 khay đã gặp thật, đếm khay nào sẽ **cắt chuỗi** (đặt được nhưng không ăn đường) hoặc **không đặt nổi** (không đặt đủ 3 khối). Bàn ít rủi ro nhất được chọn; chỉ chịu bớt điểm hoặc để hở khi rủi ro giảm rõ (hơn 10%). Lý do: trong 212 lượt đã ghi, game phát khay cắt chuỗi thường gấp 5–30 lần ngẫu nhiên, và bàn càng ít khay cắt được thì càng ít bị cắt (6% so với 60%).
+- **V12.50.9 — Chế độ thử "Thoáng 3×3" (theo yêu cầu):** giữ chuỗi, đủ 3 vùng, lấy điểm cao nhất; trong các bàn cùng điểm thì chọn bàn còn nhiều chỗ đặt khối 3×3 nhất, rồi mới tới số khay xấu. Theo các ván đã ghi, bàn chỉ còn 1 chỗ đặt 3×3 thì lượt sau hay bị chia khay bẫy. Các chế độ cũ giữ nguyên, mặc định vẫn là An toàn nhất.
 - **V12.50.8 — Xóa khi bàn kẹt lấy điểm cao nhất (theo yêu cầu):** khi không đặt được đủ 3 khối, Xóa chọn cách giữ chuỗi có nhiều điểm nhất; số vùng thoáng chỉ dùng khi bằng điểm. Bàn 27096: 408 điểm (ăn 2 đường) thay vì 308. Trên 5 lượt kẹt trong log không lượt nào đổi.
 - **V12.50.7 — hết treo trang "Page Unresponsive – Wait/Exit" (lấy lại sửa lỗi của V12.54):** mở thẳng file index.html (file://) thì trang tự dựng worker từ solver-engine.js (Blob), nên bộ giải không còn chạy trên trang; Phân tích trợ chạy tối đa 2 bộ giải cùng lúc trên điện thoại, tối đa 4 trên máy tính.
 - **V12.50.6 — nhanh gấp đôi:** đếm khay cắt chuỗi + kẹt theo thứ tự bàn hứa hẹn nhất trước và dừng đếm ngay khi một bàn chắc chắn không hơn được bàn đang dẫn đầu; thử trước các hàng/cột ít ô trống. 40 lượt log, cả 3 chế độ: thời gian CPU giảm khoảng 50%, cách đi giữ nguyên (riêng Cân bằng có 1 lượt chọn được bàn tốt hơn: 618 thay vì 318 điểm). Một số "Cách" phụ ở cuối danh sách có thể không hiện số khay.
