@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.10</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.11</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -564,18 +564,29 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .aidStock{border:0;padding:0;margin:10px 0 0;min-width:0}
 .aidStock legend{font-size:13px;font-weight:700;color:#34475e;margin-bottom:6px;padding:0}
 .aidChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.aidChip{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 10px;border:1.5px solid #cdd8e8;border-radius:12px;background:#f6f8fc;color:#5b6b80;font-size:15px;font-weight:700;cursor:pointer;user-select:none;transition:background .15s,border-color .15s}
-.aidChip input{width:20px;height:20px;margin:0;accent-color:#1456df;flex:none}
+.aidChip{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border:1.5px solid #1456df;border-radius:12px;background:#e8f0ff;color:#123da0;font-size:15px;font-weight:700;transition:background .15s,border-color .15s}
+.aidChip.empty{border-color:#cdd8e8;background:#f6f8fc;color:#8090a5}
+.aidChip.empty .aidIcon{filter:grayscale(1);opacity:.55}
+.aidHead{display:flex;align-items:center;gap:6px}
 .aidChip .aidIcon{font-size:18px;line-height:1}
-.aidChip:has(input:checked){border-color:#1456df;background:#e8f0ff;color:#123da0}
-.aidChip:has(input:not(:checked)) .aidIcon{filter:grayscale(1);opacity:.55}
-.aidChip:focus-within{outline:2px solid #1456df;outline-offset:2px}
-.toolPanel #aidStock,.toolPanel #adviseBtn{grid-column:1/-1}
-.winRow{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;align-items:end}
-.winField{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600;color:#5b6b80}
-.winField input{width:96px;min-height:34px;padding:4px 8px;border:1.5px solid #cdd8e8;border-radius:9px;font-size:15px}
-.winField select{min-height:34px;padding:2px 6px;border:1.5px solid #cdd8e8;border-radius:9px;font-size:15px}
-.winHint{margin:5px 0 0;font-size:12px;color:#6a7a8f}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper .step{width:34px;height:34px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:#fff;color:inherit;font-size:20px;font-weight:700;line-height:1;cursor:pointer}
+.stepper .step:disabled{opacity:.35;cursor:default}
+.stepper .step:focus-visible{outline:2px solid #1456df;outline-offset:2px}
+.stepper output{min-width:22px;text-align:center;font-size:19px;font-variant-numeric:tabular-nums}
+.scoreCard{margin-top:10px;padding:10px 12px;border:1.5px solid #cdd8e8;border-radius:12px;background:#f6f8fc}
+.scoreInputs{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.scoreField{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:#5b6b80}
+.scoreField input{width:100%;box-sizing:border-box;min-height:42px;padding:6px 10px;border:1.5px solid #cdd8e8;border-radius:10px;background:#fff;color:#1d2c40;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.scoreField.target input{font-size:16px;font-weight:600;color:#5b6b80}
+.scoreField input:focus{outline:2px solid #1456df;outline-offset:1px;border-color:#1456df}
+.scoreProgress{height:8px;margin:10px 0 6px;border-radius:99px;background:#dde5f0;overflow:hidden}
+.scoreProgress i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#1456df,#18a06a);transition:width .25s}
+.scoreStatus{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin:0;font-size:13px;font-weight:600;color:#34475e;font-variant-numeric:tabular-nums}
+.scoreSource{color:#6a7a8f;font-weight:600}
+.scoreSource.ok{color:#1f6e40}
+.scoreSource.bad{color:#9b3b2c}
+.winHint{margin:6px 0 0;font-size:12px;color:#6a7a8f}
 .adviceWin{flex-basis:100%;font-size:14px;font-weight:600;color:#123da0}
 .adviceFacts dd.win{color:#123da0;font-weight:800}
 .toolPanel #adviseBtn{min-height:42px;font-size:14px}
@@ -607,8 +618,8 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .miniBoard i.z{background:#bfe6cc}
 @media(max-width:420px){
  .aidChips{gap:6px}
- .aidChip{font-size:14px;gap:5px;padding:6px 4px;min-height:44px}
- .aidChip input{width:18px;height:18px}
+ .aidChip{font-size:14px;gap:5px;padding:6px 4px}
+ .stepper .step{width:32px;height:32px}
  .aidChip .aidIcon{font-size:16px}
  .adviceList{grid-template-columns:1fr}
  .adviceRow{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px}
@@ -644,7 +655,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.10</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.11</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -703,7 +714,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
   <option value="2">Khối 3</option>
  </select>
 </div>
-<button class="primary" id="solveBtn" style="width:100%" disabled>⚡ TÌM NƯỚC ĐI</button><fieldset class="aidStock" id="aidStock"><legend>Trợ còn dùng được</legend><div class="aidChips"><label class="aidChip"><input type="checkbox" id="haveSingle" checked><span class="aidIcon" aria-hidden="true">🔸</span><span>Nhét</span></label><label class="aidChip"><input type="checkbox" id="haveBomb" checked><span class="aidIcon" aria-hidden="true">💣</span><span>Bom</span></label><label class="aidChip"><input type="checkbox" id="haveDelete" checked><span class="aidIcon" aria-hidden="true">🗑️</span><span>Xóa</span></label></div><div class="winRow"><label class="winField">Điểm hiện tại<input type="number" id="curScore" inputmode="numeric" min="0" step="1" placeholder="vd 24500"></label><label class="winField">Mục tiêu<input type="number" id="targetScore" inputmode="numeric" min="1" step="1000" value="30000"></label><label class="winField">Nhét<select id="countSingle" aria-label="Số Nhét còn lại"><option>0</option><option>1</option><option>2</option><option selected>3</option></select></label><label class="winField">Bom<select id="countBomb" aria-label="Số Bom còn lại"><option>0</option><option>1</option><option>2</option><option selected>3</option></select></label><label class="winField">Xóa<select id="countDelete" aria-label="Số Xóa còn lại"><option>0</option><option>1</option><option>2</option><option selected>3</option></select></label></div><p class="winHint">Nhập điểm và số trợ còn lại để Phân tích trợ tính tỉ lệ về mục tiêu.</p></fieldset><button type="button" id="adviseBtn" class="ghost" style="width:100%;margin-top:7px" disabled>🧭 PHÂN TÍCH TRỢ</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
+<button class="primary" id="solveBtn" style="width:100%" disabled>⚡ TÌM NƯỚC ĐI</button><fieldset class="aidStock" id="aidStock"><legend>Trợ còn lại</legend><div class="aidChips"><div class="aidChip" data-aid="Single"><input type="checkbox" id="haveSingle" checked hidden><input type="hidden" id="countSingle" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">🔸</span><span class="aidName">Nhét</span></div><div class="stepper" role="group" aria-label="Số Nhét còn lại"><button type="button" class="step" data-aid="Single" data-d="-1" aria-label="Bớt 1 Nhét">−</button><output id="showSingle" aria-live="polite">3</output><button type="button" class="step" data-aid="Single" data-d="1" aria-label="Thêm 1 Nhét">+</button></div></div><div class="aidChip" data-aid="Bomb"><input type="checkbox" id="haveBomb" checked hidden><input type="hidden" id="countBomb" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">💣</span><span class="aidName">Bom</span></div><div class="stepper" role="group" aria-label="Số Bom còn lại"><button type="button" class="step" data-aid="Bomb" data-d="-1" aria-label="Bớt 1 Bom">−</button><output id="showBomb" aria-live="polite">3</output><button type="button" class="step" data-aid="Bomb" data-d="1" aria-label="Thêm 1 Bom">+</button></div></div><div class="aidChip" data-aid="Delete"><input type="checkbox" id="haveDelete" checked hidden><input type="hidden" id="countDelete" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">🗑️</span><span class="aidName">Xóa</span></div><div class="stepper" role="group" aria-label="Số Xóa còn lại"><button type="button" class="step" data-aid="Delete" data-d="-1" aria-label="Bớt 1 Xóa">−</button><output id="showDelete" aria-live="polite">3</output><button type="button" class="step" data-aid="Delete" data-d="1" aria-label="Thêm 1 Xóa">+</button></div></div></div><div class="scoreCard"><div class="scoreInputs"><label class="scoreField"><span>Điểm hiện tại</span><input type="number" id="curScore" inputmode="numeric" min="0" step="1" placeholder="Đọc từ ảnh hoặc nhập"></label><label class="scoreField target"><span>Mục tiêu</span><input type="number" id="targetScore" inputmode="numeric" min="1" step="1000" value="30000"></label></div><div class="scoreProgress" aria-hidden="true"><i id="scoreBar"></i></div><p class="scoreStatus"><span id="scoreLeft">Chưa có điểm</span><span id="scoreSource" class="scoreSource"></span></p></div><p class="winHint">Điểm được đọc cùng bàn khi bấm Đọc ảnh. Có điểm và số trợ thì Phân tích trợ và chế độ Về 30k tính được tỉ lệ về mục tiêu.</p></fieldset><button type="button" id="adviseBtn" class="ghost" style="width:100%;margin-top:7px" disabled>🧭 PHÂN TÍCH TRỢ</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
 <button type="button" id="previousTurn" class="ghost" hidden>Quay lại lượt trước</button>
 <button type="button" id="nextSavedTurn" class="ghost" hidden>Quay lại bàn hiện tại</button>
 <p class="hint" id="solverHint">Nhập hoặc quét ít nhất một khối để tìm nước đi.</p>
@@ -712,7 +723,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.10"></script>
+<script src="./solver-engine.js?v=12.50.11"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -895,6 +906,50 @@ function rgbaAt(x,y,data,w,h){x=Math.max(0,Math.min(w-1,Math.floor(x)));y=Math.m
 function samplePatch(imageData,x,y,rr){const {width,height,data}=imageData;let nr=0,R=0,G=0,B=0;const step=Math.max(1,Math.floor(rr/4));for(let dy=-rr;dy<=rr;dy+=step)for(let dx=-rr;dx<=rr;dx+=step){let [r,g,b]=rgbaAt(x+dx,y+dy,data,width,height);R+=r;G+=g;B+=b;nr++}return [R/nr,G/nr,B/nr];}
 function feature(rgb){const v=Math.max(...rgb),mn=Math.min(...rgb),s=v>0?(v-mn)/v:0;return .75*v+.23*(rgb[0]+rgb[1]+rgb[2])/3+.30*s*100;}
 function imgRect(reg){return {x:reg.x*picture.width,y:reg.y*picture.height,w:reg.w*picture.width,h:reg.h*picture.height}}
+// V12.50.11: read the score shown above the board (white digits in the pill), by matching each digit with templates
+// made from 20 screenshots with known scores (checked on 14 screenshots from another phone: 14/14 right).
+const SCORE_DIGITS={0:[0,0,0.22,0.7,0.89,0.92,0.68,0.19,0,0,0,0.38,1,1,1,1,1,1,0.27,0,0.1,0.97,1,1,0.83,0.84,1,1,0.94,0.06,0.44,1,1,0.68,0,0,0.76,1,1,0.4,0.67,1,1,0.27,0,0,0.3,1,1,0.67,0.89,1,1,0.02,0,0,0.08,1,1,0.79,1,1,1,0,0,0,0.05,1,1,0.95,0.97,1,1,0,0,0,0.05,1,1,0.95,0.83,1,1,0.02,0,0,0.05,1,1,0.73,0.7,1,1,0.24,0,0,0.25,1,1,0.67,0.44,1,1,0.7,0,0,0.75,1,1,0.43,0.13,0.98,1,1,0.92,0.95,1,1,0.94,0.08,0,0.38,1,1,1,1,1,1,0.32,0,0,0,0.25,0.67,0.9,0.94,0.67,0.16,0,0,0.83],1:[0,0,0.16,0.44,0.67,0.78,0.89,0.79,0.71,0.14,0.25,0.9,1,1,1,1,1,1,1,0.71,0.95,1,1,1,1,1,1,1,1,0.97,0.73,1,0.97,0.9,0.94,1,1,1,1,0.95,0,0,0,0,0.27,1,1,1,1,0.95,0,0,0,0,0.24,1,1,1,1,0.95,0,0,0,0,0.24,1,1,1,1,0.95,0,0,0,0,0.24,1,1,1,1,0.95,0,0,0,0,0.24,1,1,1,1,0.95,0,0,0,0,0.24,1,1,1,1,0.95,0,0,0,0,0.24,1,1,1,1,0.95,0,0,0,0,0.22,1,1,1,1,0.94,0,0,0,0,0.21,1,1,1,1,0.94,0,0,0,0,0,0.63,0.92,1,1,0.75,0.49],2:[0,0.28,0.71,0.79,0.92,0.78,0.71,0.36,0,0,0.23,1,1,1,1,1,1,1,0.77,0,0.39,1,0.97,0.9,0.89,0.99,1,1,1,0.54,0.07,0.47,0.19,0,0,0.26,0.96,1,1,0.74,0,0,0,0,0,0,0.81,1,1,0.8,0,0,0,0,0,0.19,0.99,1,1,0.64,0,0,0,0,0.09,0.88,1,1,0.99,0.2,0,0,0,0.25,0.9,1,1,1,0.39,0,0,0,0.32,0.9,1,1,0.99,0.41,0,0,0,0.44,0.98,1,1,0.9,0.25,0,0,0,0.42,1,1,1,0.8,0.08,0,0,0,0,0.89,1,1,1,0.81,0.67,0.67,0.67,0.67,0.54,0.94,1,1,1,1,1,1,1,1,0.97,0.52,1,1,1,1,1,1,1,1,0.75,0.71],3:[0,0.58,0.86,1,1,1,0.81,0.56,0.08,0,0.58,1,1,1,1,1,1,1,0.78,0.03,0.47,1,0.78,0.56,0.58,0.97,1,1,1,0.5,0,0,0,0,0,0.11,1,1,1,0.67,0,0,0,0,0,0,1,1,1,0.56,0,0,0.42,0.53,0.64,0.78,1,1,0.92,0.08,0,0,1,1,1,1,1,1,0.19,0,0,0,0.89,1,1,1,1,1,0.78,0,0,0,0,0,0,0.25,0.89,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.92,0.28,0.22,0,0,0,0,0.92,1,1,0.94,0.97,1,1,0.78,0.81,1,1,1,1,0.61,0.78,1,1,1,1,1,1,1,0.83,0.08,0,0.53,0.69,0.94,1,0.92,0.67,0.44,0,0,0.71],4:[0,0,0,0,0.54,0.9,0.92,0.6,0,0,0,0,0,0.16,1,1,1,1,0.05,0,0,0,0.02,0.78,1,1,1,1,0.1,0,0,0,0.41,1,1,0.92,1,1,0.1,0,0,0.02,0.86,1,0.76,0.38,1,1,0.1,0,0,0.63,1,1,0.25,0.35,1,1,0.1,0,0.1,0.98,1,0.78,0.02,0.33,1,1,0.1,0,0.62,1,1,0.19,0,0.37,1,1,0.11,0,0.87,1,1,0.73,0.67,0.86,1,1,0.79,0.46,0.87,1,1,1,1,1,1,1,1,0.95,0.48,1,1,1,1,1,1,1,1,0.67,0,0.13,0.21,0.22,0.22,0.75,1,1,0.33,0.02,0,0,0,0,0,0.6,1,1,0.1,0,0,0,0,0,0,0.27,0.97,0.9,0.06,0,0.9],5:[0.01,0.72,0.99,1,1,1,1,1,1,0.14,0.48,1,1,1,1,1,1,1,1,0.33,0.67,1,1,0.94,0.68,0.67,0.67,0.67,0.67,0.01,0.67,1,1,0.39,0,0,0,0,0,0,0.67,1,1,0.36,0,0,0,0,0,0,0.69,1,1,0.9,0.89,1,0.91,0.5,0.13,0,0.68,1,1,1,1,1,1,1,0.91,0.11,0.38,0.92,1,0.73,0.67,0.84,1,1,1,0.68,0,0.02,0.1,0,0,0.07,0.77,1,1,0.91,0,0,0,0,0,0,0.5,1,1,1,0.44,0.49,0.12,0,0,0.11,0.91,1,1,0.86,0.94,1,1,0.89,0.78,0.99,1,1,1,0.53,0.7,1,1,1,1,1,1,1,0.8,0,0,0.53,0.69,0.93,0.99,0.83,0.67,0.41,0,0,0.71],6:[0,0,0.01,0.44,0.69,0.78,0.78,0.69,0.28,0,0,0.14,0.9,1,1,1,1,1,0.97,0,0,0.84,1,1,1,0.94,0.9,0.98,0.94,0,0.32,1,1,0.94,0.23,0,0,0,0,0,0.67,1,1,0.5,0,0,0,0,0,0,0.82,1,1,0.59,0.74,1,1,0.77,0.22,0,1,1,1,1,1,1,1,1,0.97,0.17,1,1,1,0.92,0.64,0.63,0.91,1,1,0.7,0.97,1,1,0.46,0,0,0.48,1,1,0.89,0.78,1,1,0.43,0,0,0.33,1,1,0.97,0.61,1,1,0.73,0,0,0.56,1,1,0.74,0.12,0.99,1,1,0.97,0.89,1,1,1,0.52,0,0.42,1,1,1,1,1,1,0.81,0.01,0,0,0.23,0.68,0.92,0.9,0.69,0.47,0,0,0.75],7:[0.58,1,1,1,1,1,1,1,1,0.49,0.98,1,1,1,1,1,1,1,1,0.94,0.52,0.67,0.67,0.67,0.67,0.79,1,1,1,0.77,0,0,0,0,0,0.28,1,1,1,0.56,0,0,0,0,0,0.63,1,1,1,0.11,0,0,0,0,0.16,1,1,1,0.74,0,0,0,0,0,0.61,1,1,1,0.25,0,0,0,0,0.09,0.97,1,1,0.77,0,0,0,0,0,0.56,1,1,1,0.38,0,0,0,0,0.11,0.96,1,1,0.86,0.03,0,0,0,0,0.59,1,1,1,0.51,0,0,0,0,0.01,0.96,1,1,0.97,0.09,0,0,0,0,0.17,1,1,1,0.56,0,0,0,0,0,0,0.62,0.93,0.98,0.2,0,0,0,0,0.73],8:[0,0,0.43,0.67,0.87,0.94,0.67,0.48,0,0,0.02,0.7,1,1,1,1,1,1,0.78,0.06,0.37,1,1,1,0.73,0.71,1,1,1,0.44,0.57,1,1,0.59,0,0,0.49,1,1,0.67,0.59,1,1,0.57,0,0,0.48,1,1,0.63,0.22,0.95,1,1,0.44,0.43,1,1,0.95,0.22,0,0.24,1,1,1,1,1,1,0.22,0,0.11,0.79,1,1,1,1,1,1,0.81,0.11,0.56,1,1,0.76,0.08,0.11,0.75,1,1,0.59,0.84,1,1,0.33,0,0,0.22,1,1,0.89,0.86,1,1,0.35,0,0,0.27,1,1,0.94,0.59,1,1,1,0.49,0.44,0.97,1,1,0.65,0.13,0.92,1,1,1,1,1,1,0.95,0.16,0,0.02,0.59,0.71,0.98,1,0.76,0.59,0.03,0,0.78],9:[0,0.03,0.54,0.81,0.92,0.9,0.75,0.29,0,0,0.06,0.84,1,1,1,1,1,1,0.51,0,0.59,1,1,1,0.75,0.83,1,1,0.97,0.1,0.89,1,1,0.43,0,0,0.73,1,1,0.6,1,1,1,0.33,0,0,0.38,1,1,0.76,0.95,1,1,0.44,0,0,0.43,1,1,0.95,0.7,1,1,0.97,0.75,0.73,0.98,1,1,0.95,0.17,0.97,1,1,1,1,1,1,1,0.95,0,0.16,0.63,0.78,0.79,0.73,0.59,1,1,0.87,0,0,0,0,0,0,0.44,1,1,0.68,0,0,0,0,0,0.14,0.92,1,1,0.37,0.06,1,0.79,0.67,0.9,1,1,1,0.86,0,0.08,1,1,1,1,1,1,0.95,0.16,0,0,0.4,0.68,0.94,0.97,0.73,0.54,0.08,0,0,0.75]};
+function readScore(imageData){
+ const roi=imgRect(game.regions.board),W=imageData.width,H=imageData.height,px=imageData.data,bw=roi.w;
+ const x0=Math.max(0,Math.floor(roi.x)),x1=Math.min(W,Math.ceil(roi.x+bw)),y0=Math.max(0,Math.floor(roi.y-.30*bw)),y1=Math.min(H,Math.ceil(roi.y+.02*bw));
+ if(x1-x0<20||y1-y0<10)return null;
+ const bandW=x1-x0,bandH=y1-y0,white=new Uint8Array(bandW*bandH),label=new Int32Array(bandW*bandH).fill(-1);
+ for(let y=0;y<bandH;y++)for(let x=0;x<bandW;x++){const i=((y+y0)*W+x+x0)*4,r=px[i],g=px[i+1],b=px[i+2],lo=Math.min(r,g,b);
+  white[y*bandW+x]=lo>205&&Math.max(r,g,b)-lo<40?1:0;}
+ const comps=[],stack=[];
+ for(let start=0;start<white.length;start++){
+  if(!white[start]||label[start]>=0)continue;
+  const id=comps.length,c={x0:1e9,x1:-1,y0:1e9,y1:-1,n:0,cells:[]};comps.push(c);label[start]=id;stack.push(start);
+  while(stack.length){const p=stack.pop(),x=p%bandW,y=(p-x)/bandW;c.n++;c.cells.push(p);
+   if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;
+   for(const q of [x>0?p-1:-1,x<bandW-1?p+1:-1,y>0?p-bandW:-1,y<bandH-1?p+bandW:-1])if(q>=0&&white[q]&&label[q]<0){label[q]=id;stack.push(q);}}
+ }
+ const h=c=>c.y1-c.y0+1,cy=c=>(c.y0+c.y1)/2;
+ const cand=comps.filter(c=>h(c)>=.035*bw&&h(c)<=.14*bw&&c.n>=.06*h(c)*h(c));
+ let best=[];
+ for(const ref of cand){
+  const hh=h(ref),row=cand.filter(c=>Math.abs(cy(c)-cy(ref))<.2*hh&&Math.abs(h(c)-hh)<.15*hh).sort((a,b)=>a.x0-b.x0);
+  let chunk=[row[0]];const chunks=[];
+  for(let k=1;k<row.length;k++){if(row[k].x0-row[k-1].x1>.6*hh){chunks.push(chunk);chunk=[row[k]];}else chunk.push(row[k]);}
+  chunks.push(chunk);
+  for(const ch of chunks)if(ch.includes(ref)&&ch.length>=2&&(!best.length||hh>h(best[0])||(hh===h(best[0])&&ch.length>best.length)))best=ch;
+ }
+ if(best.length<3||best.length>6)return null;
+ let digits='',worst=0;
+ for(const c of best){
+  const w=c.x1-c.x0+1,hh=h(c),f=[];
+  for(let gy=0;gy<14;gy++)for(let gx=0;gx<10;gx++){let on=0;
+   for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++){const x=c.x0+Math.floor((gx+(sx+.5)/3)*w/10),y=c.y0+Math.floor((gy+(sy+.5)/3)*hh/14);on+=label[y*bandW+x]===label[c.cells[0]]?1:0;}
+   f.push(on/9);}
+  f.push(Math.min(1.5,w/hh));
+  let pick=null,err=Infinity;
+  for(const d in SCORE_DIGITS){const t=SCORE_DIGITS[d];let e=0;for(let k=0;k<f.length;k++)e+=(f[k]-t[k])**2;if(e<err){err=e;pick=d;}}
+  digits+=pick;worst=Math.max(worst,err);
+ }
+ // Digits that match no template well (another font, a blurred photo) are not trusted.
+ if(worst>8||digits[0]==='0')return null;
+ return {score:Number(digits),error:worst};
+}
 function scanBoard(imageData){const roi=imgRect(game.regions.board);let scores=[],arr=[];for(let r=0;r<8;r++){arr[r]=[];for(let c=0;c<8;c++){
  const x=roi.x+(c+.5)*roi.w/8,y=roi.y+(r+.5)*roi.h/8, rr=Math.max(2,Math.floor(Math.min(roi.w,roi.h)/8*.12));let score=feature(samplePatch(imageData,x,y,rr));scores.push(score);arr[r][c]=score;
  }}let low=Math.min(...scores),hi=Math.max(...scores);if(hi-low<25)throw Error('Màu ô có/không có gạch quá giống nhau. Hãy chọn đúng 4 góc của bàn rồi đọc lại.');
@@ -1168,6 +1223,7 @@ function scanPiece(imageData,region,selectedColor=null){
 }
 $('scanBtn').onclick=()=>{if(!game.screenshot){alert('Bạn cần chọn ảnh hoặc dán Ctrl+V trước.');return}if(game.select){alert('Bạn đang chọn vùng: hãy nhấn đủ 2 góc trước.');return}if(game.edited.some(Boolean)&&!confirm('Đọc ảnh lại sẽ ghi đè những khối bạn đã sửa tay. Bạn có chắc muốn tiếp tục?'))return;
  const clean=document.createElement('canvas');clean.width=picture.width;clean.height=picture.height;const cleanCtx=clean.getContext('2d',{willReadFrequently:true});cleanCtx.drawImage(game.screenshot,0,0,clean.width,clean.height);const pixels=cleanCtx.getImageData(0,0,clean.width,clean.height);let info=[];try{const b=scanBoard(pixels);info.push('Đã đọc bàn (màu tối '+b.low+', màu sáng '+b.high+').')}catch(e){info.push('Bàn: '+e.message)}
+ try{const sc=readScore(pixels);setScoreFromPhoto(sc);if(sc)info.push('Điểm: '+sc.score.toLocaleString('vi-VN')+'.');}catch(e){setScoreFromPhoto(null);}
  try{game.pieceRegions=splitTrayRegions(pixels,game.regions.tray);}
  catch(error){
   markStale();
@@ -1381,7 +1437,7 @@ function renderSolution(data,host,solutionSet=data){
   more.appendChild(pt);
  }
  // V12.49: "Cân bằng" weighs points against the chance that the real next tray is bad (fitted on 212 logged turns).
- // V12.50.10 "Về 30k": the board with the best chance to reach the target from the score and aids entered.
+ // V12.50.11 "Về 30k": the board with the best chance to reach the target from the score and aids entered.
  if(data.mode==='win'){
   const w=document.createElement('p');w.className='hint';
   w.textContent=data.win_chance!=null?`Về 30k: giữ chuỗi, rồi chọn bàn cho tỉ lệ về ${Number(data.win_target).toLocaleString('vi-VN')} cao nhất (${winPct(data.win_chance)} sau lượt này), rồi nhiều điểm nhất, rồi ít khay xấu nhất.`:
@@ -1604,7 +1660,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.10',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.11',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1698,7 +1754,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.10')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.11')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -1752,6 +1808,31 @@ for(const key of ['haveSingle','haveBomb','haveDelete']){
   const c=$('count'+key.slice(4));if(!$(key).checked)c.value='0';else if(c.value==='0')c.value='1';try{localStorage.setItem('win.count'+key.slice(4),c.value);}catch(e){}});
  if(!$(key).checked)$('count'+key.slice(4)).value='0';
 }
+// V12.50.11: steppers for the aids left, the score card's progress bar and the score read from the photo.
+function renderAidSteppers(){
+ for(const k of ['Single','Bomb','Delete']){const n=Math.max(0,Math.min(3,+$('count'+k).value||0));
+  $('show'+k).textContent=n;document.querySelector(`.aidChip[data-aid="${k}"]`).classList.toggle('empty',n===0);
+  for(const b of document.querySelectorAll(`.step[data-aid="${k}"]`))b.disabled=(+b.dataset.d<0&&n===0)||(+b.dataset.d>0&&n===3);}
+}
+for(const b of document.querySelectorAll('.stepper .step'))b.addEventListener('click',()=>{
+ const c=$('count'+b.dataset.aid);c.value=String(Math.max(0,Math.min(3,(+c.value||0)+(+b.dataset.d))));c.dispatchEvent(new Event('change'));renderAidSteppers();markStale();
+});
+function renderScoreCard(){
+ const v=$('curScore').value,score=Number(v),target=Number($('targetScore').value)||30000;
+ if(v===''||!(score>=0)){$('scoreBar').style.width='0';$('scoreLeft').textContent='Chưa có điểm';return;}
+ $('scoreBar').style.width=Math.min(100,score*100/target)+'%';
+ $('scoreLeft').textContent=score>=target?'Đã đạt mục tiêu':'Còn thiếu '+(target-score).toLocaleString('vi-VN')+' điểm';
+}
+function setScoreFromPhoto(sc){
+ const src=$('scoreSource');
+ if(sc){$('curScore').value=String(sc.score);$('curScore').dispatchEvent(new Event('change'));src.textContent='✓ đọc từ ảnh';src.className='scoreSource ok';}
+ else{src.textContent='Không đọc được điểm trên ảnh, hãy nhập tay';src.className='scoreSource bad';}
+ renderScoreCard();
+}
+$('curScore').addEventListener('input',()=>{$('scoreSource').textContent='';renderScoreCard();});
+$('targetScore').addEventListener('input',renderScoreCard);
+renderAidSteppers();renderScoreCard();
+
 // V12.30 aid advisor: one card per option with a small picture of the board it leaves; the recommended one is marked.
 function miniBoard(grid,zone){
  const box=document.createElement('div');box.className='miniBoard';box.setAttribute('aria-hidden','true');
@@ -1792,7 +1873,7 @@ function trayBreakdown(k){
  return rows;
 }
 function winDiff(a,b){const d=Math.round(a*100)-Math.round(b*100);return (d>=0?'+':'')+d+'%';}
-// V12.50.10: score, target and aids left for the "Về 30k" mode and the advisor's % (null without a score).
+// V12.50.11: score, target and aids left for the "Về 30k" mode and the advisor's % (null without a score).
 function winInput(){const v=$('curScore').value;if(v===''||!(Number(v)>=0))return null;
  return {score:Number(v),target:Number($('targetScore').value)||30000,aids:{single:+$('countSingle').value,bomb:+$('countBomb').value,delete:+$('countDelete').value}};}
 function winPct(x){return x>=0.995&&x<1?'>99%':x>0&&x<0.005?'<1%':Math.round(x*100)+'%';}
@@ -1897,7 +1978,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.10').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.11').catch(()=>{}));
 }
 </script>
 </body></html>

@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.10';
+const VERSION='12.50.11';
 const pc32=(x)=>{x=x-((x>>>1)&0x55555555);x=(x&0x33333333)+((x>>>2)&0x33333333);return (Math.imul((x+(x>>>4))&0x0F0F0F0F,0x01010101)>>>24);};
 const POP8=Array.from({length:256},(_,v)=>pc32(v));
 const COL_HALF=Array.from({length:8},(_,c)=>(0x01010101<<c)>>>0);
