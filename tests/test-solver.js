@@ -694,14 +694,36 @@ console.log('ALL V10.8 INSTANT-DEATH TESTS PASS');
  }
  console.log('ALL V12.50.8 STUCK DELETE MAX POINTS TESTS PASS');
 }
-// V12.50.9 (user): "Thoáng 3×3" = most points, then the most places a 3×3 still fits, then the fewest bad trays.
+// V12.50.10 (user): "Về 30k" replaced "Thoáng 3×3": chain, then the best chance to reach the target, then points.
 {
  const g=['10001011','01001010','11001010','01000011','11001001','11011001','01010011','11010000'].map(r=>[...r].map(Number));
  const sq=[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],tray=[[[0,0],[1,0],[1,1]],[[0,0],[1,0]],sq];
- const pts=s.solve(g,tray,'points','bomb','accurate'),o3=s.solve(g,tray,'open3','bomb','accurate');
- assert.equal(o3.total_points,pts.total_points);
- assert.equal(o3.requirements_met,true);
- assert.equal(o3.empty3_count,6);
- assert.ok(pts.empty3_count<6);
- console.log('ALL V12.50.9 OPEN 3x3 MODE TESTS PASS');
+ const win={score:26697,target:30000,aids:{single:0,bomb:1,delete:1}};
+ const w=s.solve(g,tray,'win','bomb','accurate',null,'auto',{win});
+ assert.ok(w.found&&w.win_chance>0&&w.win_target===30000);
+ const pts=s.solve(g,tray,'points','bomb','accurate');
+ const chance=r=>s.winChance(26697+r.total_points,30000,r.final_board.map(x=>x.map(Number)),{single:0,bomb:0,delete:1});
+ assert.ok(chance(w)>=chance(pts)-1e-9);
+ assert.ok(Math.abs(chance(w)-w.win_chance)<1e-9);
+ const old=s.solve(g,tray,'open3','bomb','accurate',null,'auto',{win});assert.equal(old.total_points,w.total_points);
+ const noScore=s.solve(g,tray,'win','bomb','accurate');assert.equal(noScore.total_points,pts.total_points);
+ const adv=s.adviseCombine(g,['none','bomb','delete'].map(a=>s.adviseOption(g,tray,'win',a,'accurate',win)),'win',{single:0,bomb:1,delete:1},win);
+ const best=Math.max(...adv.options.filter(o=>o.found).map(o=>o.win));
+ assert.ok(adv.options.find(o=>o.aid===adv.recommended).win>=best-0.01);
+ console.log('ALL V12.50.10 WIN MODE TESTS PASS');
+}
+// V12.50.10 (user): chance to reach the target score with the aids left.
+{
+ const W=s.winChance,full={single:3,bomb:3,delete:3};
+ assert.equal(W(30000,30000,'Z1',{}),1);
+ for(const st of ['Z0','Z1','Z2','M'])for(const sc of [18000,22000,26000,29000]){
+  const v=W(sc,30000,st,full);assert.ok(v>=0&&v<=1);
+  assert.ok(W(sc,30000,st,{single:2,bomb:3,delete:3})<=v+1e-12);
+  assert.ok(W(sc+1000,30000,st,full)>=v-1e-12);
+ }
+ assert.ok(W(29000,30000,'Z1',{})>0&&W(18000,30000,'Z1',{})<0.01);
+ const g=['10000001','10001110','10001110','00000000','11000011','00000100','10001101','10101100'].map(r=>[...r].map(Number));
+ assert.equal(s.winState(g),'Z1');
+ assert.ok(Math.abs(W(27577,30000,g,{single:1,bomb:1,delete:2})-W(27577,30000,'Z1',{single:1,bomb:1,delete:2}))<1e-12);
+ console.log('ALL V12.50.10 WIN CHANCE TESTS PASS');
 }
