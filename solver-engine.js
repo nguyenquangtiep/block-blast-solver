@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.28';
+const VERSION='12.50.29';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2674,20 +2674,44 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  // Boards that lose the chain can run to 200,000 on an open board with an aid: send only the best few hundred.
  const kept=[],lost=[];for(const s of byBoard.values())(CHAIN(s)?kept:lost).push(s);
  lost.sort((x,y)=>y.score-x.score);
- // V12.50.28 (user): rank by the next turn, whatever tray comes: the share of sampled trays (same seeded sample for
- // every board, dealt by piece frequency) that can all go down, clear a line and keep the 3 zones. 40 trays for every
- // board, then 240 for the best 40 so the top of the list is measured more finely.
- const quick={samples:40,budget:30000},fine={samples:240,budget:30000};
- for(const st of kept.length<=6000?kept:[]){const n=nextTurnStats(st.lo,st.hi,quick);st.good=n.chain2/n.samples;st.goodN=n.samples;}
- const top=kept.filter(st=>st.good!=null).sort((x,y)=>y.good-x.good||y.score-x.score).slice(0,40);
- for(const st of top){const n=nextTurnStats(st.lo,st.hi,fine);st.good=n.chain2/n.samples+1;st.goodN=n.samples;}
+ // V12.50.29 (user): rank by the L pieces. For each of the 16 L shapes (small L 3 cells ×4, L 4 cells ×8, big L 5 cells ×4)
+ // check on the end board whether it can go down, clear a line and keep the 3 zones by itself.
+ for(const st of kept)Object.assign(st,lReadiness(st.lo,st.hi));
+ // Then every tray of 3 L shapes on the boards that keep the 3 zones, most points first, at most 120 (time).
+ const lTop=kept.filter(st=>assess(st.lo,st.hi).met===3).sort((x,y)=>y.score-x.score||y.lReady-x.lReady).slice(0,120);
+ for(const st of lTop)Object.assign(st,lTrios(st.lo,st.hi));
  const boards=[];
  for(const s of [...kept,...lost.slice(0,lostLimit)]){const a=assess(s.lo,s.hi);
   boards.push({rows:gridFromMask(s).map(r=>r.map(v=>v?1:0).join('')),points:s.score,lines:s.lines,chain:CHAIN(s),
    zones:a.met,e3:a.count3,h5:a.countH,v5:a.countV,path:pathOf(s).map(x=>[x.type,x.i,x.r,x.c]),
-   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,good:s.good==null?null:Math.round((s.good%1||(s.good>=1?1:0))*1000)/10,goodRank:s.good==null?null:s.good,goodN:s.goodN??null});}
+   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,lReady:s.lReady??null,lClear:s.lClear??null,lFit:s.lFit??null,trioReady:s.trioReady??null,trioClear:s.trioClear??null,trioN:s.trioN??null});}
  boards.sort((x,y)=>y.chain-x.chain||y.points-x.points||y.zones-x.zones||y.e3-x.e3||(y.h5+y.v5)-(x.h5+x.v5));
  return {aid,paths,boards,total:byBoard.size,kept:kept.length,lost:lost.length};
+}
+// The L family in CATALOG: small L (2×2 minus a corner), L of 4 cells (3×2), big L of 5 cells (3×3 corner).
+const L_IDS=CATALOG_SRC.map((src,i)=>[src,i]).filter(([src])=>/^(##\|#\.|##\|\.#|#\.\|##|\.#\|##|#\.\|#\.\|##|\.#\|\.#\|##|##\|#\.\|#\.|##\|\.#\|\.#|###\|#\.\.|###\|\.\.#|#\.\.\|###|\.\.#\|###|###\|#\.\.\|#\.\.|###\|\.\.#\|\.\.#|#\.\.\|#\.\.\|###|\.\.#\|\.\.#\|###)$/.test(src)).map(([,i])=>i);
+// Every tray of 3 L shapes (repeats allowed, 816 trays), biggest first as the samples are.
+const L_TRIOS=(()=>{const out=[];const n=L_IDS.length;for(let a=0;a<n;a++)for(let b=a;b<n;b++)for(let c=b;c<n;c++){
+ const ids=[L_IDS[a],L_IDS[b],L_IDS[c]];ids.sort((x,y)=>CATALOG[y].size-CATALOG[x].size||x-y);out.push(ids);}return out;})();
+// Of those trays: how many can all go down, clear a line and keep the 3 zones (trioReady), clear a line (trioClear).
+function lTrios(lo,hi,budget=30000){
+ let trioReady=0,trioClear=0;
+ for(const ids of L_TRIOS){const o=bestOutcome(lo,hi,ids,budget);if(o>=1)trioClear++;if(o>=2)trioReady++;}
+ return {trioReady,trioClear,trioN:L_TRIOS.length};
+}
+// How many L shapes, alone on this board: clear a line and keep the 3 zones (lReady), clear a line (lClear), fit (lFit).
+function lReadiness(lo,hi){
+ let lReady=0,lClear=0,lFit=0;
+ for(const id of L_IDS){
+  const p=CATALOG[id];let r=false,c=false,f=false;
+  for(let k=0;k<p.lo.length&&!r;k++){
+   if((lo&p.lo[k])||(hi&p.hi[k]))continue;
+   f=true;
+   if(applyMask(lo,hi,p.lo[k],p.hi[k],p.rows[k],p.cols[k])){c=true;if(zones3(PL_LO,PL_HI))r=true;}
+  }
+  lReady+=r;lClear+=c;lFit+=f;
+ }
+ return {lReady,lClear,lFit};
 }
 // Rebuilds one board of allFinals as a full step-by-step solution.
 function describePath(boardGrid,rawPieces,aid,path,del=null){
@@ -2717,7 +2741,7 @@ root.BlockPuzzleSolver={version:VERSION,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
- winChance,optionWinChance,winState:g=>{const m=maskFromGrid(g);return winState(m.lo,m.hi);},adviseAids,adviseAidList,adviseOption,allFinals,describePath,adviseCombine,deleteFirst,pocketCells:g=>{const m=maskFromGrid(g);return pocketCells(m.lo,m.hi);},zoneSpareKey:g=>zoneSpareKey(maskFromGrid(g)),solve,samplePracticeTray,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
+ winChance,optionWinChance,winState:g=>{const m=maskFromGrid(g);return winState(m.lo,m.hi);},adviseAids,adviseAidList,adviseOption,allFinals,lTrios,lReadiness,describePath,adviseCombine,deleteFirst,pocketCells:g=>{const m=maskFromGrid(g);return pocketCells(m.lo,m.hi);},zoneSpareKey:g=>zoneSpareKey(maskFromGrid(g)),solve,samplePracticeTray,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
 // V12.54/12.50.7: the page opened from a file (file://) cannot load solver-worker.js, so it builds a Blob worker from this source.
 root.BlockPuzzleSolver.engineSource=()=>'('+blockSolverEngine.toString()+')(self);';
 if(typeof module!=='undefined'&&module.exports)module.exports=root.BlockPuzzleSolver;

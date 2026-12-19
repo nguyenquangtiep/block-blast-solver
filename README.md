@@ -1,8 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.28
+# Bộ giải Xếp Gạch V12.50.29
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
 
-**V12.50.28:** lưới bàn cuối xếp mặc định theo **Dễ đi lượt sau nhất**: với mỗi bàn, thử các khay có thể ra ở lượt sau (khay mẫu cố định, theo tần suất các khối; 40 khay cho mọi bàn, 240 khay cho 40 bàn tốt nhất). % "tốt" là số khay đặt hết được, ăn được đường và vẫn đủ 3 vùng. Hơn kém dưới 2% coi như bằng nhau, khi đó bàn nhiều điểm hơn đứng trước. Bỏ cách xếp giống T Dung của V12.50.27. Nút **Nhiều điểm nhất** giữ cách xếp cũ.
+**V12.50.29:** lưới bàn cuối xếp mặc định theo **Đặt được nhiều chữ L nhất**. "3L X/816": trong 816 bộ 3 chữ L bất kỳ (16 khối L: L nhỏ 3 ô, L 4 ô, L to 5 ô, đủ các hướng; được lặp), số bộ đặt hết được, ăn được đường và vẫn đủ 3 vùng; chỉ chấm 120 bàn đủ 3 vùng nhiều điểm nhất vì tốn thời gian. "L X/16": số khối L đặt riêng vào ăn được đường ngay mà vẫn đủ 3 vùng. Xếp theo 3L, rồi L, rồi điểm. Bỏ cách chấm theo khay lượt sau của V12.50.28. Nút **Nhiều điểm nhất** giữ cách xếp cũ.
 
 **V12.50.26:** bỏ chế độ Theo mẫu V2 và V3. Ở chế độ Theo mẫu (V10.6.0), thẻ Phân tích trợ chỉ còn bàn sau, điểm, cách đi, số đường ăn, vùng và chỗ trống, kèm nút **Xem tất cả bàn cuối**: liệt kê mọi bàn sau lượt của trợ đó (lọc: ăn đường + đủ 3 vùng / ăn đường / tất cả), bấm một bàn để ra đường đi từng bước.
 
