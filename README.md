@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.30
+# Bộ giải Xếp Gạch V12.50.31
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.31:** lưới bàn cuối xếp mặc định theo **Chắc ra 3×3 nhất**, thay cho cách xếp chữ L. "3×3 X%" là tỉ lệ khay lượt sau có khối 3×3 trên những bàn cùng kiểu, đếm từ 454 lượt chia thật của 26 ván: bàn đủ 3 vùng, chỉ 1 vùng 3×3 rời, từ 4 chỗ 3×3: 33/34; 2–3 chỗ: 84/95; 1 chỗ: 68/92; từ 2 vùng 3×3 rời: 61/94; thiếu vùng: 1/8; không còn chỗ 3×3: 67/131. Bằng nhau thì xét điểm.
 
 **V12.50.30:** cách xếp "Đặt được nhiều chữ L nhất" chỉ tính L 4 ô và L to 5 ô (12 khối, 364 bộ 3), bỏ L nhỏ 3 ô.
 
