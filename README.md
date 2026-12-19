@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.29
+# Bộ giải Xếp Gạch V12.50.30
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.30:** cách xếp "Đặt được nhiều chữ L nhất" chỉ tính L 4 ô và L to 5 ô (12 khối, 364 bộ 3), bỏ L nhỏ 3 ô.
 
 **V12.50.29:** lưới bàn cuối xếp mặc định theo **Đặt được nhiều chữ L nhất**. "3L X/816": trong 816 bộ 3 chữ L bất kỳ (16 khối L: L nhỏ 3 ô, L 4 ô, L to 5 ô, đủ các hướng; được lặp), số bộ đặt hết được, ăn được đường và vẫn đủ 3 vùng; chỉ chấm 120 bàn đủ 3 vùng nhiều điểm nhất vì tốn thời gian. "L X/16": số khối L đặt riêng vào ăn được đường ngay mà vẫn đủ 3 vùng. Xếp theo 3L, rồi L, rồi điểm. Bỏ cách chấm theo khay lượt sau của V12.50.28. Nút **Nhiều điểm nhất** giữ cách xếp cũ.
 

@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.29';
+const VERSION='12.50.30';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2674,7 +2674,7 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  // Boards that lose the chain can run to 200,000 on an open board with an aid: send only the best few hundred.
  const kept=[],lost=[];for(const s of byBoard.values())(CHAIN(s)?kept:lost).push(s);
  lost.sort((x,y)=>y.score-x.score);
- // V12.50.29 (user): rank by the L pieces. For each of the 16 L shapes (small L 3 cells ×4, L 4 cells ×8, big L 5 cells ×4)
+ // V12.50.29 (user): rank by the L pieces. For each L shape (V12.50.30: L 4 cells ×8, big L 5 cells ×4)
  // check on the end board whether it can go down, clear a line and keep the 3 zones by itself.
  for(const st of kept)Object.assign(st,lReadiness(st.lo,st.hi));
  // Then every tray of 3 L shapes on the boards that keep the 3 zones, most points first, at most 120 (time).
@@ -2688,9 +2688,9 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  boards.sort((x,y)=>y.chain-x.chain||y.points-x.points||y.zones-x.zones||y.e3-x.e3||(y.h5+y.v5)-(x.h5+x.v5));
  return {aid,paths,boards,total:byBoard.size,kept:kept.length,lost:lost.length};
 }
-// The L family in CATALOG: small L (2×2 minus a corner), L of 4 cells (3×2), big L of 5 cells (3×3 corner).
-const L_IDS=CATALOG_SRC.map((src,i)=>[src,i]).filter(([src])=>/^(##\|#\.|##\|\.#|#\.\|##|\.#\|##|#\.\|#\.\|##|\.#\|\.#\|##|##\|#\.\|#\.|##\|\.#\|\.#|###\|#\.\.|###\|\.\.#|#\.\.\|###|\.\.#\|###|###\|#\.\.\|#\.\.|###\|\.\.#\|\.\.#|#\.\.\|#\.\.\|###|\.\.#\|\.\.#\|###)$/.test(src)).map(([,i])=>i);
-// Every tray of 3 L shapes (repeats allowed, 816 trays), biggest first as the samples are.
+// The L shapes counted (user, V12.50.30): L of 4 cells (3×2, 8 directions) and big L of 5 cells (3×3 corner, 4). Small L of 3 left out.
+const L_IDS=CATALOG_SRC.map((src,i)=>[src,i]).filter(([src])=>/^(#\.\|#\.\|##|\.#\|\.#\|##|##\|#\.\|#\.|##\|\.#\|\.#|###\|#\.\.|###\|\.\.#|#\.\.\|###|\.\.#\|###|###\|#\.\.\|#\.\.|###\|\.\.#\|\.\.#|#\.\.\|#\.\.\|###|\.\.#\|\.\.#\|###)$/.test(src)).map(([,i])=>i);
+// Every tray of 3 L shapes (repeats allowed, 364 trays), biggest first as the samples are.
 const L_TRIOS=(()=>{const out=[];const n=L_IDS.length;for(let a=0;a<n;a++)for(let b=a;b<n;b++)for(let c=b;c<n;c++){
  const ids=[L_IDS[a],L_IDS[b],L_IDS[c]];ids.sort((x,y)=>CATALOG[y].size-CATALOG[x].size||x-y);out.push(ids);}return out;})();
 // Of those trays: how many can all go down, clear a line and keep the 3 zones (trioReady), clear a line (trioClear).
