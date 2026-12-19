@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.27';
+const VERSION='12.50.28';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -902,25 +902,7 @@ function solve(boardGrid,rawPieces,mode='score',assist='none',search='accurate',
    :usedAid==='none'?'':usedAid==='delete'?'Đã thử xóa một khối được cho và đặt đủ hai khối còn lại; không xóa gạch trên bàn.':'Đã xét trợ trước hoặc giữa các khối và mọi tâm hợp lệ; khi tìm kiếm cắt nhánh kết quả chưa chắc tối ưu.',
   warning:(fallbackNoPoints?(ctx.hasCombo?'Không ăn được đường: sẽ MẤT combo. ':'Phương án không ăn đường chỉ là lựa chọn cuối cùng. '):'')+(unmet.length?'Chưa giữ được: '+unmet.join(', ')+'.':'')};
 }
-// V12.50.27: the learned style score (V2 weights + V3 trees) for end states found elsewhere, so every end board
-// can be ranked by how much it looks like the recorded player. Same tier rule as pickV2 (chain, then zone count);
-// the reference is the points-first board of the same tier. No Monte Carlo capacity term (too slow for all boards).
-function styleRank(states,start,aid){
- const ctx={v3:true,aid,aided:aid!=='none',start};
- const tiers=new Map();
- for(const s of states){
-  const fits=m=>free(s.lo,s.hi,m);
-  s.tier=(s.linePts?4:0)+Number(Z3.some(fits))+Number(H5.some(fits))+Number(V5.some(fits));
-  s.v2=Object.assign(layoutV2(s.lo,s.hi),spaceV2(assess(s.lo,s.hi)));
-  if(!tiers.has(s.tier))tiers.set(s.tier,[]);tiers.get(s.tier).push(s);
- }
- for(const group of tiers.values()){
-  const ref=chooseAmong(group,'score');
-  for(const s of group){s.style=scoreStyle(s,ref,ctx.aided);s.styleV3=s.style+rankV3(s,ref,ctx);}
- }
- return states.map(s=>({tier:s.tier,style:s.styleV3}));
-}
-root.BlockPuzzleSolver={version:VERSION,solve,styleRank,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
+root.BlockPuzzleSolver={version:VERSION,solve,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.BlockPuzzleSolver;
 })(typeof self!=='undefined'?self:globalThis);
 
@@ -2692,14 +2674,18 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  // Boards that lose the chain can run to 200,000 on an open board with an aid: send only the best few hundred.
  const kept=[],lost=[];for(const s of byBoard.values())(CHAIN(s)?kept:lost).push(s);
  lost.sort((x,y)=>y.score-x.score);
- // How much each chain-keeping board looks like the recorded player's choice (V10.6.0 style score with the V3 trees).
- const look=kept.length&&kept.length<=20000?classic106.styleRank(kept,board,aid):null;
- if(look)kept.forEach((st,i)=>{st.look=look[i];});
+ // V12.50.28 (user): rank by the next turn, whatever tray comes: the share of sampled trays (same seeded sample for
+ // every board, dealt by piece frequency) that can all go down, clear a line and keep the 3 zones. 40 trays for every
+ // board, then 240 for the best 40 so the top of the list is measured more finely.
+ const quick={samples:40,budget:30000},fine={samples:240,budget:30000};
+ for(const st of kept.length<=6000?kept:[]){const n=nextTurnStats(st.lo,st.hi,quick);st.good=n.chain2/n.samples;st.goodN=n.samples;}
+ const top=kept.filter(st=>st.good!=null).sort((x,y)=>y.good-x.good||y.score-x.score).slice(0,40);
+ for(const st of top){const n=nextTurnStats(st.lo,st.hi,fine);st.good=n.chain2/n.samples+1;st.goodN=n.samples;}
  const boards=[];
  for(const s of [...kept,...lost.slice(0,lostLimit)]){const a=assess(s.lo,s.hi);
   boards.push({rows:gridFromMask(s).map(r=>r.map(v=>v?1:0).join('')),points:s.score,lines:s.lines,chain:CHAIN(s),
    zones:a.met,e3:a.count3,h5:a.countH,v5:a.countV,path:pathOf(s).map(x=>[x.type,x.i,x.r,x.c]),
-   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,tier:s.look?s.look.tier:null,style:s.look?Math.round(s.look.style*1000)/1000:null});}
+   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,good:s.good==null?null:Math.round((s.good%1||(s.good>=1?1:0))*1000)/10,goodRank:s.good==null?null:s.good,goodN:s.goodN??null});}
  boards.sort((x,y)=>y.chain-x.chain||y.points-x.points||y.zones-x.zones||y.e3-x.e3||(y.h5+y.v5)-(x.h5+x.v5));
  return {aid,paths,boards,total:byBoard.size,kept:kept.length,lost:lost.length};
 }
