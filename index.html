@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.35</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.36</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -634,7 +634,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 }
 .adviceNote{font-size:13px;color:#5b6b80;margin:0}
 .adviceBack{justify-self:start}
-/* V12.50.35: all end boards of one aid, to pick one and see its steps */
+/* V12.50.36: all end boards of one aid, to pick one and see its steps */
 .finalsBox{display:grid;gap:10px}
 .finalsHead strong{display:block;font-size:17px}
 .finalsHead span{font-size:13px;color:#5b6b82}
@@ -676,7 +676,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.35</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.36</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -745,7 +745,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.35"></script>
+<script src="./solver-engine.js?v=12.50.36"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1429,7 +1429,7 @@ function renderSolution(data,host,solutionSet=data){
  host.append(overview,visuals,details);statHost=details;visualHost=visuals;
  const more=document.createElement('details');more.className='compactDetails analysisMetrics';
  const moreLabel=document.createElement('summary');moreLabel.textContent='Chi tiết điểm và chỉ số bàn';more.appendChild(moreLabel);
- // V12.50.35 (user): V10.6.0 shows only the score, the zones and the steps.
+ // V12.50.36 (user): V10.6.0 shows only the score, the zones and the steps.
  const lean=data.mode==='pattern';
  if(!lean)statHost.appendChild(more);
  const breakdown=data.clearing_groups||[];
@@ -1708,7 +1708,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.35',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.36',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1809,7 +1809,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.35')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.36')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -1948,7 +1948,7 @@ function adviceWinChances(advice){
   by[o.aid]=S.winChance(score+o.points,target,o.result.final_board.map(r=>r.map(Number)),aids);}
  return {target,by};
 }
-// V12.50.35 (user): in V10.6.0 the user sees every end board of an aid, picks one and gets its steps.
+// V12.50.36 (user): in V10.6.0 the user sees every end board of an aid, picks one and gets its steps.
 function remapSlots(res,slots){
  if(!res||!res.found||slots.length>=3)return res;
  for(const step of res.steps){
@@ -2004,10 +2004,7 @@ function renderFinals(res,ctx){
  head.append(Object.assign(document.createElement('strong'),{textContent:`${FINAL_NAMES[ctx.aid]} · ${fmt(res.total)} bàn cuối`}),
   Object.assign(document.createElement('span'),{textContent:`${fmt(good.length)} bàn ăn đường và đủ 3 vùng · ${fmt(res.kept)} bàn ăn đường · ${fmt(res.lost)} bàn mất chuỗi`}));
  box.appendChild(head);
- const hasNext=res.boards.some(b=>b.cutN!=null);
- if(!ctx.sort)ctx.sort=hasNext?'next':'points';
- box.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:'Bấm vào một bàn để xem đường đi. Dưới mỗi bàn: chỗ 3×3 / ngang 5 / dọc 5. '+
-  (ctx.sort==='next'?'Ít khay xấu nhất: với mỗi bàn, thử tất cả 20.825 khay có thể ra ở lượt sau. "cắt N": số khay không đặt hết được hoặc không ăn được đường — ít hơn đứng trước (chấm 60 bàn đủ 3 vùng nhiều điểm nhất). "kẹt M": số khay ăn được đường nhưng cách nào cũng mất vùng — ít hơn đứng trước (chấm 12 bàn ít cắt nhất). Rồi đến điểm.':'Nhiều điểm nhất: điểm, rồi đủ 3 vùng, rồi nhiều chỗ 3×3.')}));
+ box.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:'Bấm vào một bàn để xem đường đi. Dưới mỗi bàn: chỗ 3×3 / ngang 5 / dọc 5. Xếp theo điểm, rồi đủ 3 vùng, rồi nhiều chỗ 3×3.'}));
  if(!ctx.filter)ctx.filter=good.length?'good':res.kept?'chain':'all';
  const lists={good,chain:res.boards.filter(b=>b.chain),all:res.boards};
  const chips=document.createElement('div');chips.className='finalsChips';
@@ -2018,18 +2015,7 @@ function renderFinals(res,ctx){
   chips.appendChild(c);
  }
  box.appendChild(chips);
- if(hasNext){
-  const sorts=document.createElement('div');sorts.className='finalsChips';
-  for(const [k,label] of [['next','Ít khay xấu nhất'],['points','Nhiều điểm nhất']]){
-   const c=document.createElement('button');c.type='button';c.textContent='Xếp: '+label;
-   if(k===ctx.sort){c.className='on';c.setAttribute('aria-pressed','true');}
-   c.onclick=()=>{ctx.sort=k;ctx.shown=60;ctx.scroll=0;renderFinals(res,ctx);};
-   sorts.appendChild(c);
-  }
-  box.appendChild(sorts);
- }
- // "next": how often a 3×3 came next on boards of this kind, then points.
- const list=ctx.sort==='next'?lists[ctx.filter].slice().sort((a,b)=>(a.cutN??1e9)-(b.cutN??1e9)||(a.stuckN??1e9)-(b.stuckN??1e9)||b.points-a.points||b.zones-a.zones||b.e3-a.e3):lists[ctx.filter];
+ const list=lists[ctx.filter];
  if(ctx.filter==='all'&&res.lost>res.boards.length-res.kept)
   box.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:`Bàn mất chuỗi chỉ hiện ${fmt(res.boards.length-res.kept)} bàn nhiều điểm nhất trong ${fmt(res.lost)} bàn.`}));
  if(!list.length){box.appendChild(Object.assign(document.createElement('div'),{className:'notice',textContent:'Không có bàn nào.'}));return;}
@@ -2043,7 +2029,7 @@ function renderFinals(res,ctx){
   t.appendChild(miniBoard(b.rows.map(r=>[...r].map(ch=>ch==='1'))));
   t.appendChild(Object.assign(document.createElement('b'),{textContent:`#${k+1} · ${b.chain?'+'+fmt(b.points):'mất chuỗi'}`}));
   const tag=aidTag(b);
-  t.appendChild(Object.assign(document.createElement('small'),{textContent:`${b.e3} / ${b.h5} / ${b.v5}`+(b.cutN!=null?`\ncắt ${b.cutN.toLocaleString('vi-VN')}`+(b.stuckN!=null?` · kẹt ${b.stuckN.toLocaleString('vi-VN')}`:'')+` / ${b.trayN.toLocaleString('vi-VN')}`:'')+(tag?'\n'+tag:'')}));
+  t.appendChild(Object.assign(document.createElement('small'),{textContent:`${b.e3} / ${b.h5} / ${b.v5}`+(tag?'\n'+tag:'')}));
   t.lastChild.style.whiteSpace='pre-line';
   t.setAttribute('aria-label',`Bàn ${k+1}: ${b.points} điểm, ${b.zones}/3 vùng`);
   t.onclick=()=>{
@@ -2088,7 +2074,7 @@ function renderAdvice(advice,host){
   line.textContent='Tỉ lệ về '+win.target.toLocaleString('vi-VN')+': '+(recW!=null?pc(recW)+' nếu chọn '+names[rec]:'–')+
    (best&&best[0]!==rec&&recW!=null&&Math.round(best[1]*100)>Math.round(recW*100)?' · cao nhất '+pc(best[1])+' với '+names[best[0]]+' ('+winDiff(best[1],recW)+')':'');
   head.appendChild(line);}
- const v3=advice.mode==='pattern'; // V12.50.35: lean cards + all end boards (V2/V3 removed)
+ const v3=advice.mode==='pattern'; // V12.50.36: lean cards + all end boards (V2/V3 removed)
  const reasons=document.createElement('ul');reasons.className='adviceReasons';
  if(!v3)for(const reason of advice.reasons)reasons.appendChild(Object.assign(document.createElement('li'),{textContent:reason}));
  box.appendChild(reasons);
@@ -2177,7 +2163,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.35').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.36').catch(()=>{}));
 }
 </script>
 </body></html>

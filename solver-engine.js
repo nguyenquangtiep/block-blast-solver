@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.35';
+const VERSION='12.50.36';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2674,18 +2674,11 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  // Boards that lose the chain can run to 200,000 on an open board with an aid: send only the best few hundred.
  const kept=[],lost=[];for(const s of byBoard.values())(CHAIN(s)?kept:lost).push(s);
  lost.sort((x,y)=>y.score-x.score);
- // V12.50.35 (user): rank by tray counts over every tray the game can deal (20,825): fewest that cut the chain
- // (cannot place all 3, or no line cleared), then fewest kẹt (a line clears but every such play loses a zone).
- // Cut costs ~40 ms a board: the 60 highest-point boards that keep the 3 zones. Kẹt costs ~0.3 s: the 12 lowest-cut ones.
- const riskTop=kept.filter(st=>assess(st.lo,st.hi).met===3).sort((x,y)=>y.score-x.score).slice(0,60);
- for(const st of riskTop){const r=boardRisk(st);st.cutN=r.break_count;st.trayN=r.total;}
- riskTop.sort((x,y)=>x.cutN-y.cutN||y.score-x.score);
- for(const st of riskTop.slice(0,12))st.stuckN=zoneTrapRisk(st).trap_count;
  const boards=[];
  for(const s of [...kept,...lost.slice(0,lostLimit)]){const a=assess(s.lo,s.hi);
   boards.push({rows:gridFromMask(s).map(r=>r.map(v=>v?1:0).join('')),points:s.score,lines:s.lines,chain:CHAIN(s),
    zones:a.met,e3:a.count3,h5:a.countH,v5:a.countV,path:pathOf(s).map(x=>[x.type,x.i,x.r,x.c]),
-   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,cutN:s.cutN??null,stuckN:s.stuckN??null,trayN:s.trayN??null});}
+   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null});}
  boards.sort((x,y)=>y.chain-x.chain||y.points-x.points||y.zones-x.zones||y.e3-x.e3||(y.h5+y.v5)-(x.h5+x.v5));
  return {aid,paths,boards,total:byBoard.size,kept:kept.length,lost:lost.length};
 }
