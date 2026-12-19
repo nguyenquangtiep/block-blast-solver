@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.33';
+const VERSION='12.50.34';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2674,30 +2674,20 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  // Boards that lose the chain can run to 200,000 on an open board with an aid: send only the best few hundred.
  const kept=[],lost=[];for(const s of byBoard.values())(CHAIN(s)?kept:lost).push(s);
  lost.sort((x,y)=>y.score-x.score);
- // V12.50.33 (user): rank by every tray that holds a 3×3 (3×3 + any 2 pieces, weighted by piece frequency):
- // lowest chain-cut share first, then highest open share. 1225 trays per board, so only the 100 highest-point
- // boards that keep the 3 zones are scored.
- const sqTop=kept.filter(st=>assess(st.lo,st.hi).met===3).sort((x,y)=>y.score-x.score).slice(0,100);
- for(const st of sqTop)Object.assign(st,sq3Trays(st.lo,st.hi));
+ // V12.50.34 (user): rank by every tray the game can deal (20,825 trays, weighted by piece frequency): lowest
+ // chain-cut share first (cannot place all 3 or no line cleared), then highest open share (clears and keeps the 3 zones).
+ // Cut costs ~40 ms a board: the 60 highest-point boards that keep the 3 zones. Open costs ~0.3 s: the 10 lowest-cut ones.
+ const riskTop=kept.filter(st=>assess(st.lo,st.hi).met===3).sort((x,y)=>y.score-x.score).slice(0,60);
+ for(const st of riskTop){const r=boardRisk(st);st.trayCut=r.break_pct;}
+ riskTop.sort((x,y)=>x.trayCut-y.trayCut||y.score-x.score);
+ for(const st of riskTop.slice(0,10)){const r=zoneTrapRisk(st);st.trayOpen=100-r.break_pct-r.trap_pct;}
  const boards=[];
  for(const s of [...kept,...lost.slice(0,lostLimit)]){const a=assess(s.lo,s.hi);
   boards.push({rows:gridFromMask(s).map(r=>r.map(v=>v?1:0).join('')),points:s.score,lines:s.lines,chain:CHAIN(s),
    zones:a.met,e3:a.count3,h5:a.countH,v5:a.countV,path:pathOf(s).map(x=>[x.type,x.i,x.r,x.c]),
-   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,sq3Cut:s.sq3Cut??null,sq3Open:s.sq3Open??null});}
+   del:s.deleteInfo?[s.deleteInfo.deleted,s.deleteInfo.last?1:0]:null,cut:s.trayCut==null?null:Math.round(s.trayCut*10)/10,open:s.trayOpen==null?null:Math.round(s.trayOpen*10)/10});}
  boards.sort((x,y)=>y.chain-x.chain||y.points-x.points||y.zones-x.zones||y.e3-x.e3||(y.h5+y.v5)-(x.h5+x.v5));
  return {aid,paths,boards,total:byBoard.size,kept:kept.length,lost:lost.length};
-}
-// Every tray "3×3 + any 2 pieces" (repeats allowed), each weighted by how often its two other pieces are dealt.
-const SQ3_ID=CATALOG_SRC.indexOf('###|###|###');
-const SQ3_TRAYS=(()=>{const out=[];for(let a=0;a<CATALOG.length;a++)for(let b=a;b<CATALOG.length;b++){
- const ids=[SQ3_ID,a,b].sort((x,y)=>CATALOG[y].size-CATALOG[x].size||x-y);
- out.push({ids,w:CATALOG[a].weight*CATALOG[b].weight*(a===b?1:2)});}return out;})();
-const SQ3_TRAYS_W=SQ3_TRAYS.reduce((v,t)=>v+t.w,0);
-// Over those trays (weighted %): cut = cannot place all 3 or no line cleared (chain lost); open = clears and keeps the 3 zones.
-function sq3Trays(lo,hi,budget=20000){
- let cut=0,open=0;
- for(const t of SQ3_TRAYS){const o=bestOutcome(lo,hi,t.ids,budget);if(o<=0)cut+=t.w;else if(o>=2)open+=t.w;}
- return {sq3Cut:Math.round(cut*1000/SQ3_TRAYS_W)/10,sq3Open:Math.round(open*1000/SQ3_TRAYS_W)/10};
 }
 // Rebuilds one board of allFinals as a full step-by-step solution.
 function describePath(boardGrid,rawPieces,aid,path,del=null){
@@ -2727,7 +2717,7 @@ root.BlockPuzzleSolver={version:VERSION,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
- winChance,optionWinChance,winState:g=>{const m=maskFromGrid(g);return winState(m.lo,m.hi);},adviseAids,adviseAidList,adviseOption,allFinals,sq3Trays,describePath,adviseCombine,deleteFirst,pocketCells:g=>{const m=maskFromGrid(g);return pocketCells(m.lo,m.hi);},zoneSpareKey:g=>zoneSpareKey(maskFromGrid(g)),solve,samplePracticeTray,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
+ winChance,optionWinChance,winState:g=>{const m=maskFromGrid(g);return winState(m.lo,m.hi);},adviseAids,adviseAidList,adviseOption,allFinals,describePath,adviseCombine,deleteFirst,pocketCells:g=>{const m=maskFromGrid(g);return pocketCells(m.lo,m.hi);},zoneSpareKey:g=>zoneSpareKey(maskFromGrid(g)),solve,samplePracticeTray,maskFromGrid,gridFromMask,canonicalPiece,pointsForLines,assess,futureFit,place,placements,catalog:CATALOG_SRC,mcLevels:MC_LEVELS,mcPolicy:MC_POLICY,survivalCount,nextTurnStats,pieceWeights:CATALOG.map(p=>p.weight)};
 // V12.54/12.50.7: the page opened from a file (file://) cannot load solver-worker.js, so it builds a Blob worker from this source.
 root.BlockPuzzleSolver.engineSource=()=>'('+blockSolverEngine.toString()+')(self);';
 if(typeof module!=='undefined'&&module.exports)module.exports=root.BlockPuzzleSolver;

@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.33
+# Bộ giải Xếp Gạch V12.50.34
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.34:** cách xếp **Ít cắt chuỗi nhất** thử tất cả 20.825 khay có thể ra ở lượt sau (theo tần suất các khối), không chỉ khay có 3×3: tỉ lệ cắt chuỗi thấp hơn đứng trước (chấm 60 bàn đủ 3 vùng nhiều điểm nhất), rồi tỉ lệ thoáng cao hơn (chấm 10 bàn ít cắt nhất), rồi điểm.
 
 **V12.50.33:** lưới bàn cuối xếp mặc định theo **Ít cắt chuỗi nhất khi ra 3×3**, bỏ tỉ lệ ra 3×3 của V12.50.31–32. Với mỗi bàn, thử mọi khay có khối 3×3 (3×3 + 2 khối bất kỳ, 1.225 khay, theo tần suất các khối): tỉ lệ bị cắt chuỗi thấp hơn đứng trước, rồi tỉ lệ thoáng (ăn đường và đủ 3 vùng) cao hơn, rồi điểm. Chỉ chấm 100 bàn đủ 3 vùng nhiều điểm nhất.
 
