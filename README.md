@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.26
+# Bộ giải Xếp Gạch V12.50.27
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.27:** lưới bàn cuối có thêm cách xếp **Giống T Dung nhất** (mặc định): giữ chuỗi và số vùng trống trước, rồi điểm chấm theo mô hình đã học từ các ván của T Dung. Trên 15 lượt kiểm tra riêng, bàn thật đứng hạng 1 ở 8/15 lượt, top 5 ở 12/15. Nút **Nhiều điểm nhất** giữ cách xếp cũ.
 
 **V12.50.26:** bỏ chế độ Theo mẫu V2 và V3. Ở chế độ Theo mẫu (V10.6.0), thẻ Phân tích trợ chỉ còn bàn sau, điểm, cách đi, số đường ăn, vùng và chỗ trống, kèm nút **Xem tất cả bàn cuối**: liệt kê mọi bàn sau lượt của trợ đó (lọc: ăn đường + đủ 3 vùng / ăn đường / tất cả), bấm một bàn để ra đường đi từng bước.
 
