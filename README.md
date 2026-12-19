@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.34
+# Bộ giải Xếp Gạch V12.50.35
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.35:** cách xếp **Ít khay xấu nhất** dùng số khay thay cho tỉ lệ: trên tất cả 20.825 khay có thể ra, "cắt N" là số khay không đặt hết được hoặc không ăn được đường (chấm 60 bàn đủ 3 vùng nhiều điểm nhất), "kẹt M" là số khay ăn được đường nhưng cách nào cũng mất vùng (chấm 12 bàn ít cắt nhất). Xếp theo cắt ít nhất, rồi kẹt ít nhất, rồi điểm.
 
 **V12.50.34:** cách xếp **Ít cắt chuỗi nhất** thử tất cả 20.825 khay có thể ra ở lượt sau (theo tần suất các khối), không chỉ khay có 3×3: tỉ lệ cắt chuỗi thấp hơn đứng trước (chấm 60 bàn đủ 3 vùng nhiều điểm nhất), rồi tỉ lệ thoáng cao hơn (chấm 10 bàn ít cắt nhất), rồi điểm.
 
