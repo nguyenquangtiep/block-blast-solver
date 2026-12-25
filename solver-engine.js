@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.45';
+const VERSION='12.50.46';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2982,7 +2982,7 @@ function trayForecast(grid){
 }
 // "Về 30k": points of the move + worth of the next tray staying open, two trays ahead for the best boards.
 // Keeping the chain is mandatory (user, 2026-12-25): a board that loses it is used only when nothing keeps it.
-const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:12,deep:5,next:4,perTurn:500,usual:.55};
+const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:150,deep:12,next:4,perTurn:500,usual:.55};
 const routeStock=(win,aid)=>{const a=win?.aids||{single:3,bomb:3,delete:3},n=(a.single||0)+(a.bomb||0)+(a.delete||0);return aid==='none'?n:Math.max(1,n);};
 const routePrice=n=>n<=0?ROUTE.lastAid:n<=2?(ROUTE.aid+ROUTE.lastAid)/2:ROUTE.aid;
 function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){

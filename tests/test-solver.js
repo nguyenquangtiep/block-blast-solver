@@ -33,6 +33,9 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
   const none=s.adviseAids(board,tray,'route',{single:0,bomb:0,delete:0},'accurate',win);assert.deepEqual(none.options.map(x=>x.aid),['none']);}
  // a very open board leaves over 160,000 boards with an aid
  {const o=s.adviseOption(g(['........','........','........','........','##..##..','###.####','###.####','###.####']),[P('###'),P('#/#/#'),P('##/##')],'route','single','accurate',win);assert(o.found&&o.zones===3);}
+ // V12.50.46: turn 21989, the best Nhét board was 56th in the quick filter and got dropped
+ {const o=s.adviseOption(g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),[P('###/###/###'),P('#./##'),P('##/#.')],'route','single','accurate',{...win,score:21989});
+  assert.equal(o.points,616);assert(o.result.route.open>.999);}
  // the finish line comes first
  const d=real.find(x=>x.zones),near=s.adviseAids(g(d.board),d.tray.map(t=>P(t.replace(/\|/g,'/'))),'route',all,'accurate',{...win,score:29995});
  assert.equal(near.recommended,'none');assert(near.reasons[0].startsWith('Đủ điểm'));
