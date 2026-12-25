@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.46
+# Bộ giải Xếp Gạch V12.50.47
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.47:** mỗi lựa chọn trợ ghi “Dự kiến thả”: số lượt liên tiếp có thể còn thoáng nếu không dùng thêm trợ, ước lượng từ 200 lần chơi thử. Chỉ để tham khảo, cách chọn không đổi.
 
 **V12.50.46:** “Nên chọn” tính kỹ 150 bàn thay vì 12, và xét trước 2 khay cho 12 bàn đầu, nên ít bỏ sót bàn dễ thoáng nhất hơn. Mô phỏng chưa cho thấy tỉ lệ thắng tăng.
 

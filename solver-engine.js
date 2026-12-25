@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.46';
+const VERSION='12.50.47';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3013,6 +3013,21 @@ function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
  if(list.length>1&&first!==1){let top=-1e18;for(const x of list.slice(0,ROUTE.deep)){const v=x.f[2]+ahead(x.f[0],x.f[1]);if(v>top){top=v;best=x;}}}
  return result(best.f[4],first,best.one-price-(first===2?ROUTE.chain:0));
 }
+// How long the game keeps giving open trays from an end board (user, 2026-12-25): play on without aids, trays drawn with the
+// dealer's chances, until a tray cannot clear a line and keep the 3 zones. Information only; it does not change the pick.
+function openRun(grid,games=200,cap=10){
+ const D=trayDealer(),m=maskFromGrid(grid),L=m.lo|0,H=m.hi|0,deals=new Map(),moves=new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
+ const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+ const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
+ const move=(lo,hi,key)=>{const k=lo+','+hi+'|'+key;let r=moves.get(k);if(r!==undefined)return r;r=null;
+  let list=D.finals(lo,hi,key.split(',').map(Number)).filter(f=>f[3]&&D.zones(f[0],f[1]));
+  if(list.length>ROUTE.next){for(const f of list)f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);list=list.sort((x,y)=>y[5]-x[5]).slice(0,ROUTE.next);}
+  let top=-1e9;for(const f of list){const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1]);if(v>top){top=v;r=f;}}
+  moves.set(k,r);return r;};
+ let turns=0,two=0;
+ for(let i=0;i<games;i++){let lo=L,hi=H,n=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;lo=f[0];hi=f[1];}turns+=n;if(n>=2)two++;}
+ return {turns:turns/games,two:two/games};
+}
 function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
  const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice);
  if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
@@ -3036,7 +3051,7 @@ function routeCombine(options){
  }
  return {mode,options,recommended:pick.aid,reasons};
 }
-root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,
+root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,openRun,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
