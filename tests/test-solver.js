@@ -14,6 +14,29 @@ const board = [
 '.###..##',
 ].map(row=>[...row].map(c=>c==='#'));
 const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]];
+// V12.50.44: the trays that can come next and the "Về 30k" choice.
+{
+ const g=rows=>rows.map(r=>[...r].map(c=>c==='#')),P=src=>src.split('/').flatMap((r,i)=>[...r].flatMap((c,j)=>c==='#'?[[i,j]]:[]));
+ const sum=f=>f.trays.reduce((a,t)=>a+t.chance,0);
+ // recorded turns: the real tray must be in the list
+ const real=require('./dealer-turns.json');
+ for(const d of real){const f=s.trayForecast(g(d.board));assert.equal(f.zones,d.zones);assert(Math.abs(sum(f)-1)<1e-9);
+  assert.equal(f.ok+f.trap+f.cut+f.dead,f.total);assert(f.trays.some(t=>t.pieces.slice().sort().join()===d.tray.slice().sort().join()));
+  assert.deepEqual(s.trayForecast(g(d.board)),f);}
+ const win={score:20000,target:30000,aids:{single:3,bomb:3,delete:3}},all={single:1,bomb:1,delete:1};
+ for(const d of real){const board=g(d.board),tray=d.tray.map(t=>P(t.replace(/\|/g,'/'))),a=s.adviseAids(board,tray,'route',all,'accurate',win),o=a.options.find(x=>x.aid===a.recommended);
+  if(!o)continue;
+  assert.deepEqual(o.result.steps[0].before_board,board);assert.deepEqual(o.result.steps.at(-1).board,o.result.final_board);
+  // keeping the chain is mandatory, and no aid is spent when a free move keeps the chain and the 3 zones
+  if(a.options.some(x=>x.found&&x.keepsChain))assert(o.keepsChain);
+  const free=a.options.find(x=>x.aid==='none');if(free.found&&free.keepsChain&&free.zones===3)assert.equal(a.recommended,'none');
+  const none=s.adviseAids(board,tray,'route',{single:0,bomb:0,delete:0},'accurate',win);assert.deepEqual(none.options.map(x=>x.aid),['none']);}
+ // a very open board leaves over 160,000 boards with an aid
+ {const o=s.adviseOption(g(['........','........','........','........','##..##..','###.####','###.####','###.####']),[P('###'),P('#/#/#'),P('##/##')],'route','single','accurate',win);assert(o.found&&o.zones===3);}
+ // the finish line comes first
+ const d=real.find(x=>x.zones),near=s.adviseAids(g(d.board),d.tray.map(t=>P(t.replace(/\|/g,'/'))),'route',all,'accurate',{...win,score:29995});
+ assert.equal(near.recommended,'none');assert(near.reasons[0].startsWith('Đủ điểm'));
+}
 function checkSteps(result,origin){
  assert.equal(result.complete,true);assert.equal(result.steps.filter(x=>x.type==='piece').length,3);
  assert.deepEqual(result.steps[0].before_board,origin);

@@ -1,6 +1,22 @@
-# Bộ giải Xếp Gạch V12.50.36
+# Bộ giải Xếp Gạch V12.50.44
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.44:** thêm chế độ “Về 30k” (mặc định). Khay lượt sau được tính theo luật chia khối của game ở mức khó nhất: thường chỉ khoảng 9 khay có thể ra. “Nên chọn” bắt buộc giữ chuỗi, ưu tiên đủ 3 vùng, để dành trợ, và xét trước 2 khay. Trang chi tiết vẽ các khay dễ ra và ghi thoáng / kẹt / cắt / không đặt nổi. Tool không biết trước khay thật.
+
+**V12.50.43:** loại được nhiều khối hơn (khoảng 12 khối mỗi bàn). Khi 3×3 gần như chắc ra, tool xét thêm từng khối đi cùng 3×3 và loại khối làm bàn thoáng. Khay thật nằm trong số khay còn lại ở 363/393 lượt đã ghi. Trang chi tiết ghi rõ khi chỉ tính các khay có 3×3.
+
+**V12.50.42:** loại khối chính xác hơn, học lại từ 393 lượt bàn đủ vùng của 34 ván. Chỉ loại khối tự ăn được mà bàn còn từ 4 chỗ 3×3 trở lên; nếu chính 3×3 ăn được mà vẫn đủ vùng thì loại mọi khối làm được như vậy. Khay thật nằm trong số khay còn lại ở 381/393 lượt (luật cũ 344/393).
+
+**V12.50.41:** bỏ phần trăm khay xấu, chỉ còn số khay cắt, số khay kẹt và tổng số khay. Thứ tự bàn không đổi.
+
+**V12.50.40:** lưới bàn cuối có nút chọn mốc điểm (300, 600, 1k2…). Chỉ đếm và hiện các bàn của mốc đang chọn, mở đầu ở mốc cao nhất.
+
+**V12.50.39:** lưới bàn cuối chia theo mốc điểm, cao xuống thấp. Trong mỗi mốc, bàn có tỉ lệ khay xấu (cắt + kẹt) thấp nhất đứng trước. Dưới mỗi bàn chỉ còn số khay cắt và số khay kẹt; bỏ chỗ trống và dự báo 3×3. Mốc có quá nhiều bàn thì đếm trước 150 bàn thoáng nhất.
+
+**V12.50.38:** với mỗi bàn sau khi đặt, loại các khối game thường không ra trên bàn đó rồi đếm trong số khay còn lại: bao nhiêu khay cắt chuỗi, bao nhiêu khay kẹt (ăn được nhưng mất vùng). Trang từng bước vẽ các khối bị loại. Khay thật nằm trong số khay còn lại ở 336/385 lượt đã ghi. Thứ tự gợi ý nước không đổi.
+
+**V12.50.37:** mỗi bàn sau khi đặt ghi khả năng khay kế có khối 3×3: gần như chắc ra (99%), có thể ra (67%), gần như không ra (2%), hoặc chưa rõ khi bàn thiếu vùng. Số liệu từ 557 lượt thật. Thứ tự gợi ý nước không đổi.
 
 **V12.50.36:** bỏ phần đếm khay (cắt / kẹt) trong lưới bàn cuối; lưới xếp theo điểm, rồi đủ 3 vùng, rồi nhiều chỗ 3×3.
 

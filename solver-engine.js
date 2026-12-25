@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.36';
+const VERSION='12.50.44';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2270,6 +2270,7 @@ function solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices){
 }
 function solve(boardGrid,rawPieces,mode='default',assist='none',search='accurate',progress,deleteChoice='auto',options={}){
  if(mode==='pattern3'||mode==='pattern2')return {...classic106.solve(boardGrid,rawPieces,'score',assist,search,progress,deleteChoice,{...options,patternV2:true,patternV3:mode==='pattern3'}),mode};
+ if(mode==='route')return routeSolve(boardGrid,rawPieces,assist,options?.win,deleteChoice);
  if(mode==='pattern'){const r=classic106.solve(boardGrid,rawPieces,'score',assist,search,progress,deleteChoice,options);return {...r,mode,classicVersion:classic106.version};}
  if(mode==='open-3'||mode==='open-6')mode='open-space';
  if(mode==='tdung')mode='safe'; // V12.47: the old "Giống tool khác" mode was replaced
@@ -2420,6 +2421,7 @@ function adviseAids(boardGrid,rawPieces,mode='default',available={single:1,bomb:
  return adviseCombine(boardGrid,options,mode,available,win);
 }
 function adviseCombine(boardGrid,options,mode='default',available={single:1,bomb:1,delete:1},win=null){
+ if(mode==='route')return routeCombine(options.filter(o=>o.aid==='none'||available[o.aid]>0));
  if(['pattern','pattern2','pattern3'].includes(mode))return {mode,options:options.filter(o=>o.aid==='none'||available[o.aid]>0),recommended:null,reasons:[(mode==='pattern3'?'Theo mẫu V3':mode==='pattern2'?'Theo mẫu V2':'V10.6.0')+' · Tự chọn phương án đặt gạch bên dưới.']};
  const start=maskFromGrid(boardGrid),startNear=assess(start.lo,start.hi).nearLines;
  // V12.50.10 "Về 30k": the aid with the best chance to reach the target (a lost chain counts as 0), then the cheaper aid.
@@ -2660,7 +2662,8 @@ function winChance(score,target,board,aids={}){
 // V12.50.27 (user): every end board of one aid choice, so the user can look at all of them and pick one.
 // Exhaustive (no beam). One entry per distinct end board, keeping the highest-scoring way to reach it.
 const CHAIN=s=>s.linePts>0||!!(s.deleteInfo&&s.deleteInfo.last);
-function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
+// Every end board of one aid: Map key -> best state (chain kept first, then points).
+function collectFinals(boardGrid,rawPieces,aid){
  if(!['none','bomb','single','delete'].includes(aid))throw Error('Chế độ trợ không hợp lệ.');
  if(!Array.isArray(rawPieces)||rawPieces.length<1||rawPieces.length>3)throw Error('Cần nhập 1–3 khối.');
  if(aid==='delete'&&rawPieces.length!==3)throw Error('Trợ Xóa yêu cầu đúng 3 khối được cho.');
@@ -2671,6 +2674,10 @@ function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
  if(aid==='bomb'||aid==='single')solveAssisted(board,pieces,aid,'open-space',Infinity,null,add);
  else if(aid==='delete')collectDeleteBoards(board,pieces,[0,1,2],{add});
  else solveOrdinary(board,pieces,'open-space',Infinity,null,add);
+ return {byBoard,paths};
+}
+function allFinals(boardGrid,rawPieces,aid='none',lostLimit=300){
+ const {byBoard,paths}=collectFinals(boardGrid,rawPieces,aid);
  // Boards that lose the chain can run to 200,000 on an open board with an aid: send only the best few hundred.
  const kept=[],lost=[];for(const s of byBoard.values())(CHAIN(s)?kept:lost).push(s);
  lost.sort((x,y)=>y.score-x.score);
@@ -2706,7 +2713,330 @@ function describePath(boardGrid,rawPieces,aid,path,del=null){
   ctx:{hasCombo:false,forceAid:true,mc:MC_LEVELS.accurate},visited:0,exact:true,
   aidNote:del?(del[1]?'Đặt hai khối rồi xóa khối cuối.':`Xóa khối ${del[0]+1} trước rồi đặt hai khối còn lại.`):''});
 }
-root.BlockPuzzleSolver={version:VERSION,
+// V12.50.44: the tray dealer at the game's hardest level, rewritten from the rules in the public game page (2026-12-25).
+// It matches 566 of 571 recorded deals. Given a board it lists the trays that can come next with their chances.
+// No random seed is read from the game: every tray listed here is only a possibility.
+// Built by analysis/build_release_dealer.py; boards are two signed 32-bit halves, bit r*8+c.
+function makeTrayDealer(){
+const SHAPES={
+ "11_1":[1],"11_2":[1,2],"11_3":[2,1],"11_4":[1,2,4],"11_5":[4,2,1],"21_1":[3],"12_1":[1,1],"31_1":[7],"13_1":[1,1,1],
+ "41_1":[15],"14_1":[1,1,1,1],"51_1":[31],"15_1":[1,1,1,1,1],"22_1":[2,3],"22_2":[3,2],"22_3":[1,3],"22_4":[3,1],
+ "22_5":[6,3],"22_6":[3,6],"22_7":[2,3,1],"22_8":[1,3,2],"22_9":[3,3],"32_1":[4,7],"32_2":[1,7],"32_3":[7,4],"32_4":[7,1],
+ "32_5":[2,7],"32_6":[7,2],"32_7":[7,7],"23_1":[3,1,1],"23_2":[1,1,3],"23_3":[3,2,2],"23_4":[2,2,3],"23_5":[1,3,1],
+ "23_6":[2,3,2],"23_7":[3,3,3],"33_1":[4,4,7],"33_2":[7,4,4],"33_3":[1,1,7],"33_4":[7,1,1],"33_5":[7,7,7],
+ "32_8":[5,7],"32_9":[7,5],"23_8":[3,1,3],"23_9":[3,2,3],"33_6":[2,2,7],"33_7":[7,2,2],"33_8":[1,7,1],"33_9":[4,7,4]};
+const NAMES=Object.keys(SHAPES), ID=Object.fromEntries(NAMES.map((n,i)=>[n,i]));
+const ids=s=>s.split(" ").map(x=>{if(!(x in ID))throw Error(x);return ID[x];});
+const P=NAMES.map(n=>{
+  const sh=SHAPES[n],w=Math.max(...sh).toString(2).length,h=sh.length,at=(r,c)=>sh[r]>>(w-1-c)&1;
+  const row={},col={};let rr=0,cr=0,cells=0;
+  for(let r=0;r<h;r++){let runs=[],s=-1;for(let c=0;c<=w;c++){if(c<w&&at(r,c)){cells++;if(s<0)s=c;}else if(s>=0){runs.push([s,c-s]);s=-1;}}
+    for(const[,l]of runs)rr=Math.max(rr,l);if(runs.length===1)(row[runs[0][1]]=row[runs[0][1]]||[]).push([-r,-runs[0][0]]);}
+  for(let c=0;c<w;c++){let runs=[],s=-1;for(let r=0;r<=h;r++){if(r<h&&at(r,c)){if(s<0)s=r;}else if(s>=0){runs.push([s,r-s]);s=-1;}}
+    for(const[,l]of runs)cr=Math.max(cr,l);if(runs.length===1)(col[runs[0][1]]=col[runs[0][1]]||[]).push([-runs[0][0],-c]);}
+  return{n,sh,w,h,cells,row,col,rr,cr,count:Object.keys(row).length+Object.keys(col).length,str:sh.map(v=>v.toString(2).padStart(w,"0").replace(/1/g,"#").replace(/0/g,".")).join("/")};
+});
+const B33=ID["33_5"],H5=ID["51_1"],V5=ID["15_1"];
+const T3=ids("32_1 32_2 32_3 32_4 32_5 32_6"),U3=ids("23_1 23_2 23_3 23_4 23_5 23_6"),L2=ids("22_1 22_2 22_3 22_4");
+const FILL={row:{1:[...ids("12_1 13_1 11_2 11_3"),...L2,...ids("22_7 22_8"),...T3,...U3],2:[ID["21_1"],...L2,...ids("22_5 22_6 22_7 22_8 22_9"),...U3],3:[...T3,ID["31_1"]],4:[ID["41_1"]],5:[H5]},
+ col:{1:[...ids("21_1 31_1"),...L2,...ids("11_2 11_3 22_5 22_6"),...T3,...U3],2:[ID["12_1"],...L2,...ids("22_5 22_6 22_7 22_8 22_9"),...T3],3:[ID["13_1"],...U3],4:[ID["14_1"]],5:[V5]}};
+const C33=ids("33_1 33_2 33_3 33_4"),X33=ids("33_6 33_7 33_8 33_9"),U5=ids("32_8 32_9 23_8 23_9"),DG=ids("11_4 11_5");
+const REQ={row:[...T3,...ids("31_1 32_7 32_8 32_9"),...C33,B33,...X33],col:[...U3,...ids("23_8 23_9 13_1 23_7"),...C33,B33,...X33]};
+const SP22=[...L2,...ids("22_5 22_6 22_7 22_8 22_9")];
+const BREAK=[B33,...C33,...X33,...U5,...DG,...ids("23_7 32_7 22_5 22_6 22_7 22_8"),...U3,...T3,ID["22_9"]];
+const HARDSET=[...BREAK.slice().reverse(),H5,V5];
+
+function make(rnd){
+  const ri=(a,b)=>Math.floor(rnd()*(b-a+1))+a;
+  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const can=(p,r,c,b)=>{const q=P[p];if(r<0||c<0||c+q.w>8||r+q.h>8)return false;for(let i=0;i<q.h;i++)if(q.sh[i]<<(8-c-q.w)&b[r+i])return false;return true;};
+  const put=(p,pos,b)=>{const q=P[p];for(let i=0;i<q.h;i++)b[pos[0]+i]|=q.sh[i]<<(8-pos[1]-q.w);};
+  const full=b=>{const rows=[],cols=[];let a=255;for(let r=0;r<8;r++){if(b[r]===255)rows.push(r);a&=b[r];}for(let c=0;c<8;c++)if(a>>(7-c)&1)cols.push(c);return{rows,cols,n:rows.length+cols.length};};
+  const clear=(f,b)=>{let m=255;for(const c of f.cols)m&=~(1<<(7-c));for(let r=0;r<8;r++)b[r]&=m;for(const r of f.rows)b[r]=0;};
+  function info(b){
+    const row=[],col=[],rc=Array(8).fill(0),cc=Array(8).fill(0);let rm=0,cm=0,tot=0;const u=Array(8).fill(null);
+    const pr=x=>{row.push(x);rm=Math.max(rm,x.n);rc[x.r]++;},pc=x=>{col.push(x);cm=Math.max(cm,x.n);cc[x.c]++;};
+    for(let r=0;r<8;r++){let o=null;for(let c=0;c<8;c++)if(b[r]>>(7-c)&1){if(o){pr(o);o=null;}if(u[c]){pc(u[c]);u[c]=null;}}else{tot++;if(o)o.n++;else o={r,c,n:1};if(u[c])u[c].n++;else u[c]={r,c,n:1};}if(o)pr(o);}
+    for(let c=0;c<8;c++)if(u[c])pc(u[c]);
+    return{row,col,rc,cc,rm,cm,tot};
+  }
+  const line=(d,s)=>d==="row"?s.r:s.c, cnt=(d,i,s)=>d==="row"?i.rc[s.r]:i.cc[s.c];
+  const gaps=(d,i,k,f)=>i[d].filter(s=>cnt(d,i,s)===k&&f(s.n));
+  const fillAll=(p,s,d,b,one)=>{const t=P[p][d][s.n];if(!t)return[];const o=[];for(const[a,c]of t)if(can(p,s.r+a,s.c+c,b)){o.push([s.r+a,s.c+c]);if(one)break;}return o;};
+  const fill1=(p,s,d,b)=>fillAll(p,s,d,b,true)[0]||null;
+  function slide(p,s,d,b,one){const q=P[p],k=d==="row"?q.rr:q.cr;if(s.n<k)return[];const o=[];for(const[a,c]of q[d][k])for(let t=0;t<=s.n-k;t++){const x=d==="row"?[s.r+a,s.c+c+t]:[s.r+a+t,s.c+c];if(can(p,x[0],x[1],b)){o.push(x);if(one)return o;}}return o;}
+  function places(p,b,i,one){
+    const q=P[p];if(q.rr>i.rm||q.cr>i.cm)return[];
+    const sel=(d,k)=>i[d].filter(s=>s.n>=k).map((s,j)=>[s,j]).sort((x,y)=>x[0].n-y[0].n||x[1]-y[1]).map(x=>x[0]);
+    const cost=(d,k,l)=>l.reduce((a,s)=>a+(s.n-k)*q[d][k].length,0);let d,l;
+    if(q.rr>q.cr){d="row";l=sel("row",q.rr);}else if(q.rr<q.cr){d="col";l=sel("col",q.cr);}
+    else{const a=sel("row",q.rr),c=sel("col",q.cr);if(cost("row",q.rr,a)<=cost("col",q.cr,c)){d="row";l=a;}else{d="col";l=c;}}
+    const o=[],h=new Set();for(const s of l){for(const x of slide(p,s,d,b,one)){const k=x[0]*8+x[1];if(!h.has(k)){h.add(k);o.push(x);}}if(one&&o.length)break;}return o;
+  }
+  const first=(p,b,i)=>places(p,b,i,true)[0]||null;
+  const canClear=(p,b,i)=>gaps("row",i,1,n=>P[p].row[n]).some(s=>fill1(p,s,"row",b))||gaps("col",i,1,n=>P[p].col[n]).some(s=>fill1(p,s,"col",b));
+  function noClear(b,i,bl=BREAK,z){
+    const R=i.row.filter(s=>!(z&&(z[0]>0&&s.r<z[0]||z[2]>0&&s.r>z[2]))&&i.rc[s.r]===1&&s.n<6),C=i.col.filter(s=>!(z&&(z[1]>0&&s.c<z[1]||z[3]>0&&s.c>z[3]))&&i.cc[s.c]===1&&s.n<6);
+    return bl.filter(p=>!R.some(s=>fill1(p,s,"row",b))&&!C.some(s=>fill1(p,s,"col",b)));
+  }
+  function hug(p,b,i){
+    const o=[],h=new Set();
+    for(const d of["row","col"]){const t=P[p][d],k=Object.keys(t).map(Number),lo=Math.min(...k),hi=Math.max(...k),l=[],two=[],mx={};
+      for(const s of i[d]){const n=cnt(d,i,s);if(n===1){if(s.n<=3+hi&&s.n>=1+lo)l.push(s);}else if(n===2){const q=line(d,s);mx[q]=Math.max(mx[q]||0,s.n);two.push(s);}}
+      for(const s of two)if(mx[line(d,s)]<=3&&t[s.n])l.push(s);
+      for(const s of l){const c=[];for(const e of k){if(e===s.n)c.push(s);if(e<s.n){c.push({...s,n:e});c.push(d==="row"?{r:s.r,c:s.c+s.n-e,n:e}:{r:s.r+s.n-e,c:s.c,n:e});}}
+        for(const s2 of c)for(const x of fillAll(p,s2,d,b)){const q=x[0]*8+x[1];if(!h.has(q)){h.add(q);o.push(x);}}}}
+    return o;
+  }
+  function anyPiece(b,i,ok){
+    if(i.rm===1&&i.cm===1){const s=i.row.find(s=>s.n===1);return[ID["11_1"],[s.r,s.c]];}
+    if(i.rm<=2&&i.cm<=2){const d0=[];if(i.rm===2)d0.push("row");if(i.cm===2)d0.push("col");const d=d0[ri(0,d0.length-1)],n=i[d].filter(s=>s.n===2),l=SP22.slice();shuf(l);shuf(n);
+      for(const s of n)for(const p of l){const x=slide(p,s,d,b,true);if(x.length)return[p,x[0]];}
+      return[d==="row"?ID["21_1"]:ID["12_1"],[n[0].r,n[0].c]];}
+    const d0=[];if(i.rm>2)d0.push("row");if(i.cm>2)d0.push("col");const d=d0[ri(0,d0.length-1)],l=i[d].filter(s=>s.n>=3),s=l[ri(0,l.length-1)],u=[...REQ[d],ID["22_9"]];shuf(u);
+    let alt=null;for(const p of u){if(ok&&alt&&!ok.includes(p))continue;const x=slide(p,s,d,b,true);if(x.length){if(!ok||ok.includes(p))return[p,x[0]];alt=[p,x[0]];}}
+    return alt;
+  }
+  const small=[...REQ.row,...REQ.col].filter(p=>P[p].cells<=4);
+  function easy(b0){let b=b0.slice(),o=[];while(o.length<3){const x=anyPiece(b,info(b),small);o.push(x[0]);put(x[0],x[1],b);}return o;}
+  function roomy(b,i,l){shuf(l);for(const p of l){const x=places(p,b,i);if(x.length>1)return[p,x[0]];}return null;}
+  function dull(b0,i,l){l=l||noClear(b0,i);let b=b0.slice(),o=[];while(o.length<3){const x=roomy(b,i,l)||anyPiece(b,i,l);put(x[0],x[1],b);i=info(b);o.push(x[0]);}return o;}
+  function bigFirst(b,i){
+    if(i.rm<3&&i.cm<3)return easy(b);
+    const s=noClear(b,i).filter(p=>first(p,b,i));if(!s.length)return easy(b);
+    const c=ids("33_5 32_7 23_7");
+    for(let n=0;n<s.length;n++){const r=s[n];let l=s.slice(n);const u=hug(r,b,i),B=[],I=[];let dead=false;
+      for(const t of u){const e=b.slice();put(r,t,e);const f=info(e);B.push(e);I.push(f);l=noClear(e,f,l,[t[0],t[1],t[0]+P[r].h,t[1]+P[r].w]);if(!l.length){dead=true;break;}}
+      if(c.includes(r))l=l.filter(p=>!c.includes(p));if(!l.length)continue;
+      if(!u.length){const e=first(r,b,i);if(!e)continue;const t=b.slice();put(r,e,t);B.push(t);I.push(info(t));}
+      l.reverse();
+      for(let o=0;o<B.length;o++)for(let k=0;k<l.length;k++)for(const x of places(l[k],B[o],I[o])){const e=B[o].slice();put(l[k],x,e);const f=info(e),q=shuf(l.slice(k)).find(p=>first(p,e,f));if(q!==undefined)return[r,l[k],q];}
+    }
+    return dull(b,i,s);
+  }
+  function trap33(b,i){
+    let big=HARDSET.slice();const pl=shuf(places(B33,b,i)),A=[];
+    for(const e of pl){const o=b.slice();put(B33,e,o);clear(full(o),o);const f=info(o);A.push([e,o,f]);big=big.filter(p=>!first(p,o,f));}
+    if(!big.length)return null;
+    const G={};
+    for(const[e,o,f]of A)for(const d of["row","col"])for(const s of gaps(d,f,1,n=>n<4)){const at=line(d,s),z=d==="row"?e[0]:e[1],thru=at>=z&&at<z+3;
+      for(const p of FILL[d][s.n]){const w=fillAll(p,s,d,o);if(!w.length)continue;const g=G[p]=G[p]||{w:new Set(),s:new Set()};
+        for(const x of w){const a=o.slice();put(p,x,a);clear(full(a),a);const m=info(a);for(const q of big)if(first(q,a,m)){if(thru){if(!g.s.has(q))g.w.add(q);}else{g.w.delete(q);g.s.add(q);}}}}}
+    const k=shuf(Object.keys(G).map(Number));for(const p of k){const l=[...G[p].w].sort((a,b)=>a-b);if(l.length)return[p,B33,l[ri(0,l.length-1)]];}
+    return null;
+  }
+  const single=i=>({row:gaps("row",i,1,n=>n<6),col:gaps("col",i,1,n=>n<6)});
+  function solo(p,b,sg,memo,big){
+    if(memo[p])return memo[p];const m=memo[p]={canClear:false,big};
+    for(const d of["row","col"])for(const s of sg[d]){const l=fillAll(p,s,d,b);if(l.length){m.canClear=true;for(const x of l){const t=b.slice();put(p,x,t);clear(full(t),t);const f=info(t);m.big=m.big.filter(q=>!first(q,t,f));}}if(!m.big.length)return m;}
+    return m;}
+  function pairLine(b,i,big){
+    const sg=single(i),memo={},PM={},CM={},RM={},g=[],w=[];
+    const two=d=>{const m={};for(const s of gaps(d,i,2,n=>n<=3))(m[line(d,s)]=m[line(d,s)]||[]).push(s);return Object.values(m).filter(t=>t.length>1).map(spaces=>({d,spaces}));};
+    const near=(b2,p,pos,all)=>{const q=P[p],o=[],i2=info(b2);for(const s of i2.row)if((all||s.r>=pos[0]&&s.r<pos[0]+q.h)&&i2.rc[s.r]===1&&s.n<4)o.push([s,"row"]);for(const s of i2.col)if((all||s.c>=pos[1]&&s.c<pos[1]+q.w)&&i2.cc[s.c]===1&&s.n<4)o.push([s,"col"]);return o;};
+    const cut=(L,p,bg)=>{let n=bg;for(const{b:o,s}of L)for(const[sp,d]of s){for(const x of fillAll(p,sp,d,o)){const t=o.slice();put(p,x,t);clear(full(t),t);const f=info(t);n=n.filter(q=>!first(q,t,f));if(!n.length)return n;}}return n;};
+    const clr=p=>{if(CM[p])return CM[p];const c=[];for(const d of["row","col"])for(const s of gaps(d,i,1,n=>P[p][d][n]))for(const x of fillAll(p,s,d,b)){const o=b.slice();put(p,x,o);const f=full(o);if(f.n){clear(f,o);c.push({b:o,s:near(o,p,x,true)});}}return CM[p]=c;};
+    const plc=p=>{if(PM[p])return PM[p];const c=[];for(const x of hug(p,b,i)){const o=b.slice();put(p,x,o);c.push({b:o,s:near(o,p,x)});const f=full(o);if(f.n){const z=o.slice();clear(f,z);c.push({b:z,s:near(z,p,x)});}}return PM[p]=c;};
+    const rem=(e,o,bg)=>{const k=e+"_"+o;if(RM[k])return RM[k];let f=cut([...plc(e),...clr(e)],o,bg);if(f.length)f=cut(clr(o),e,f);return RM[k]=RM[o+"_"+e]=f;};
+    const inter=(a,c)=>a.filter(x=>c.includes(x));
+    const least=l=>{const m=Math.min(...l.map(p=>P[p].cells)),o=l.filter(p=>P[p].cells===m);return o[ri(0,o.length-1)];};
+    const yes=[],no=[];for(const e of[...two("row"),...two("col")]){const t=b.slice(),o=line(e.d,e.spaces[0]);clear(e.d==="row"?{rows:[o],cols:[]}:{rows:[],cols:[o]},t);const f=info(t),l=big.filter(p=>first(p,t,f));(l.length?yes:no).push({...e,l});}
+    shuf(yes);shuf(no);
+    for(const n of[...yes,...no]){const d=n.d,[E,W]=n.spaces;
+      for(const p of FILL[d][E.n]){if(!fill1(p,E,d,b))continue;const v=solo(p,b,sg,memo,big);if(!v.big.length)continue;
+        for(const q of FILL[d][W.n]){if(!fill1(q,W,d,b))continue;const z=solo(q,b,sg,memo,big);let x=inter(v.big,z.big);if(!x.length)continue;x=rem(p,q,x);if(x.length){const t=inter(n.l,x);if(t.length)return[p,q,least(t)];if(!w.length)w.push(p,q,least(x));}}}}
+    return w.length?w:null;
+  }
+  function impossible(b,i){
+    const o=[...BREAK,H5,V5].filter(p=>!first(p,b,i));if(!o.length)return trap33(b,i)||bigFirst(b,i);
+    if(o.some(p=>p!==H5&&p!==V5)){const x=pairLine(b,i,o);if(x)return x;}
+    const c=[...BREAK,ID["31_1"],ID["13_1"]].filter(p=>!o.includes(p)).filter(p=>BREAK.includes(p)||first(p,b,i)),l=noClear(b,i,c);
+    const t=[...c.filter(p=>!l.includes(p)),...NAMES.map((_,k)=>k).filter(p=>!BREAK.includes(p)&&!o.includes(p))];
+    for(const p of t){let k=o.slice();for(const d of["row","col"])for(const s of gaps(d,i,1,n=>P[p][d][n]))for(const x of fillAll(p,s,d,b)){const n=b.slice();put(p,x,n);clear(full(n),n);const f=info(n);k=k.filter(q=>!first(q,n,f));}
+      if(k.length)return[p,k[ri(0,k.length-1)],k[ri(0,k.length-1)]];}
+    const pick=a=>a[ri(0,a.length-1)];return[pick(l),pick(o),pick(o)];
+  }
+  function deal(b){const i=info(b);return i.tot/64>.7?bigFirst(b,i):impossible(b,i);}
+  function distTrap(b,i){
+    let big=HARDSET.slice();const pl=places(B33,b,i),A=[];
+    for(const e of pl){const o=b.slice();put(B33,e,o);clear(full(o),o);const f=info(o);A.push([e,o,f]);if(big.length)big=big.filter(p=>!first(p,o,f));}
+    if(!big.length)return null;const G={};
+    for(const[e,o,f]of A)for(const d of["row","col"])for(const s of gaps(d,f,1,n=>n<4)){const at=line(d,s),z=d==="row"?e[0]:e[1],thru=at>=z&&at<z+3;
+      for(const p of FILL[d][s.n]){const w=fillAll(p,s,d,o);if(!w.length)continue;const g=G[p]=G[p]||{w:new Set(),s:new Set()};
+        for(const x of w){const a=o.slice();put(p,x,a);clear(full(a),a);const m=info(a);for(const q of big){if(g.s.has(q)||thru&&g.w.has(q))continue;if(first(q,a,m)){if(thru)g.w.add(q);else{g.w.delete(q);g.s.add(q);}}}}}}
+    const k=Object.keys(G).map(Number).filter(p=>G[p].w.size);if(!k.length)return null;const M=new Map();
+    for(const p of k)for(const q of G[p].w)add(M,[p,B33,q],1/k.length/G[p].w.size);return M;
+  }
+  function add(M,t,p){const k=t.slice().sort((x,y)=>x-y).join();M.set(k,(M.get(k)||0)+p);}
+  function distBig(b,i){
+    if(i.rm<3&&i.cm<3)return null;const s=noClear(b,i).filter(p=>first(p,b,i));if(!s.length)return null;const c=[B33,ID["32_7"],ID["23_7"]];
+    for(let n=0;n<s.length;n++){const r=s[n];let l=s.slice(n);const u=hug(r,b,i),B=[],I=[];
+      for(const t of u){const e=b.slice();put(r,t,e);const f=info(e);B.push(e);I.push(f);l=noClear(e,f,l,[t[0],t[1],t[0]+P[r].h,t[1]+P[r].w]);if(!l.length)break;}
+      if(c.includes(r))l=l.filter(p=>!c.includes(p));if(!l.length)continue;
+      if(!u.length){const e=first(r,b,i);if(!e)continue;const t=b.slice();put(r,e,t);B.push(t);I.push(info(t));}
+      l.reverse();
+      for(let o=0;o<B.length;o++)for(let k=0;k<l.length;k++)for(const x of places(l[k],B[o],I[o])){const e=B[o].slice();put(l[k],x,e);const f=info(e),q=l.slice(k).filter(p=>first(p,e,f));if(q.length){const M=new Map();for(const p of q)add(M,[r,l[k],p],1/q.length);return M;}}
+    }
+    return null;
+  }
+  function dist(b,N=200){const i=info(b),h=[...BREAK,H5,V5].every(p=>first(p,b,i));let M=null,kind="mau";
+    if(i.tot/64<=.7&&h){M=distTrap(b,i);kind="bay";}
+    if(!M&&(h||i.tot/64>.7)){M=distBig(b,i);kind="lon";}
+    if(!M){M=new Map();kind="mau";for(let k=0;k<N;k++)add(M,deal(b),1/N);}
+    return{kind,full3:h,M};}
+  return{dist};
+}
+let rs=0;const rnd=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const seed=(lo,hi)=>{rs=Math.imul(lo,0x9E3779B1)^Math.imul(hi,0x85EBCA77);};const G=make(rnd); // same board, same answer
+const PL=P.map(p=>{const o=[];for(let r=0;r+p.h<=8;r++)for(let c=0;c+p.w<=8;c++){let lo=0,hi=0;for(let i=0;i<p.h;i++)for(let j=0;j<p.w;j++)if(p.sh[i]>>(p.w-1-j)&1){const k=(r+i)*8+c+j;if(k<32)lo|=1<<k;else hi|=1<<(k-32);}o.push([lo,hi,r,c]);}return o;});
+const RL=[],CL=[];for(let k=0;k<8;k++){RL.push(k<4?[255<<(8*k),0]:[0,255<<(8*(k-4))]);CL.push([0x01010101<<k,0x01010101<<k]);}
+const REV=Array.from({length:256},(_,v)=>{let x=0;for(let i=0;i<8;i++)if(v>>i&1)x|=1<<(7-i);return x;});
+const rows=(lo,hi)=>[0,1,2,3].map(k=>REV[lo>>>(8*k)&255]).concat([0,1,2,3].map(k=>REV[hi>>>(8*k)&255]));
+let XL=0,XH=0;
+function clr(lo,hi){let n=0,ml=0,mh=0;for(let k=0;k<8;k++){const r=RL[k];if((lo&r[0])===r[0]&&(hi&r[1])===r[1]){n++;ml|=r[0];mh|=r[1];}const c=CL[k];if((lo&c[0])===c[0]&&(hi&c[1])===c[1]){n++;ml|=c[0];mh|=c[1];}}XL=lo&~ml;XH=hi&~mh;return n;}
+const any=(p,lo,hi)=>{const L=PL[p];for(let i=0;i<L.length;i++)if(!(L[i][0]&lo)&&!(L[i][1]&hi))return true;return false;};
+const num=(p,lo,hi)=>{const L=PL[p];let n=0;for(let i=0;i<L.length;i++)if(!(L[i][0]&lo)&&!(L[i][1]&hi))n++;return n;};
+const SQ=ID["33_5"],H=ID["51_1"],V=ID["15_1"];
+const zones=(lo,hi)=>any(SQ,lo,hi)&&any(H,lo,hi)&&any(V,lo,hi);
+const pc=x=>{x>>>=0;x-=x>>>1&0x55555555;x=(x&0x33333333)+(x>>>2&0x33333333);return Math.imul(x+(x>>>4)&0x0F0F0F0F,0x01010101)>>>24;};
+const open=(lo,hi)=>{const e=64-pc(lo)-pc(hi);const tr=pc((lo^lo>>>1)&0x7F7F7F7F)+pc((hi^hi>>>1)&0x7F7F7F7F)+pc((lo^lo>>>8)&0xFFFFFF)+pc((hi^hi>>>8)&0xFFFFFF)+pc((lo>>>24^hi)&255);return e*4-tr*2;};
+const clear3=(a,b)=>[clr(a,b),XL,XH];
+const HS=HARDSET;
+const AT=PL.map(l=>{const a={};for(const m of l)a[m[2]*8+m[3]]=m;return a;});
+const RF=[[],[],[],[]],CF=[[],[],[],[]];
+for(const d of["row","col"])for(let n=1;n<4;n++)for(const p of FILL[d][n])for(const[a,c]of P[p][d][n]||[])(d==="row"?RF:CF)[n].push([p,a,c]);
+const GAP=Array.from({length:256},(_,v)=>{const e=~v&255;if(!e)return null;let s=0;while(!(e>>s&1))s++;let n=0;while(e>>(s+n)&1)n++;return e>>(s+n)?null:[s,n];});
+const rowB=(lo,hi,r)=>(r<4?lo>>>(8*r):hi>>>(8*(r-4)))&255;
+const colB=(lo,hi,c)=>{let v=0;for(let r=0;r<4;r++){v|=(lo>>>(8*r+c)&1)<<r;v|=(hi>>>(8*r+c)&1)<<(r+4);}return v;};
+const FM=new Map();
+function fitBits(lo,hi){
+  const k=(lo>>>0)*2097152+((hi>>>0)%2097152)+"|"+((hi>>>0)>>>21);let v=FM.get(k);if(v)return v;let a=0,b=0;
+  for(let i=0;i<HS.length;i++)if(any(HS[i],lo,hi)){if(i<32)a|=1<<i;else b|=1<<(i-32);}
+  if(FM.size>400000)FM.clear();v=[a,b];FM.set(k,v);return v;}
+function trap(lo,hi){
+  const A=[];let na=0,nb=0;for(const m of PL[SQ]){if(m[0]&lo||m[1]&hi)continue;const x=clear3(lo|m[0],hi|m[1]);const f=fitBits(x[1],x[2]);na|=f[0];nb|=f[1];A.push([m[2],m[3],x[1],x[2]]);}
+  const ba=~na,bb=~nb&((1<<(HS.length-32))-1);if(!ba&&!bb)return null;
+  const G=new Map();
+  const put=(p,m,l,h,thru)=>{if(!m||m[0]&l||m[1]&h)return;let g=G.get(p);if(!g)G.set(p,g=[0,0,0,0]);const x=clear3(l|m[0],h|m[1]),f=fitBits(x[1],x[2]),a=f[0]&ba,b=f[1]&bb;if(thru){g[0]|=a;g[1]|=b;}else{g[2]|=a;g[3]|=b;}};
+  for(const[er,ec,l,h]of A)for(let q=0;q<8;q++){
+    let g=GAP[rowB(l,h,q)];if(g&&g[1]<4){const t=q>=er&&q<er+3;for(const[p,a,c]of RF[g[1]]){const r=q+a,k=g[0]+c;if(r>=0&&k>=0)put(p,AT[p][r*8+k],l,h,t);}}
+    g=GAP[colB(l,h,q)];if(g&&g[1]<4){const t=q>=ec&&q<ec+3;for(const[p,a,c]of CF[g[1]]){const r=g[0]+a,k=q+c;if(r>=0&&k>=0&&k<8)put(p,AT[p][r*8+k],l,h,t);}}}
+  const K=[];for(const[p,g]of G){const a=g[0]&~g[2],b=g[1]&~g[3];if(a||b)K.push([p,a,b]);}
+  if(!K.length)return null;const M=new Map();
+  for(const[p,a,b]of K){const n=pc(a)+pc(b);for(let i=0;i<HS.length;i++)if(i<32?a>>>i&1:b>>>(i-32)&1){const k=[p,SQ,HS[i]].sort((x,y)=>x-y).join();M.set(k,(M.get(k)||0)+1/K.length/n);}}
+  return M;}
+const DC=new Map();
+function dist(lo,hi,N=30){const k=(lo>>>0)*2097152+((hi>>>0)%2097152)+"|"+((hi>>>0)>>>21);let v=DC.get(k);if(v)return v;
+  const f=fitBits(lo,hi),full=f[0]===-1&&f[1]===(1<<(HS.length-32))-1,e=64-pc(lo)-pc(hi);let M=full&&e/64<=.7?trap(lo,hi):null,kind="bay";
+  if(!M){const r=(seed(lo,hi),G.dist(rows(lo,hi),N));M=r.M;kind=r.kind;}
+  if(DC.size>200000)DC.clear();v={M,kind,full};DC.set(k,v);return v;}
+const FL=PL.map(l=>{const a=new Int32Array(l.length*2);l.forEach((m,i)=>{a[2*i]=m[0];a[2*i+1]=m[1];});return a;}),CE=P.map(p=>p.cells);
+function clearLines(l,h){let n=0,a=0,b=0;
+  if((l&255)===255){n++;a|=255;}if((l&0xFF00)===0xFF00){n++;a|=0xFF00;}if((l&0xFF0000)===0xFF0000){n++;a|=0xFF0000;}if(l>>>24===255){n++;a|=0xFF000000;}
+  if((h&255)===255){n++;b|=255;}if((h&0xFF00)===0xFF00){n++;b|=0xFF00;}if((h&0xFF0000)===0xFF0000){n++;b|=0xFF0000;}if(h>>>24===255){n++;b|=0xFF000000;}
+  let c=l&h;c&=c>>>16;c&=c>>>8;c&=255;if(c){let m=c,k=0;while(m){m&=m-1;k++;}n+=k;const q=Math.imul(c,0x01010101);a|=q;b|=q;}
+  XL=l&~a;XH=h&~b;return n;}
+const PT=[0,300,400,600,800,1000,1200,1200,1200];
+const HB=18,HN=1<<HB,HM=HN-1,hl=new Int32Array(HN),hh=new Int32Array(HN),hp=new Int32Array(HN),hc=new Uint8Array(HN),he=new Int32Array(HN),ord=new Int32Array(HN);let ep=0,cntH=0;
+function put(l,h,p,c){let i=(Math.imul(l,0x9E3779B1)^Math.imul(h,0x85EBCA77));i=(i^i>>>15)&HM;for(;;){if(he[i]!==ep){if(cntH>200000)return;he[i]=ep;hl[i]=l;hh[i]=h;hp[i]=p;hc[i]=c;ord[cntH++]=i;return;}if(hl[i]===l&&hh[i]===h){if(c>hc[i]||c===hc[i]&&p>hp[i]){hc[i]=c;hp[i]=p;}return;}i=i+1&HM;}}
+function walk(t,n,l,h,mask,p,c,last){
+  for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const L=FL[t[i]],ce=CE[t[i]],m2=mask|1<<i,end=m2===(1<<n)-1;
+    for(let k=0;k<L.length;k+=2){if(L[k]&l||L[k+1]&h)continue;const q=clearLines(l|L[k],h|L[k+1]),a=XL,b=XH;if(!q&&last>i)continue;if(end)put(a,b,p+ce+PT[q],c||q?1:0);else walk(t,n,a,b,m2,p+ce+PT[q],c||q?1:0,q?-1:i);}}}
+function collect(l,h,t){walk(t,t.length,l,h,0,0,0,-1);}
+const begin=()=>{ep++;cntH=0;};
+const take=(add,ch,tag)=>{const o=[];for(let k=0;k<cntH;k++){const i=ord[k];o.push([hl[i],hh[i],hp[i]+add,hc[i]||ch?1:0,tag]);}return o;};
+function finals(l,h,t){begin();collect(l,h,t);return take(0,0);}
+let bst=-1;
+function rec(t,n,l,h,mask,c,last){
+  for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const L=FL[t[i]],m2=mask|1<<i,end=m2===(1<<n)-1;
+    for(let k=0;k<L.length;k+=2){if(L[k]&l||L[k+1]&h)continue;const q=clearLines(l|L[k],h|L[k+1]);if((q>0)===(pass===1))continue;const a=XL,b=XH;if(!q&&last>i)continue;
+      if(end){const v=c||q?(zones(a,b)?2:1):0;if(v>bst){bst=v;if(v===2)return true;}}else if(rec(t,n,a,b,m2,c||q?1:0,q?-1:i))return true;}}
+  return false;}
+function outcome(l,h,t){bst=-1;rec(t,t.length,l,h,0,0,-1);return bst;}
+const FC=new Map();
+function f1(l,h){const k=l+","+h;let v=FC.get(k);if(v!==undefined)return v;v=0;if(zones(l,h)){const r=dist(l,h,8);for(const[t,p]of r.M)if(outcome(l,h,t.split(",").map(Number))===2)v+=p;}if(FC.size>600000)FC.clear();FC.set(k,v);return v;}
+const NM=["33_5","51_1","15_1","32_7","23_7","41_1","14_1","22_9","33_1","33_2","33_3","33_4"],PC=NM.map(n=>ID[n]);
+function cheap(lo,hi){const v=PC.map(p=>Math.sqrt(num(p,lo,hi)));let one=0,one3=0,two=0,full0=0,iso=0;const vis=[0,0];
+  for(let k=0;k<8;k++)for(const b of[rowB(lo,hi,k),colB(lo,hi,k)]){if(b===0){full0++;continue;}const g=GAP[b];if(g){if(g[1]<3)one++;else if(g[1]===3)one3++;}else{const e=8-pc(b);if(e<=4)two++;}}
+  for(let i=0;i<64;i++){const bit=(r,c)=>r<0||c<0||r>7||c>7||((r<4?lo>>>(r*8+c):hi>>>((r-4)*8+c))&1);const r=i>>3,c=i&7;if(!bit(r,c)&&bit(r-1,c)&&bit(r+1,c)&&bit(r,c-1)&&bit(r,c+1))iso++;}
+  const e=64-pc(lo)-pc(hi),tr=(e*4-open(lo,hi))/2;
+  return[...v,one,one3,two,full0,iso,e,tr,e*e/64,v[0]*v[0]>1?1:0,Math.min(v[1],v[2]),v[0]*Math.min(v[1],v[2]),one*one];}
+const OPEN_W=[0.01785, 0.08562, 0.09504, 0.0435, -0.01319, -0.10689, -0.08181, 0.08518, 0.01836, 0.0067, 0.0167, 0.0278, -0.02059, 0.02926, 0.00146, -0.00772, -0.01942, -0.0957, -0.01128, 0.07305, 0.00981, 0.00477, -0.00777, 0.0056],OPEN_B=2.36905,SC=new Map();
+// quick guess of the chance that the next tray stays open, to choose which boards get the exact count
+function guess(lo,hi){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;cheap(lo,hi).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
+const shapeOf=p=>P[p].sh.map(v=>v.toString(2).padStart(P[p].w,"0").replace(/1/g,"#").replace(/0/g,".")).join("|");
+return{dist,outcome,finals,zones,openChance:f1,guess,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
+}
+let TRAY_DEALER=null;const trayDealer=()=>TRAY_DEALER||(TRAY_DEALER=makeTrayDealer());
+// Next-tray forecast of an end board: every tray that can come (most likely first) and how it can end.
+// ok = clears a line and keeps the 3 zones, trap = clears but always loses a zone, cut = no line, dead = cannot place all.
+const TRAY_END={'2':'ok','1':'trap','0':'cut','-1':'dead'};
+function trayForecast(grid){
+ const m=maskFromGrid(grid),lo=m.lo|0,hi=m.hi|0,D=trayDealer(),r=D.dist(lo,hi,40),trays=[],n={ok:0,trap:0,cut:0,dead:0},p={ok:0,trap:0,cut:0,dead:0};
+ for(const [key,chance] of r.M){const ids=key.split(',').map(Number),end=TRAY_END[D.outcome(lo,hi,ids)];
+  n[end]++;p[end]+=chance;trays.push({pieces:ids.map(D.shapeOf),chance,end});}
+ trays.sort((x,y)=>y.chance-x.chance);
+ // The list is exact unless the game picks at random among many plays (kind 'mau'): then 40 draws stand in for it.
+ const exact=r.kind!=='mau',seen=new Set(trays.flatMap(t=>t.pieces));
+ return {known:true,exact,zones:D.zones(lo,hi),total:trays.length,...n,chance:p,trays,excluded:exact?D.shapes.filter(x=>!seen.has(x)):[]};
+}
+// "Về 30k": points of the move + worth of the next tray staying open, two trays ahead for the best boards.
+// Keeping the chain is mandatory (user, 2026-12-25): a board that loses it is used only when nothing keeps it.
+const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:12,deep:5,next:4,perTurn:500,usual:.55};
+const routeStock=(win,aid)=>{const a=win?.aids||{single:3,bomb:3,delete:3},n=(a.single||0)+(a.bomb||0)+(a.delete||0);return aid==='none'?n:Math.max(1,n);};
+const routePrice=n=>n<=0?ROUTE.lastAid:n<=2?(ROUTE.aid+ROUTE.lastAid)/2:ROUTE.aid;
+function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
+ const D=trayDealer(),stock=routeStock(win,aid),worth=routePrice(aid==='none'?stock:stock-1),price=aid==='none'?0:routePrice(stock)+(win?.aids?.[aid]===1?100:0);
+ const need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
+ const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null,tiers=[[],[],[]];let goal=null;
+ // tier 0: chain and 3 zones, 1: chain only, 2: chain lost. An open board can leave 170,000 boards, so only the pick gets its path.
+ for(const b of collectFinals(boardGrid,rawPieces,aid).byBoard.values()){
+  if(only!==null&&b.deleteInfo.deleted!==only)continue;
+  if(b.score>=need&&(!goal||b.score>goal.score))goal=b;
+  const zones=D.zones(b.lo|0,b.hi|0),t=!CHAIN(b)?2:zones?0:1;
+  if(t===0||!tiers[0].length)tiers[t].push([b.lo|0,b.hi|0,b.score-(zones?0:ROUTE.zone-assess(b.lo,b.hi).met),1,b]);
+ }
+ const result=(b,tier,value,wins=false)=>({path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,
+  tier,value,wins,open:D.openChance(b.lo|0,b.hi|0)});
+ if(goal)return result(goal,0,1e9,true);
+ const first=tiers.findIndex(t=>t.length);if(first<0)return null;
+ const keep=(list,k)=>{if(list.length<=k)return list;for(const f of list)f[5]=f[2]+worth*D.guess(f[0],f[1]);return list.sort((x,y)=>y[5]-x[5]).slice(0,k);};
+ // worth of the tray after next, when the next one can be played with a line and the 3 zones kept
+ const ahead=(lo,hi)=>{let sum=0;
+  for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2)continue;
+   let top=-1e9;for(const f of keep(D.finals(lo,hi,ids).filter(f=>f[3]&&D.zones(f[0],f[1])),ROUTE.next))top=Math.max(top,f[2]-ROUTE.perTurn+worth*(D.openChance(f[0],f[1])-ROUTE.usual));
+   sum+=chance*(worth+top);}
+  return sum;};
+ const list=keep(tiers[first],ROUTE.exact)
+  .map(f=>({f,one:f[2]+worth*D.openChance(f[0],f[1])})).sort((x,y)=>y.one-x.one);
+ let best=list[0];
+ if(list.length>1&&first!==1){let top=-1e18;for(const x of list.slice(0,ROUTE.deep)){const v=x.f[2]+ahead(x.f[0],x.f[1]);if(v>top){top=v;best=x;}}}
+ return result(best.f[4],first,best.one-price-(first===2?ROUTE.chain:0));
+}
+function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
+ const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice);
+ if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
+ const s=describePath(boardGrid,rawPieces,aid,r.path,r.del);
+ s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open};
+ return s;
+}
+function routeCombine(options){
+ const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'};
+ if(!found.length)return {mode,options,recommended:null,reasons:['Không có lựa chọn nào đặt được với các trợ đang còn.']};
+ const none=found.find(o=>o.aid==='none'),by=(x,y)=>R(y).value-R(x).value,reasons=[];
+ const wins=found.filter(o=>R(o).wins).sort((x,y)=>(y.aid==='none')-(x.aid==='none')||y.points-x.points)[0];
+ let pick=wins;
+ if(pick)reasons.push('Đủ điểm về đích ngay lượt này.');
+ else if(none&&R(none).tier===0){pick=none;reasons.push('Không trợ vẫn giữ được chuỗi và đủ 3 vùng, nên để dành trợ.');}
+ else{
+  const chain=found.filter(o=>R(o).tier<2).sort(by);pick=chain[0]||found.sort(by)[0];
+  if(!chain.length)reasons.push('Không còn cách nào giữ chuỗi, kể cả dùng trợ. Đây là cách ít thiệt nhất.');
+  else if(pick.aid==='none')reasons.push('Giữ được chuỗi nhưng thiếu vùng. Dùng trợ lúc này không lợi hơn, nên để dành.');
+  else reasons.push((none&&R(none).tier===1?'Không trợ thì thiếu vùng':none?'Không trợ thì mất chuỗi':'Không trợ thì không đặt hết khay')+`. ${name[pick.aid]} giữ được chuỗi${R(pick).tier===0?' và đủ 3 vùng':''}, để lại bàn tốt nhất trong các trợ.`);
+ }
+ return {mode,options,recommended:pick.aid,reasons};
+}
+root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
