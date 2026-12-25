@@ -36,6 +36,11 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
  // V12.50.46: turn 21989, the best Nhét board was 56th in the quick filter and got dropped
  {const o=s.adviseOption(g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),[P('###/###/###'),P('#./##'),P('##/#.')],'route','single','accurate',{...win,score:21989});
   assert.equal(o.points,616);assert(o.result.route.open>.999);}
+ // V12.50.50: "Dùng bàn cuối" draws a tray from the forecast, by its chances
+ {const b=g(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']),f=s.trayForecast(b),shape=p=>JSON.stringify(s.canonicalPiece(p)),n=new Map();
+  const list=new Map(f.trays.map(t=>[t.pieces.map(x=>shape(P(x.replaceAll('|','/')))).join(),t]));
+  for(let i=0;i<400;i++){const d=s.drawNextTray(b,()=>(i+.5)/400),k=d.pieces.map(shape).join();assert.equal(d.end,list.get(k).end);n.set(k,(n.get(k)||0)+1);}
+  for(const [k,t] of list)assert(Math.abs((n.get(k)||0)/400-t.chance)<.01);}
  // V12.50.49: a move that reaches the target is returned for every aid; other moves tell how often a bad next tray can still be saved
  {const b=g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),t=[P('###/###/###'),P('#./##'),P('##/#.')];
   for(const aid of ['single','bomb','delete']){const o=s.adviseOption(b,t,'route',aid,'accurate',{...win,score:29800});assert.ok(o.found&&o.result.route.wins,aid+' reaches the target');

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.49</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.50</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -699,7 +699,7 @@ button.nextTray[aria-expanded=true]{background:#eef3fc}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.49</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.50</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -769,7 +769,7 @@ button.nextTray[aria-expanded=true]{background:#eef3fc}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.49"></script>
+<script src="./solver-engine.js?v=12.50.50"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1650,22 +1650,34 @@ function captureTurn(solutionSet=currentSolution){
   solutionSet:solutionSet&&selected?{...solutionSet,selected_option:Number(selected.value)}:solutionSet,
   width:picture.width,height:picture.height,
   mode:$('mode').value,assist:$('assist').value,deletePiece:$('deletePiece').value,
-  photoNote:$('photoNote').textContent
+  photoNote:$('photoNote').textContent,
+  stock:{score:$('curScore').value,scoreNote:$('scoreSource').textContent,counts:Object.fromEntries(['Single','Bomb','Delete'].map(k=>[k,+$('count'+k).value||0]))}
  };
 }
 function savePreviousTurn(solutionSet){
  previousTurns.push(captureTurn(solutionSet));
  nextSavedTurns.length=0;
 }
+const TRAY_END_TEXT={ok:'thoáng',trap:'kẹt',cut:'cắt',dead:'không đặt nổi'};
+function setTurnStock({score,scoreNote='',counts={}}){
+ if(score!==undefined){$('curScore').value=score;$('curScore').dispatchEvent(new Event('change'));$('scoreSource').textContent=scoreNote;$('scoreSource').className='scoreSource';renderScoreCard();}
+ for(const k in counts){const c=$('count'+k);c.value=String(counts[k]);c.dispatchEvent(new Event('change'));}
+ renderAidSteppers();
+}
 function useFinalBoard(solution,solutionSet){
- const practice=window.BlockPuzzleSolver.samplePracticeTray(solution.final_board);
+ const next=window.BlockPuzzleSolver.drawNextTray(solution.final_board);
  savePreviousTurn(solutionSet);
+ // V12.50.50 (user): the points of this move and the aid it used are carried into the next turn.
+ const goal=routeGoal(),usedAid={single:'Single',bomb:'Bomb',delete:'Delete'}[solution.assist_used];
+ const score=goal.score===null?null:goal.score+solution.total_points;
+ if(score!==null)setTurnStock({score:String(score),scoreNote:'ước tính sau nước vừa đi'});
+ if(usedAid)setTurnStock({counts:{[usedAid]:Math.max(0,(+$('count'+usedAid).value||0)-1)}});
  pendingPhoto=null;
  game.board=solution.final_board.map(row=>row.slice());
  game.screenshot=null;
  game.regions=null;game.select=null;game.first=null;
  resetPieceInputs();
- game.pieces=practice.pieces.map(cells=>{
+ game.pieces=next.pieces.map(cells=>{
   const piece=blankPiece();
   for(const [r,c] of cells)piece[r][c]=true;
   return piece;
@@ -1674,10 +1686,11 @@ function useFinalBoard(solution,solutionSet){
  $('upload').value='';
  $('assist').value='none';$('deletePiece').value='auto';
  markStale();updateButtons();drawImage();drawBoard();drawPieces();drawEditor();
- $('photoNote').textContent='Đã dùng bàn cuối và điền ba khối mô phỏng. Bạn có thể chỉnh các khối hoặc bấm Tìm nước đi.';
+ $('photoNote').textContent='Đã dùng bàn cuối và điền một khay có thể ra. Sửa lại 3 khối theo game rồi bấm Phân tích trợ.';
  const notice=document.createElement('div');notice.className='notice';notice.setAttribute('role','status');
- notice.textContent='Đã điền ba khối mô phỏng cho lượt tiếp theo. '+
-  (practice.openings===0?'Bộ này cần thử trợ để đặt tiếp.':practice.openings===1?'Bộ này chỉ có một nước mở đầu an toàn.':'Bấm Tìm nước đi để giải tiếp.');
+ notice.textContent=(score!==null&&score>=goal.target?'Đã đủ điểm về đích. ':'')+
+  `Đã điền một khay có thể ra (${next.chance<.01?'dưới 1':Math.round(next.chance*100)}%, ${TRAY_END_TEXT[next.end]}). Khay thật có thể khác, hãy sửa 3 khối theo game. `+
+  (score!==null?`Điểm ước tính: ${score.toLocaleString('vi-VN')}. `:'')+(usedAid?'Đã trừ 1 '+{Single:'Nhét',Bomb:'Bom',Delete:'Xóa'}[usedAid]+'. ':'')+'Bấm Phân tích trợ để giải tiếp.';
  $('result').replaceChildren(notice);
  $('editorHeading').scrollIntoView({block:'start'});
  $('editorGrid').querySelector('button')?.focus({preventScroll:true});
@@ -1692,6 +1705,7 @@ function moveTurn(from,to){
  $('upload').value='';
  $('mode').value=['open3','win','pattern2','pattern3'].includes(turn.mode)?'pattern':turn.mode;$('assist').value=turn.assist;$('deletePiece').value=turn.deletePiece;
  $('photoNote').textContent=turn.photoNote;
+ if(turn.stock)setTurnStock(turn.stock);
  markStale();updateButtons();drawImage();drawBoard();drawPieces();drawEditor();
  if(turn.solutionSet){
   outputSolution(turn.solutionSet);
@@ -1734,7 +1748,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.49',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.50',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1841,7 +1855,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.49')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.50')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2342,7 +2356,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.49').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.50').catch(()=>{}));
 }
 </script>
 </body></html>

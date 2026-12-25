@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.49
+# Bộ giải Xếp Gạch V12.50.50
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.50:** nút **Dùng bàn cuối cho lượt tiếp theo** điền một khay bốc theo đúng cách game chia khối, tự cộng điểm của nước vừa đi và trừ trợ đã dùng. Quay lại lượt trước thì điểm và số trợ cũng trở về như cũ.
 
 **V12.50.49:** "Nên chọn" xét thêm lượt sau: nếu khay xấu ra thì Nhét, Bom hoặc Xóa còn lại cứu được đẹp tới đâu. Nhờ vậy tool có thể gợi ý Xóa trước để lượt sau dùng Nhét hoặc Bom.
 
@@ -125,7 +127,7 @@ Khi bộ giải tự dùng Xóa, cách giữ chuỗi và đủ 3 vùng đứng t
 
 ## Giải liên tiếp
 
-Bấm **Dùng bàn cuối cho lượt tiếp theo** để dùng bàn của phương án đang xem và điền ba khối mô phỏng có độ khó ước lượng từ các bàn tương tự. Bạn có thể giải ngay hoặc sửa khối theo game. Mỗi lần dán hoặc chọn ảnh mới, hoặc dùng bàn cuối, ứng dụng lưu lượt hiện tại. Bấm **Quay lại lượt trước** để lùi một lượt và **Quay lại bàn hiện tại** để đi tới một lượt đã lưu. Nếu tạo lượt mới từ một bàn cũ, lịch sử tiếp tục từ bàn đó.
+Bấm **Dùng bàn cuối cho lượt tiếp theo** để dùng bàn của phương án đang xem và điền một khay có thể ra theo cách game chia khối. Điểm và số trợ còn lại được cập nhật theo nước vừa đi. Bạn có thể giải ngay hoặc sửa khối theo game. Mỗi lần dán hoặc chọn ảnh mới, hoặc dùng bàn cuối, ứng dụng lưu lượt hiện tại. Bấm **Quay lại lượt trước** để lùi một lượt và **Quay lại bàn hiện tại** để đi tới một lượt đã lưu. Nếu tạo lượt mới từ một bàn cũ, lịch sử tiếp tục từ bàn đó.
 
 ## Chạy và triển khai
 

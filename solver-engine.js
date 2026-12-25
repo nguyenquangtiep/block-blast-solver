@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.49';
+const VERSION='12.50.50';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2985,6 +2985,12 @@ function trayForecast(grid){
  const exact=r.kind!=='mau',seen=new Set(trays.flatMap(t=>t.pieces));
  return {known:true,exact,zones:D.zones(lo,hi),total:trays.length,...n,chance:p,trays,excluded:exact?D.shapes.filter(x=>!seen.has(x)):[]};
 }
+// V12.50.50 (user): one next tray for "Dùng bàn cuối", drawn with the chances of the game's own rules.
+function drawNextTray(grid,random=Math.random){
+ const trays=trayForecast(grid).trays;let left=random()*trays.reduce((sum,t)=>sum+t.chance,0),pick=trays[trays.length-1];
+ for(const t of trays){left-=t.chance;if(left<0){pick=t;break;}}
+ return {end:pick.end,chance:pick.chance,pieces:pick.pieces.map(p=>p.split('|').flatMap((row,r)=>[...row].flatMap((v,c)=>v==='#'?[[r,c]]:[])))};
+}
 // "Về 30k": points of the move + worth of the next tray staying open, two trays ahead for the best boards.
 // Keeping the chain is mandatory (user, 2026-12-25): a board that loses it is used only when nothing keeps it.
 // V12.50.49: a bad next tray is worth what the aids left can make of it, and Xóa counts 1,000 points cheaper than Nhét/Bom.
@@ -3067,7 +3073,7 @@ function routeCombine(options){
  }
  return {mode,options,recommended:pick.aid,reasons};
 }
-root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,openRun,
+root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,openRun,drawNextTray,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
