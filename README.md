@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.44
+# Bộ giải Xếp Gạch V12.50.45
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.45:** trang từng bước ghi tỉ lệ ra của từng khay lượt sau. Bàn thiếu vùng thì là tỉ lệ ước lượng.
 
 **V12.50.44:** thêm chế độ “Về 30k” (mặc định). Khay lượt sau được tính theo luật chia khối của game ở mức khó nhất: thường chỉ khoảng 9 khay có thể ra. “Nên chọn” bắt buộc giữ chuỗi, ưu tiên đủ 3 vùng, để dành trợ, và xét trước 2 khay. Trang chi tiết vẽ các khay dễ ra và ghi thoáng / kẹt / cắt / không đặt nổi. Tool không biết trước khay thật.
 
