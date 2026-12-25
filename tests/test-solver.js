@@ -36,6 +36,13 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
  // V12.50.46: turn 21989, the best Nhét board was 56th in the quick filter and got dropped
  {const o=s.adviseOption(g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),[P('###/###/###'),P('#./##'),P('##/#.')],'route','single','accurate',{...win,score:21989});
   assert.equal(o.points,616);assert(o.result.route.open>.999);}
+ // V12.50.51: Bom and Nhét are never used after the last piece, because the next tray is dealt at once (user)
+ for(const [rows,t] of [['10010011/11101011/00000000/01101000/00001000/00111000/01011110/01110001','###/###/### ##./.## ##/#.'],
+  ['00000000/00000000/00000000/01001000/00000000/00001111/10011000/00000010','###/###/### ##/## .#/##/#.'],
+  ['11001000/00001001/00101000/00000000/11101000/00000000/01111101/01000001','#./##/.# ##/## ###/###/###']]){
+  const b=g(rows.replaceAll('1','#').replaceAll('0','.').split('/')),t3=t.split(' ').map(P);
+  for(const aid of ['single','bomb']){for(const mode of ['route','pattern','default']){const o=s.adviseOption(b,t3,mode,aid,'accurate',win);if(o.found)assert.equal(o.result.steps.at(-1).type,'piece',mode+' '+aid);}
+   for(const x of s.allFinals(b,t3,aid).boards)assert.equal(x.path.at(-1)[0],'piece');}}
  // V12.50.50: "Dùng bàn cuối" draws a tray from the forecast, by its chances
  {const b=g(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']),f=s.trayForecast(b),shape=p=>JSON.stringify(s.canonicalPiece(p)),n=new Map();
   const list=new Map(f.trays.map(t=>[t.pieces.map(x=>shape(P(x.replaceAll('|','/')))).join(),t]));

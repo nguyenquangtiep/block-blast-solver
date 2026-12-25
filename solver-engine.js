@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.50';
+const VERSION='12.50.51';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -300,10 +300,11 @@ function solveAssisted(board,pieces,assist,mode,beam,progress){
    const usedPieces=s.used&fullPieces;
    // Confirmed rule: right after a piece is placed (or an aid is used), if no remaining piece fits,
    // the game ends at once with no chance to use an aid. At the deal (before any move) an aid may always
-   // be used — that is how a dealt set that cannot all be placed is rescued — and so may an aid after the last piece.
+   // be used — that is how a dealt set that cannot all be placed is rescued. Never after the last piece: the next tray is
+   // dealt at once (V12.50.51, user).
    // The search therefore finds the order "aid before the piece that would leave the rest stuck".
    const canFit=tables.some((table,i)=>!(s.used&(1<<i))&&table.some(pl=>(s.lo&pl.lo)===0&&(s.hi&pl.hi)===0));
-   if(!(s.used&8)&&(usedPieces===0||usedPieces===fullPieces||canFit)){
+   if(!(s.used&8)&&(usedPieces===0||canFit)){
     const seen=new Set();
     for(let idx=0;idx<64;idx++){
      let n=0,cellPts=0;
@@ -1466,9 +1467,10 @@ function solveAssisted(board,pieces,assist,mode,beam,progress,onFinal){
    const usedPieces=s.used&fullPieces;
    // Confirmed rule: right after a piece is placed (or an aid is used), if no remaining piece fits,
    // the game ends at once with no chance to use an aid. At the deal (before any move) an aid may always
-   // be used — that is how a dealt set that cannot all be placed is rescued — and so may an aid after the last piece.
+   // be used — that is how a dealt set that cannot all be placed is rescued. Never after the last piece: the next tray is
+   // dealt at once (V12.50.51, user).
    // The search therefore finds the order "aid before the piece that would leave the rest stuck".
-   if(!(s.used&8)&&(usedPieces===0||usedPieces===fullPieces||
+   if(!(s.used&8)&&(usedPieces===0||
      tables.some((table,i)=>!(s.used&(1<<i))&&table.some(pl=>free(s.lo,s.hi,pl))))){
     const seen=new Set();
     for(let idx=0;idx<64;idx++){

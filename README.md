@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.50
+# Bộ giải Xếp Gạch V12.50.51
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.51:** sửa lỗi có lượt dùng Bom hoặc Nhét sau khi đã đặt khối cuối. Game chia khay mới ngay lúc đó, nên trợ giờ luôn được dùng trước khối cuối.
 
 **V12.50.50:** nút **Dùng bàn cuối cho lượt tiếp theo** điền một khay bốc theo đúng cách game chia khối, tự cộng điểm của nước vừa đi và trừ trợ đã dùng. Quay lại lượt trước thì điểm và số trợ cũng trở về như cũ.
 
