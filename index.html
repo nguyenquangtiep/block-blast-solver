@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.47</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.48</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -663,6 +663,10 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .nextTrays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
 .nextTray{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #dbe3ef;border-left:5px solid #2e9e5b;border-radius:8px}
 .nextTray.trap{border-left-color:#e0a14a}.nextTray.cut{border-left-color:#d9534f}.nextTray.dead{border-left-color:#7a2320}
+button.nextTray{width:100%;min-height:0;margin:0;background:#fff;color:inherit;font:inherit;box-shadow:none;cursor:pointer}
+button.nextTray[aria-expanded=true]{background:#eef3fc}
+.rescue{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid #dbe3ef;border-radius:8px;font-size:14px}
+.rescue p{margin:0 0 4px}.rescue .miniBoard{flex:none}
 .nextTray b{margin-left:auto;font-size:14px;text-align:right}
 .trayChance{min-width:44px;text-align:right;font-weight:700;color:#123da0;font-variant-numeric:tabular-nums}
 .trayPanel summary{cursor:pointer;min-height:32px}
@@ -695,7 +699,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.47</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.48</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -765,7 +769,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.47"></script>
+<script src="./solver-engine.js?v=12.50.48"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -778,10 +782,11 @@ function normalizeDetected(shape){
  const minr=Math.min(...coords.map(x=>x[0])),minc=Math.min(...coords.map(x=>x[1]));
  const out=blankPiece();for(const [r,c] of coords)out[r-minr][c-minc]=true;return out;
 }
-let activeWorker=null, adviceWorkers=[], forecastWorkers=[], solveId=0, pendingPhoto=null, currentSolution=null;
+let activeWorker=null, adviceWorkers=[], forecastWorkers=[], rescueWorkers=[], solveId=0, pendingPhoto=null, currentSolution=null;
 const previousTurns=[], nextSavedTurns=[];
 function cancelActiveSolve(){if(activeWorker){activeWorker.terminate();activeWorker=null;}stopAdviceWorkers();stopForecast();solveId++;}
-function stopForecast(){for(const w of forecastWorkers)w.terminate();forecastWorkers=[];}
+function stopForecast(){for(const w of forecastWorkers)w.terminate();forecastWorkers=[];stopRescue();}
+function stopRescue(){for(const w of rescueWorkers)w.terminate();rescueWorkers=[];}
 function stopAdviceWorkers(){for(const w of adviceWorkers)w.terminate();adviceWorkers=[];}
 const game={board:Array.from({length:8},()=>Array(8).fill(false)),pieces:Array.from({length:3},blankPiece),screenshot:null,
  regions:null,pieceRegions:null,select:null,first:null,selectedPiece:0,verified:[false,false,false],source:['trống','trống','trống'],
@@ -1447,7 +1452,7 @@ function renderSolution(data,host,solutionSet=data){
  overview.append(score,spaces);
  const visuals=document.createElement('div');visuals.className='resultSteps';
  const details=document.createElement('div');details.className='resultDetails';
- host.append(overview,forecastPanel(data.final_board),visuals,details);statHost=details;visualHost=visuals;
+ host.append(overview,forecastPanel(data.final_board,data.assist_used),visuals,details);statHost=details;visualHost=visuals;
  const more=document.createElement('details');more.className='compactDetails analysisMetrics';
  const moreLabel=document.createElement('summary');moreLabel.textContent='Chi tiết điểm và chỉ số bàn';more.appendChild(moreLabel);
  // V12.50.36 (user): V10.6.0 shows only the score, the zones and the steps.
@@ -1722,14 +1727,14 @@ function cachePut(key,value){
 }
 // V12.54/12.50.8: opened from a file (file://), Chrome refuses solver-worker.js and the solver used to run on the page
 // itself, which froze it ("Page Unresponsive – Wait/Exit"). Build the same worker from a Blob instead.
-function solverWorkerMain(){self.onmessage=event=>{const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid,win,finals,forecast}=event.data;const S=self.BlockPuzzleSolver;
- try{if(forecast){forecast.forEach((grid,index)=>self.postMessage({id,type:'forecast',index,result:S.trayForecast(grid)}));return;}const result=finals?S.allFinals(board,pieces,finals):adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search,win):advise?S.adviseAids(board,pieces,mode,available,search,win):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
+function solverWorkerMain(){self.onmessage=event=>{const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid,win,finals,forecast,run}=event.data;const S=self.BlockPuzzleSolver;
+ try{if(forecast){forecast.forEach((grid,index)=>self.postMessage({id,type:'forecast',index,result:run?S.openRun(grid):S.trayForecast(grid)}));return;}const result=finals?S.allFinals(board,pieces,finals):adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search,win):advise?S.adviseAids(board,pieces,mode,available,search,win):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
  catch(error){self.postMessage({id,type:'error',error:error?.message||String(error)});}};}
 let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.47',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.48',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1836,7 +1841,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.47')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.48')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -1975,7 +1980,31 @@ function pieceIcon(shape){
  for(const ch of rows.join(''))p.appendChild(Object.assign(document.createElement('i'),{className:ch==='#'?'f':''}));
  return p;
 }
-function forecastPanel(grid){
+// V12.50.48 (user): tap a bad next tray to see which aid saves it best. Same choice as "Nên chọn", with the aids left after this move.
+function rescueTray(grid,tray,usedAid,box){
+ stopRescue();
+ const S=window.BlockPuzzleSolver,win={...routeGoal(),score:null},left=win.aids={...win.aids};if(left[usedAid]>0)left[usedAid]--;
+ const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},say=t=>box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t}));
+ const aids=[...(tray.end==='dead'?[]:['none']),...['single','bomb','delete'].filter(a=>left[a]>0)];
+ if(!aids.some(a=>a!=='none')){say('Đã hết trợ, theo số trợ còn lại đang nhập.');return;}
+ const pieces=tray.pieces.map(x=>x.split('|').flatMap((r,i)=>[...r].flatMap((c,j)=>c==='#'?[[i,j]]:[]))),board=grid.map(r=>r.map(Boolean)),options=[];let wait=aids.length;
+ const show=()=>{
+  const ok=options.filter(o=>o?.found);if(!ok.length){say('Không trợ nào đặt hết được khay này.');return;}
+  const best=S.adviseCombine(board,ok,'route',left,win).recommended;ok.sort((x,y)=>(y.aid===best)-(x.aid===best)||y.result.route.value-x.result.route.value);
+  const pick=ok[0],text=document.createElement('div');text.appendChild(Object.assign(document.createElement('p'),{textContent:'Cách đi: '+adviceAction(pick)}));
+  for(const o of ok){const p=document.createElement('p');p.append(Object.assign(document.createElement('strong'),{textContent:(o===pick?'★ ':'')+names[o.aid]}),
+   `: +${vi(o.points)} · ${o.keepsChain?'':'mất chuỗi · '}${o.zones===3?'đủ 3 vùng':'thiếu vùng'} · lượt kế thoáng ${o.result.route.open?chanceText(o.result.route.open):'0%'}`);text.appendChild(p);}
+  box.replaceChildren(miniBoard(pick.result.final_board),text);
+ };
+ say('Đang thử các trợ…');
+ aids.forEach((aid,i)=>{
+  let w;const done=o=>{if(w){w.terminate();rescueWorkers=rescueWorkers.filter(x=>x!==w);}options[i]=o;if(--wait===0)show();};
+  try{w=newSolverWorker();}catch(e){done(null);return;}
+  rescueWorkers.push(w);w.onmessage=ev=>{if(ev.data.type!=='progress')done(ev.data.type==='result'?ev.data.result:null);};w.onerror=()=>done(null);
+  w.postMessage({id:0,board,pieces,mode:'route',search:'accurate',adviseAid:aid,win});
+ });
+}
+function forecastPanel(grid,usedAid='none'){
  const box=document.createElement('div');box.className='trayPanel';box.textContent='Đang tính khay lượt sau…';
  const line=t=>Object.assign(document.createElement('p'),{textContent:t});
  const runLine=document.createElement('p'),runValue=Object.assign(document.createElement('strong'),{textContent:'đang tính…'});runLine.append('Dự kiến thả: ',runValue);
@@ -1984,12 +2013,17 @@ function forecastPanel(grid){
   const top=document.createElement('p');top.append('Khay lượt sau: ',Object.assign(document.createElement('strong'),{textContent:forecastLine(f)}));box.append(top,runLine);
   if(!f)return;
   box.appendChild(line(f.exact?'Các khay có thể ra và tỉ lệ ra của từng khay:':'Các khay có thể ra và tỉ lệ ước lượng (từ 40 lần thử):'));
-  const list=document.createElement('div');list.className='nextTrays';box.appendChild(list);
+  if(f.trays.some(t=>t.end!=='ok'))box.appendChild(line('Bấm vào khay kẹt, cắt hoặc không đặt nổi để xem trợ nào cứu tốt nhất.'));
+  const list=document.createElement('div');list.className='nextTrays';box.appendChild(list);let opened=null;
   const names=Object.fromEntries(TRAY_ENDS);let shown=0;
   const more=Object.assign(document.createElement('button'),{type:'button',className:'finalsMore'});
   const add=n=>{
    for(const t of f.trays.slice(shown,shown+n)){
-    const row=document.createElement('div');row.className='nextTray '+t.end;
+    const bad=t.end!=='ok',row=document.createElement(bad?'button':'div');row.className='nextTray '+t.end;
+    if(bad){row.type='button';row.setAttribute('aria-expanded','false');row.onclick=()=>{
+     const same=opened?.row===row;if(opened){stopRescue();opened.box.remove();opened.row.setAttribute('aria-expanded','false');opened=null;}
+     if(same)return;
+     const out=document.createElement('div');out.className='rescue';out.setAttribute('aria-live','polite');row.after(out);row.setAttribute('aria-expanded','true');opened={row,box:out};rescueTray(grid,t,usedAid,out);};}
     row.append(...t.pieces.map(pieceIcon),Object.assign(document.createElement('b'),{textContent:names[t.end]}),Object.assign(document.createElement('span'),{className:'trayChance',textContent:chanceText(t.chance)}));list.appendChild(row);
    }
    shown=Math.min(f.trays.length,shown+n);
@@ -2308,7 +2342,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.47').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.48').catch(()=>{}));
 }
 </script>
 </body></html>

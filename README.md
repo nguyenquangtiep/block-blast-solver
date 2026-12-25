@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.47
+# Bộ giải Xếp Gạch V12.50.48
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.48:** trong trang từng bước, bấm vào khay kẹt, cắt hoặc không đặt nổi của lượt sau để xem trợ nào cứu tốt nhất, bàn sau đó và khả năng thoáng.
 
 **V12.50.47:** mỗi lựa chọn trợ ghi “Dự kiến thả”: số lượt liên tiếp có thể còn thoáng nếu không dùng thêm trợ, ước lượng từ 200 lần chơi thử. Chỉ để tham khảo, cách chọn không đổi.
 
