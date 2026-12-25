@@ -36,6 +36,10 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
  // V12.50.46: turn 21989, the best Nhét board was 56th in the quick filter and got dropped
  {const o=s.adviseOption(g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),[P('###/###/###'),P('#./##'),P('##/#.')],'route','single','accurate',{...win,score:21989});
   assert.equal(o.points,616);assert(o.result.route.open>.999);}
+ // V12.50.49: a move that reaches the target is returned for every aid; other moves tell how often a bad next tray can still be saved
+ {const b=g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),t=[P('###/###/###'),P('#./##'),P('##/#.')];
+  for(const aid of ['single','bomb','delete']){const o=s.adviseOption(b,t,'route',aid,'accurate',{...win,score:29800});assert.ok(o.found&&o.result.route.wins,aid+' reaches the target');
+   const q=s.adviseOption(b,t,'route',aid,'accurate',{...win,score:21989});assert.ok(q.found&&!q.result.route.wins&&q.result.route.saved>=0&&q.result.route.open+q.result.route.saved<=1.0001,aid+' saved share');}}
  // V12.50.47: turns in a row that stay open; the 21989 pick beats the older 13-tray board, a full board gives none
  {const run=r=>s.openRun(g(r)),a=run(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']),b=run(['##.####.','......##','........','#####.##','..#...#.','###.....','###.....','####...#']);
   assert(a.turns>b.turns&&a.turns>1.9&&a.turns<2.6&&a.two>=0&&a.two<=1);assert.deepEqual(run(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']),a);

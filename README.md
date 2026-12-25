@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.48
+# Bộ giải Xếp Gạch V12.50.49
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.49:** "Nên chọn" xét thêm lượt sau: nếu khay xấu ra thì Nhét, Bom hoặc Xóa còn lại cứu được đẹp tới đâu. Nhờ vậy tool có thể gợi ý Xóa trước để lượt sau dùng Nhét hoặc Bom.
 
 **V12.50.48:** trong trang từng bước, bấm vào khay kẹt, cắt hoặc không đặt nổi của lượt sau để xem trợ nào cứu tốt nhất, bàn sau đó và khả năng thoáng.
 

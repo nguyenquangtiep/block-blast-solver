@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.48';
+const VERSION='12.50.49';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2955,6 +2955,11 @@ function rec(t,n,l,h,mask,c,last){
 function outcome(l,h,t){bst=-1;rec(t,t.length,l,h,0,0,-1);return bst;}
 const FC=new Map();
 function f1(l,h){const k=l+","+h;let v=FC.get(k);if(v!==undefined)return v;v=0;if(zones(l,h)){const r=dist(l,h,8);for(const[t,p]of r.M)if(outcome(l,h,t.split(",").map(Number))===2)v+=p;}if(FC.size>600000)FC.clear();FC.set(k,v);return v;}
+function aids(l,h,t,a){const O={};
+  if(a.single){begin();for(let k=0;k<64;k++){const x=k<32?1<<k:0,y=k<32?0:1<<(k-32);if(x&l||y&h)continue;const q=clearLines(l|x,h|y),A=XL,B=XH;walk(t,t.length,A,B,0,1+PT[q],q?1:0,-1);}O.single=take(0,0,"single");}
+  if(a.bomb){begin();const S=new Set();for(let r=0;r<8;r++)for(let c=0;c<8;c++){let x=0,y=0;for(const[i,j]of[[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(i>=0&&i<8&&j>=0&&j<8){const k=i*8+j;if(k<32)x|=1<<k;else y|=1<<(k-32);}const A=l&~x,B=h&~y,s=A+","+B;if(A===l&&B===h||S.has(s))continue;S.add(s);collect(A,B,t);}O.bomb=take(0,0,"bomb");}
+  if(a.delete){const M=[];for(let i=0;i<3;i++){begin();collect(l,h,t.filter((_,j)=>j!==i));for(const f of take(0,0,"delete")){if(!f[3]&&any(t[i],f[0],f[1]))f[3]=1;M.push(f);}}O.delete=M;}
+  return O;}
 const NM=["33_5","51_1","15_1","32_7","23_7","41_1","14_1","22_9","33_1","33_2","33_3","33_4"],PC=NM.map(n=>ID[n]);
 function cheap(lo,hi){const v=PC.map(p=>Math.sqrt(num(p,lo,hi)));let one=0,one3=0,two=0,full0=0,iso=0;const vis=[0,0];
   for(let k=0;k<8;k++)for(const b of[rowB(lo,hi,k),colB(lo,hi,k)]){if(b===0){full0++;continue;}const g=GAP[b];if(g){if(g[1]<3)one++;else if(g[1]===3)one3++;}else{const e=8-pc(b);if(e<=4)two++;}}
@@ -2965,7 +2970,7 @@ const OPEN_W=[0.01785, 0.08562, 0.09504, 0.0435, -0.01319, -0.10689, -0.08181, 0
 // quick guess of the chance that the next tray stays open, to choose which boards get the exact count
 function guess(lo,hi){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;cheap(lo,hi).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
 const shapeOf=p=>P[p].sh.map(v=>v.toString(2).padStart(P[p].w,"0").replace(/1/g,"#").replace(/0/g,".")).join("|");
-return{dist,outcome,finals,zones,openChance:f1,guess,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
+return{dist,outcome,finals,aids,zones,openChance:f1,guess,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
 }
 let TRAY_DEALER=null;const trayDealer=()=>TRAY_DEALER||(TRAY_DEALER=makeTrayDealer());
 // Next-tray forecast of an end board: every tray that can come (most likely first) and how it can end.
@@ -2982,11 +2987,14 @@ function trayForecast(grid){
 }
 // "Về 30k": points of the move + worth of the next tray staying open, two trays ahead for the best boards.
 // Keeping the chain is mandatory (user, 2026-12-25): a board that loses it is used only when nothing keeps it.
-const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:150,deep:12,next:4,perTurn:500,usual:.55};
+// V12.50.49: a bad next tray is worth what the aids left can make of it, and Xóa counts 1,000 points cheaper than Nhét/Bom.
+const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:150,deep:5,next:4,rescue:2,xoa:1000,perTurn:500,usual:.55};
 const routeStock=(win,aid)=>{const a=win?.aids||{single:3,bomb:3,delete:3},n=(a.single||0)+(a.bomb||0)+(a.delete||0);return aid==='none'?n:Math.max(1,n);};
 const routePrice=n=>n<=0?ROUTE.lastAid:n<=2?(ROUTE.aid+ROUTE.lastAid)/2:ROUTE.aid;
 function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
- const D=trayDealer(),stock=routeStock(win,aid),worth=routePrice(aid==='none'?stock:stock-1),price=aid==='none'?0:routePrice(stock)+(win?.aids?.[aid]===1?100:0);
+ const D=trayDealer(),stock=routeStock(win,aid),worth=routePrice(aid==='none'?stock:stock-1),price=aid==='none'?0:routePrice(stock)-(aid==='delete'?ROUTE.xoa:0)+(win?.aids?.[aid]===1?100:0);
+ // aids left after this move, to see how well a bad next tray could still be saved (user, 2026-12-25)
+ const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
  const need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
  const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null,tiers=[[],[],[]];let goal=null;
  // tier 0: chain and 3 zones, 1: chain only, 2: chain lost. An open board can leave 170,000 boards, so only the pick gets its path.
@@ -2994,24 +3002,32 @@ function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
   if(only!==null&&b.deleteInfo.deleted!==only)continue;
   if(b.score>=need&&(!goal||b.score>goal.score))goal=b;
   const zones=D.zones(b.lo|0,b.hi|0),t=!CHAIN(b)?2:zones?0:1;
-  if(t===0||!tiers[0].length)tiers[t].push([b.lo|0,b.hi|0,b.score-(zones?0:ROUTE.zone-assess(b.lo,b.hi).met),1,b]);
+  if(t===0||aid==='delete'&&t===1||!tiers[0].length)tiers[t].push([b.lo|0,b.hi|0,b.score-(zones?0:ROUTE.zone-assess(b.lo,b.hi).met),1,b,0,t]);
  }
+ const keep=(list,k)=>{if(list.length<=k)return list;for(const f of list)f[5]=f[2]+worth*D.guess(f[0],f[1]);return list.sort((x,y)=>y[5]-x[5]).slice(0,k);};
+ const okEnd=f=>f[3]&&D.zones(f[0],f[1]),after=f=>f[2]-ROUTE.perTurn+worth*(D.openChance(f[0],f[1])-ROUTE.usual);
+ // worth of a next tray that is not open: the best of going on without aid and of saving it with one aid that is left
+ const rescues=new Map();
+ const rescue=(lo,hi,ids)=>{const k=lo+','+hi+'|'+ids;let r=rescues.get(k);if(r)return r;r={v:-2*worth,saved:false};
+  for(const f of D.finals(lo,hi,ids))if(f[3])r.v=Math.max(r.v,f[2]-ROUTE.perTurn-ROUTE.zone+worth*(1-ROUTE.usual));
+  const O=D.aids(lo,hi,ids,left);for(const x in O)for(const f of keep(O[x].filter(okEnd),ROUTE.rescue)){r.saved=true;r.v=Math.max(r.v,after(f)+(x==='delete'?ROUTE.xoa:0));}
+  rescues.set(k,r);return r;};
+ const saved=(lo,hi)=>{let p=0;for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2&&rescue(lo,hi,ids).saved)p+=chance;}return p;};
  const result=(b,tier,value,wins=false)=>({path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,
-  tier,value,wins,open:D.openChance(b.lo|0,b.hi|0)});
+  tier,value,wins,open:D.openChance(b.lo|0,b.hi|0),saved:saved(b.lo|0,b.hi|0)});
  if(goal)return result(goal,0,1e9,true);
  const first=tiers.findIndex(t=>t.length);if(first<0)return null;
- const keep=(list,k)=>{if(list.length<=k)return list;for(const f of list)f[5]=f[2]+worth*D.guess(f[0],f[1]);return list.sort((x,y)=>y[5]-x[5]).slice(0,k);};
  // worth of the tray after next, when the next one can be played with a line and the 3 zones kept
  const ahead=(lo,hi)=>{let sum=0;
-  for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2)continue;
-   let top=-1e9;for(const f of keep(D.finals(lo,hi,ids).filter(f=>f[3]&&D.zones(f[0],f[1])),ROUTE.next))top=Math.max(top,f[2]-ROUTE.perTurn+worth*(D.openChance(f[0],f[1])-ROUTE.usual));
+  for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2){sum+=chance*rescue(lo,hi,ids).v;continue;}
+   let top=-1e9;for(const f of keep(D.finals(lo,hi,ids).filter(f=>f[3]&&D.zones(f[0],f[1])),ROUTE.next))top=Math.max(top,after(f));
    sum+=chance*(worth+top);}
   return sum;};
- const list=keep(tiers[first],ROUTE.exact)
-  .map(f=>({f,one:f[2]+worth*D.openChance(f[0],f[1])})).sort((x,y)=>y.one-x.one);
- let best=list[0];
- if(list.length>1&&first!==1){let top=-1e18;for(const x of list.slice(0,ROUTE.deep)){const v=x.f[2]+ahead(x.f[0],x.f[1]);if(v>top){top=v;best=x;}}}
- return result(best.f[4],first,best.one-price-(first===2?ROUTE.chain:0));
+ const rank=l=>keep(l,ROUTE.exact).map(f=>({f,one:f[2]+worth*D.openChance(f[0],f[1])})).sort((x,y)=>y.one-x.one).slice(0,ROUTE.deep);
+ // Xóa may also leave a board without the 3 zones when Nhét or Bom can save the next tray well.
+ const list=[...rank(tiers[first]),...(aid==='delete'&&first===0?rank(tiers[1]):[])];
+ let best=null,top=-1e18;for(const x of list){const v=x.f[2]+ahead(x.f[0],x.f[1]);if(v>top){top=v;best=x;}}
+ return result(best.f[4],best.f[6],top-price-(first===2?ROUTE.chain:0));
 }
 // How long the game keeps giving open trays from an end board (user, 2026-12-25): play on without aids, trays drawn with the
 // dealer's chances, until a tray cannot clear a line and keep the 3 zones. Information only; it does not change the pick.
@@ -3032,11 +3048,11 @@ function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
  const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice);
  if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
  const s=describePath(boardGrid,rawPieces,aid,r.path,r.del);
- s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open};
+ s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved};
  return s;
 }
 function routeCombine(options){
- const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'};
+ const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,pct=x=>Math.round(x*100)+'%',name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'};
  if(!found.length)return {mode,options,recommended:null,reasons:['Không có lựa chọn nào đặt được với các trợ đang còn.']};
  const none=found.find(o=>o.aid==='none'),by=(x,y)=>R(y).value-R(x).value,reasons=[];
  const wins=found.filter(o=>R(o).wins).sort((x,y)=>(y.aid==='none')-(x.aid==='none')||y.points-x.points)[0];
@@ -3047,7 +3063,7 @@ function routeCombine(options){
   const chain=found.filter(o=>R(o).tier<2).sort(by);pick=chain[0]||found.sort(by)[0];
   if(!chain.length)reasons.push('Không còn cách nào giữ chuỗi, kể cả dùng trợ. Đây là cách ít thiệt nhất.');
   else if(pick.aid==='none')reasons.push('Giữ được chuỗi nhưng thiếu vùng. Dùng trợ lúc này không lợi hơn, nên để dành.');
-  else reasons.push((none&&R(none).tier===1?'Không trợ thì thiếu vùng':none?'Không trợ thì mất chuỗi':'Không trợ thì không đặt hết khay')+`. ${name[pick.aid]} giữ được chuỗi${R(pick).tier===0?' và đủ 3 vùng':''}, để lại bàn tốt nhất trong các trợ.`);
+  else reasons.push((none&&R(none).tier===1?'Không trợ thì thiếu vùng':none?'Không trợ thì mất chuỗi':'Không trợ thì không đặt hết khay')+`. ${name[pick.aid]} giữ được chuỗi${R(pick).tier===0?' và đủ 3 vùng':''}, lợi nhất khi tính cả điểm, bàn sau và giá của lượt trợ.`+(pick.aid==='delete'?` Lượt sau: thoáng ${pct(R(pick).open)}${R(pick).saved>=.005?`, khay xấu nhưng trợ còn lại cứu được đủ 3 vùng ${pct(R(pick).saved)}`:''}.`:''));
  }
  return {mode,options,recommended:pick.aid,reasons};
 }
