@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.51
+# Bộ giải Xếp Gạch V12.50.52
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.52 (Noel):** dòng "Dự kiến thả" hiện thêm tổng điểm dự kiến cho tới khi bị chặn. "Nên chọn" không đổi. Giao diện kính mờ với ảnh nền Noel; thẻ theo thứ tự cố định Không trợ, Nhét, Bom, Xóa; nổi bật phương án nên chọn và bấm thẻ để xem từng bước.
 
 **V12.50.51:** sửa lỗi có lượt dùng Bom hoặc Nhét sau khi đã đặt khối cuối. Game chia khay mới ngay lúc đó, nên trợ giờ luôn được dùng trước khối cuối.
 

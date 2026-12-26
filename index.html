@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.51</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.52</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -698,8 +698,111 @@ button.nextTray[aria-expanded=true]{background:#eef3fc}
 .choiceChip:disabled{opacity:.45;cursor:not-allowed}
 .choiceChip:focus-visible{outline:2px solid #1456df;outline-offset:2px}
 @media(max-width:420px){.choiceChip{font-size:13px;padding:6px 4px;min-height:42px}.choiceChips{gap:6px}}
+
+/* Release: one workflow, accessible visual hierarchy on cards. */
+.release-hidden,.toolPanel .modefield.release-hidden{display:none!important}
+#adviseBtn.release-advise{background:#1456df!important;color:#fff!important;border:0!important;font-weight:850;min-height:46px;box-shadow:0 3px 8px #1646a42a}
+#adviseBtn.release-advise:disabled{opacity:.5}
+.adviceHead{background:#e9f2ff;border:1px solid #bacfed;border-radius:12px;padding:10px 12px;color:#153568}
+.adviceRow{--aid-accent:#277547;--aid-bg:#f9fdf9;border-left:5px solid var(--aid-accent);background:var(--aid-bg)}
+
+
+
+
+.adviceRow.best{--aid-accent:#17633a;--aid-bg:#ccefd6;border:2px solid #218249;border-left:5px solid #218249;box-shadow:0 0 0 2px #21824920;background:var(--aid-bg)}
+.adviceRow.off{background:var(--aid-bg);opacity:1}
+.adviceRow .adviceName{color:var(--aid-accent);font-weight:850}
+.adviceBadge{background:#218249;color:#fff;border:1px solid #218249}
+.releaseZones{border-radius:9px;padding:8px;margin:6px 0 9px;border:1px solid #dfbab0;background:#fff1eb;color:#852c1c}
+.releaseZones.all{border-color:#9fcaae;background:#eaf8ee;color:#176036}
+.releaseZones strong{display:block;font-size:13px;font-weight:850;margin-bottom:6px}
+.releaseZoneList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.releaseZoneList span{padding:4px 3px;text-align:center;border-radius:5px;font-size:11px;line-height:1.3;font-weight:750;background:#ffe0d9;color:#902e20}
+.releaseZoneList span.present{background:#d5f0df;color:#176036}
+.releaseCombo{display:inline-block;margin-left:6px;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:750;background:#e4f5e9;color:#176036}
+.releaseCombo.lost{background:#fee4de;color:#9b3b2c}
+.runMetrics{margin:8px 0;border:1px solid #ced9ea;border-radius:9px;padding:7px;background:#fff;min-width:0;container-type:inline-size}
+.runMetrics>strong{display:block;font-size:12px;color:#38547c;margin-bottom:6px}
+.runGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.runGrid div{border-radius:7px;background:#f0f5fc;padding:6px 2px;text-align:center;min-width:0;overflow:hidden}
+.runGrid span{display:block;line-height:1.2;font-size:11px;font-size:clamp(10px,5cqi,12px);color:#4e617b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.runGrid b{display:block;font-variant-numeric:tabular-nums;font-size:13px;font-size:clamp(10px,6cqi,16px);color:#174a91;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.runGrid div:nth-child(2) b{color:#1c703d}.runGrid div:nth-child(3) b{color:#7950ad}
+
+@media(max-width:420px){.adviceRow{grid-template-columns:76px minmax(0,1fr);gap:6px;padding:7px}.adviceRow.off{grid-template-columns:1fr}.releaseZones,.runMetrics{padding:6px}.runGrid{gap:3px}.releaseZoneList span{font-size:10px}.runGrid span{font-size:clamp(9px,5cqi,11px)}.runGrid b{font-size:clamp(10px,6cqi,13px)}}
+
+/* Card navigation and full-width content: board only in the header, no empty left rail. */
+.adviceRow:not(.off){grid-template-columns:96px minmax(0,1fr);column-gap:12px;row-gap:8px;cursor:pointer;align-items:center}
+.adviceRow:not(.off)>.miniBoard{width:100%;max-width:96px;align-self:center}
+.adviceRow:not(.off) .adviceInfo{min-width:0;align-self:center}
+.adviceBody{grid-column:1/-1;min-width:0;display:block}
+.adviceRow:not(.off){transition:transform .15s ease,box-shadow .15s ease,outline-color .15s ease;outline:3px solid transparent;outline-offset:1px}
+@media(hover:hover) and (pointer:fine){.adviceRow:not(.off):hover{outline-color:#1456df;box-shadow:0 6px 16px #174a9140;transform:translateY(-2px)}}
+.adviceRow:not(.off):active{outline-color:#1456df;box-shadow:0 2px 9px #174a9140;transform:scale(.99)}
+@media(prefers-reduced-motion:reduce){.adviceRow:not(.off){transition:none}.adviceRow:not(.off):hover,.adviceRow:not(.off):active{transform:none}}
+.adviceRow:not(.off):focus-visible{outline:3px solid #1456df;outline-offset:2px}
+.adviceClickHint{font-size:13px;color:#405a7b;margin:4px 0 9px}
+.adviceRow .adviceName{font-size:18px}.adviceRow .advicePoints{font-size:25px;margin:5px 0 0;line-height:1.2}
+.adviceRow .releaseCombo{display:table;margin:5px 0 0;font-size:12px}
+.adviceBody .adviceFacts{font-size:15px;margin:6px 0 8px;grid-template-columns:max-content minmax(0,1fr)}
+.adviceBody .releaseZones{margin:0 0 8px;padding:8px}.adviceBody .releaseZones strong{font-size:14px}
+.adviceBody .releaseZoneList span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adviceBody .runMetrics{margin:8px 0;padding:8px}.adviceBody .runMetrics>strong{font-size:14px}
+.adviceBody .runGrid span{font-size:clamp(12px,4.5cqi,14px)}.adviceBody .runGrid b{font-size:clamp(14px,6cqi,19px)}
+.adviceBody .runGrid div{padding:8px 3px}.adviceBody>button{position:relative}
+@media(max-width:420px){.adviceRow:not(.off){grid-template-columns:84px minmax(0,1fr);column-gap:10px;padding:10px}.adviceRow:not(.off)>.miniBoard{max-width:84px}.adviceRow .adviceName{font-size:17px}.adviceRow .advicePoints{font-size:22px}.adviceBody .releaseZoneList span{font-size:12px}.adviceBody .adviceFacts{font-size:14px}.adviceBody .runGrid b{font-size:clamp(14px,6cqi,18px)}}
+
+/* Prominent back action above the solution. */
+#result>.adviceBack{display:flex!important;align-items:center;justify-content:center;justify-self:stretch;width:100%;min-height:48px;padding:10px 16px;margin:0 0 10px;border:1px solid #104abf!important;border-radius:11px;background:#1456df!important;color:#fff!important;font-size:16px!important;font-weight:850;line-height:1.2;box-shadow:0 3px 8px #1646a42a;text-align:center;cursor:pointer}
+#result>.adviceBack:hover{background:#1043b5!important;box-shadow:0 5px 12px #1646a43d}
+#result>.adviceBack:focus-visible{outline:3px solid #1456df;outline-offset:3px}
+#result>.adviceBack:active{background:#10399a!important}
+
+#result .solutionActions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;min-width:0;margin:4px 0;align-items:stretch}
+#result .solutionActions button{display:flex!important;align-items:center;justify-content:center;justify-self:stretch!important;grid-column:auto!important;width:100%;min-width:0;min-height:48px;padding:9px 5px;margin:0;font-size:clamp(12px,3.2vw,15px)!important;line-height:1.2;font-weight:850;white-space:nowrap;border-radius:10px;box-shadow:0 2px 6px #1646a425}
+#result .solutionActions .adviceBack{background:#1456df!important;color:#fff!important;border:1px solid #104abf!important}
+#result .solutionActions .adviceBack:hover{background:#1043b5!important}
+#result .solutionActions .nextTurn{background:#18794e!important;color:#fff!important;border:1px solid #12643f!important}
+#result .solutionActions .nextTurn:hover{background:#12643f!important}
+#result .solutionActions button:focus-visible{outline:3px solid #1456df;outline-offset:2px}
+
+.forecastSummary{border:1px solid #cbd9ed;background:#fff;border-radius:10px;padding:8px;margin:7px 0;min-width:0;container-type:inline-size}
+.forecastHead{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:7px;color:#254873;min-width:0}
+.forecastHead strong{font-size:14px;white-space:nowrap}.forecastHead>span{flex:none;border-radius:6px;background:#e8f0fc;color:#27578d;padding:3px 7px;font-size:12px;font-weight:750;white-space:nowrap}
+.forecastGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.forecastMetric{min-width:0;overflow:hidden;border-radius:7px;padding:6px 2px;text-align:center;font-variant-numeric:tabular-nums}
+.forecastMetric span,.forecastMetric b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.forecastMetric span{font-size:clamp(10px,4.1cqi,12px);font-weight:700}.forecastMetric b{font-size:clamp(15px,6cqi,20px);font-weight:850;margin-top:2px}
+.forecastMetric.ok{background:#dff4e5;color:#166234}.forecastMetric.trap{background:#fff0ce;color:#88540e}.forecastMetric.cut{background:#ffe4d8;color:#a1451d}.forecastMetric.dead{background:#f7dce0;color:#8e2435}
+@media(max-width:420px){.forecastSummary{padding:6px}.forecastGrid{gap:3px}.forecastHead strong{font-size:13px}.forecastHead>span{font-size:11px;padding:3px 5px}.forecastMetric span{font-size:clamp(9px,4cqi,11px)}.forecastMetric b{font-size:clamp(14px,6cqi,18px)}}
+
+/* Seasonal Christmas skin: decoration only, solver and board colors unchanged. */
+body{background-color:#133c30;background-image:radial-gradient(circle at 18px 22px,#fff5 1px,transparent 2px),radial-gradient(circle at 62px 55px,#fff3 1.7px,transparent 2.5px),radial-gradient(ellipse at 50% 0,#275f47,#102f29 80%);background-size:83px 91px,113px 123px,100% 100%;background-attachment:fixed}
+header{position:relative;background:linear-gradient(112deg,#123c2b,#1c6242 65%,#194b36);box-shadow:0 3px 15px #06281d55;border-bottom:2px solid #d0ad67;min-height:70px;padding-top:23px;padding-bottom:13px;overflow:hidden;isolation:isolate}
+header::before{content:"";position:absolute;top:0;left:0;right:0;height:23px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%2223%22%20viewBox%3D%220%200%20160%2023%22%3E%3Cpath%20d%3D%22M0%201Q40%2022%2080%201Q120%2022%20160%201%22%20stroke%3D%22%239bcaa4%22%20stroke-width%3D%221%22%20fill%3D%22none%22%2F%3E%3Cg%20stroke%3D%22%23f8e1a3%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M20%209v3M60%209v3M100%209v3M140%209v3%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2215%22%20rx%3D%222.8%22%20ry%3D%224%22%20fill%3D%22%23ffda7c%22%2F%3E%3Cellipse%20cx%3D%2260%22%20cy%3D%2215%22%20rx%3D%222.8%22%20ry%3D%224%22%20fill%3D%22%23ff8985%22%2F%3E%3Cellipse%20cx%3D%22100%22%20cy%3D%2215%22%20rx%3D%222.8%22%20ry%3D%224%22%20fill%3D%22%23fff0be%22%2F%3E%3Cellipse%20cx%3D%22140%22%20cy%3D%2215%22%20rx%3D%222.8%22%20ry%3D%224%22%20fill%3D%22%239addb0%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") repeat-x top left;pointer-events:none;z-index:-1}
+header .tag{background:#fff2;border-color:#e8ca8b80;color:#fff4d7}
+header h1{color:#fff;position:relative;z-index:1}
+.christmasGreeting{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0;white-space:nowrap;color:#ffe5a7;font-weight:800;font-size:15px;letter-spacing:.3px}
+.christmasGreeting span{display:block}.christmasGreeting::after{content:"";display:block;width:210px;height:54px;flex:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2084%22%3E%3Cg%20fill%3D%22%23fff%22%20opacity%3D%22.55%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2219%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2253%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2291%22%20cy%3D%2213%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%22151%22%20cy%3D%2225%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%22194%22%20cy%3D%225%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%2216%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%2237%22%20r%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M66%2015v12m-6-6h12m-10-4%208%208m0-8-8%208M285%2010v12m-6-6h12m-10-4%208%208m0-8-8%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M4%2076%20Q57%2060%20110%2075%20T212%2075%20T320%2069%20V84H4Z%22%20fill%3D%22%23e6f7ec%22%20opacity%3D%22.32%22%2F%3E%3Cg%20transform%3D%22translate(99%204)%22%3E%3Cpath%20d%3D%22M31%205%209%2037h11L1%2057h15L0%2070h62L46%2057h15L42%2037h11Z%22%20fill%3D%22%233ba76e%22%2F%3E%3Cpath%20d%3D%22m31%205%2023%2032H43l18%2020H46l16%2013H31z%22%20fill%3D%22%231c774b%22%2F%3E%3Cpath%20d%3D%22M31%200l2.5%205%205.5.8-4%204%20.9%205.5-4.9-2.6-4.9%202.6.9-5.5-4-4%205.5-.8z%22%20fill%3D%22%23ffda7c%22%2F%3E%3Cpath%20d%3D%22M12%2043Q32%2053%2051%2042M6%2062Q32%2070%2058%2060%22%20stroke%3D%22%23ffd787%22%20fill%3D%22none%22%20stroke-width%3D%221.8%22%2F%3E%3Cg%20fill%3D%22%23f57b79%22%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2236%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2253%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2262%22%20r%3D%222.7%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff1c5%22%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2227%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2257%22%20r%3D%222.5%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(166%2020)%22%3E%3Cpath%20d%3D%22M22%200%204%2025h9L0%2044h10L0%2056h44L34%2044h10L31%2025h9Z%22%20fill%3D%22%2372c99a%22%2F%3E%3Cpath%20d%3D%22M22%200%2040%2025h-9l13%2019H34l10%2012H22Z%22%20fill%3D%22%2335895d%22%2F%3E%3Cg%20fill%3D%22%23ffda7c%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2228%22%20r%3D%222%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2246%22%20r%3D%222.2%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(218%2045)%22%3E%3Crect%20x%3D%221%22%20y%3D%229%22%20width%3D%2230%22%20height%3D%2222%22%20rx%3D%223%22%20fill%3D%22%23c9494a%22%2F%3E%3Crect%20y%3D%225%22%20width%3D%2232%22%20height%3D%228%22%20rx%3D%222%22%20fill%3D%22%23e46b64%22%2F%3E%3Cpath%20d%3D%22M16%205v26%22%20stroke%3D%22%23ffdc89%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M16%206C4%206%207-5%2016%206C25-5%2028%206%2016%206%22%20fill%3D%22none%22%20stroke%3D%22%23ffdc89%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(254%2052)%22%3E%3Crect%20x%3D%221%22%20y%3D%227%22%20width%3D%2225%22%20height%3D%2217%22%20rx%3D%222%22%20fill%3D%22%23e6b65c%22%2F%3E%3Crect%20y%3D%224%22%20width%3D%2227%22%20height%3D%226%22%20rx%3D%221.5%22%20fill%3D%22%23f6d28a%22%2F%3E%3Cpath%20d%3D%22M13%204v20%22%20stroke%3D%22%23ac383d%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M13%205C4%205%206-4%2013%205C20-4%2022%205%2013%205%22%20fill%3D%22none%22%20stroke%3D%22%23ac383d%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center right/contain no-repeat;margin:-10px 0 -12px}
+.panel{border-color:#e5e3d9;box-shadow:0 4px 14px #06271937;background:#fffefa}
+.panel h2{color:#194a36}
+.panel h2::after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;vertical-align:2px;background:#ad3e40;box-shadow:0 0 0 2px #f8e8e3}
+#adviseBtn.release-advise{background:#a8323c!important;box-shadow:0 3px 8px #84313a2a}
+#adviseBtn.release-advise:hover:not(:disabled){background:#852632!important}
+@media(max-width:1119px){header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:25px 16px 13px}header .tag{margin:0}header h1{margin:0}.christmasGreeting{font-size:13px}.christmasGreeting::after{width:150px;height:48px}}
+@media(max-width:600px){header{min-height:0;gap:7px;padding:23px 13px 10px}.christmasGreeting{margin-left:0;width:100%;justify-content:space-between;font-size:13px}.christmasGreeting::after{width:118px;height:34px;margin:-4px 0 -5px}header h1{font-size:clamp(18px,4.6vw,21px)}}
+/* Frosted glass over the dedicated Christmas wallpaper. */
+body{background-image:linear-gradient(180deg,rgba(14,41,38,.09),rgba(15,35,43,.05)),url("./christmas-wallpaper.webp");background-size:cover,cover;background-position:center,center;background-repeat:no-repeat;background-attachment:fixed,fixed}
+header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));backdrop-filter:blur(4px)}
+.panel{background:rgba(255,255,250,.68);border-color:rgba(255,255,255,.62);backdrop-filter:blur(2px);box-shadow:0 4px 18px #06271945}
+.panel .sub,.panel .hint,.panel .count{color:#344b50}
+.pieceEditor,.photoPanel .photoRegionControls{background:rgba(250,255,255,.45)}
+.adviceRow{--aid-bg:rgba(249,253,249,.40)}
+.adviceRow.best{--aid-bg:rgba(181,231,194,.78)}
+.forecastSummary,.runMetrics{background:rgba(255,255,255,.64)}
+@media(max-width:700px){body{background-position:center,38% center}.panel{background:rgba(255,255,250,.74)}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.51</div><h1>🧩 Bộ giải Xếp Gạch</h1></header>
+<header><div class="tag">Bản V12.50.52</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -743,15 +846,15 @@ button.nextTray[aria-expanded=true]{background:#eef3fc}
 </div>
 <div class="inline smallActions"><button id="clearPieces">Xóa cả 3 khối</button><button id="demoPieces" class="ghost">Khối mẫu</button></div>
 </div><div class="solverColumn">
-<div class="modefield chipField"><label for="mode">Ưu tiên giải</label><select id="mode">
+<div class="modefield chipField release-hidden" hidden><label for="mode">Ưu tiên giải</label><select id="mode">
 <option value="route" selected>Về 30k</option>
 <option value="points">Ưu tiên điểm</option>
 <option value="pattern">Theo mẫu (V10.6.0)</option>
 <option value="balance">Cân bằng</option>
 <option value="safe">An toàn nhất</option></select>
 <p id="patternHint"  hidden>V10.6.0 · Ưu tiên giữ combo, đủ ba vùng trống rồi đến điểm. Xóa cần đủ 3 khối. Bạn tự chọn trợ. Ở phân tích trợ, bấm "Xem tất cả bàn cuối" để xem mọi bàn sau lượt, chọn một bàn để ra đường đi.</p></div>
-<div class="modefield chipField"><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete" id="deleteAssist">🗑️ Xóa 1 trong 3 khối</option></select></div>
-<div class="modefield chipField" id="deleteChooser" hidden>
+<div class="modefield chipField release-hidden" hidden><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete" id="deleteAssist">🗑️ Xóa 1 trong 3 khối</option></select></div>
+<div class="modefield chipField release-hidden" id="deleteChooser" hidden>
  <label for="deletePiece">Khối cần xóa</label>
  <select id="deletePiece">
   <option value="auto">Tự chọn</option>
@@ -760,16 +863,16 @@ button.nextTray[aria-expanded=true]{background:#eef3fc}
   <option value="2">Khối 3</option>
  </select>
 </div>
-<button class="primary" id="solveBtn" style="width:100%" disabled>⚡ TÌM NƯỚC ĐI</button><fieldset class="aidStock" id="aidStock"><legend>Trợ còn lại</legend><div class="aidChips"><div class="aidChip" data-aid="Single"><input type="checkbox" id="haveSingle" checked hidden><input type="hidden" id="countSingle" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">🔸</span><span class="aidName">Nhét</span></div><div class="stepper" role="group" aria-label="Số Nhét còn lại"><button type="button" class="step" data-aid="Single" data-d="-1" aria-label="Bớt 1 Nhét">−</button><output id="showSingle" aria-live="polite">3</output><button type="button" class="step" data-aid="Single" data-d="1" aria-label="Thêm 1 Nhét">+</button></div></div><div class="aidChip" data-aid="Bomb"><input type="checkbox" id="haveBomb" checked hidden><input type="hidden" id="countBomb" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">💣</span><span class="aidName">Bom</span></div><div class="stepper" role="group" aria-label="Số Bom còn lại"><button type="button" class="step" data-aid="Bomb" data-d="-1" aria-label="Bớt 1 Bom">−</button><output id="showBomb" aria-live="polite">3</output><button type="button" class="step" data-aid="Bomb" data-d="1" aria-label="Thêm 1 Bom">+</button></div></div><div class="aidChip" data-aid="Delete"><input type="checkbox" id="haveDelete" checked hidden><input type="hidden" id="countDelete" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">🗑️</span><span class="aidName">Xóa</span></div><div class="stepper" role="group" aria-label="Số Xóa còn lại"><button type="button" class="step" data-aid="Delete" data-d="-1" aria-label="Bớt 1 Xóa">−</button><output id="showDelete" aria-live="polite">3</output><button type="button" class="step" data-aid="Delete" data-d="1" aria-label="Thêm 1 Xóa">+</button></div></div></div><div class="scoreCard"><div class="scoreInputs"><label class="scoreField"><span>Điểm hiện tại</span><input type="number" id="curScore" inputmode="numeric" min="0" step="1" placeholder="Đọc từ ảnh hoặc nhập"></label><label class="scoreField target"><span>Mục tiêu</span><input type="number" id="targetScore" inputmode="numeric" min="1" step="1000" value="30000"></label></div><div class="scoreProgress" aria-hidden="true"><i id="scoreBar"></i></div><p class="scoreStatus"><span id="scoreLeft">Chưa có điểm</span><span id="scoreSource" class="scoreSource"></span></p></div><p class="winHint">Bấm Đọc ảnh để lấy điểm hiện tại. Phân tích trợ dùng điểm và số trợ còn lại để ước tính khả năng đạt mục tiêu.</p></fieldset><button type="button" id="adviseBtn" class="ghost" style="width:100%;margin-top:7px" disabled>🧭 PHÂN TÍCH TRỢ</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
+<button class="primary release-hidden" id="solveBtn" style="width:100%" hidden disabled>⚡ TÌM NƯỚC ĐI</button><fieldset class="aidStock" id="aidStock"><legend>Trợ còn lại</legend><div class="aidChips"><div class="aidChip" data-aid="Single"><input type="checkbox" id="haveSingle" checked hidden><input type="hidden" id="countSingle" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">🔸</span><span class="aidName">Nhét</span></div><div class="stepper" role="group" aria-label="Số Nhét còn lại"><button type="button" class="step" data-aid="Single" data-d="-1" aria-label="Bớt 1 Nhét">−</button><output id="showSingle" aria-live="polite">3</output><button type="button" class="step" data-aid="Single" data-d="1" aria-label="Thêm 1 Nhét">+</button></div></div><div class="aidChip" data-aid="Bomb"><input type="checkbox" id="haveBomb" checked hidden><input type="hidden" id="countBomb" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">💣</span><span class="aidName">Bom</span></div><div class="stepper" role="group" aria-label="Số Bom còn lại"><button type="button" class="step" data-aid="Bomb" data-d="-1" aria-label="Bớt 1 Bom">−</button><output id="showBomb" aria-live="polite">3</output><button type="button" class="step" data-aid="Bomb" data-d="1" aria-label="Thêm 1 Bom">+</button></div></div><div class="aidChip" data-aid="Delete"><input type="checkbox" id="haveDelete" checked hidden><input type="hidden" id="countDelete" value="3"><div class="aidHead"><span class="aidIcon" aria-hidden="true">🗑️</span><span class="aidName">Xóa</span></div><div class="stepper" role="group" aria-label="Số Xóa còn lại"><button type="button" class="step" data-aid="Delete" data-d="-1" aria-label="Bớt 1 Xóa">−</button><output id="showDelete" aria-live="polite">3</output><button type="button" class="step" data-aid="Delete" data-d="1" aria-label="Thêm 1 Xóa">+</button></div></div></div><div class="scoreCard"><div class="scoreInputs"><label class="scoreField"><span>Điểm hiện tại</span><input type="number" id="curScore" inputmode="numeric" min="0" step="1" placeholder="Đọc từ ảnh hoặc nhập"></label><label class="scoreField target"><span>Mục tiêu</span><input type="number" id="targetScore" inputmode="numeric" min="1" step="1000" value="30000"></label></div><div class="scoreProgress" aria-hidden="true"><i id="scoreBar"></i></div><p class="scoreStatus"><span id="scoreLeft">Chưa có điểm</span><span id="scoreSource" class="scoreSource"></span></p></div><p class="winHint">Bấm Đọc ảnh để lấy điểm hiện tại. Phân tích trợ dùng điểm và số trợ còn lại để ước tính khả năng đạt mục tiêu.</p></fieldset><button type="button" id="adviseBtn" class="primary release-advise" style="width:100%;margin-top:7px" disabled>🧭 PHÂN TÍCH TRỢ</button><button id="cancelSolve" class="ghost" style="width:100%;margin-top:7px" hidden>Hủy tìm kiếm</button>
 <button type="button" id="previousTurn" class="ghost" hidden>Quay lại lượt trước</button>
 <button type="button" id="nextSavedTurn" class="ghost" hidden>Quay lại bàn hiện tại</button>
 <p class="hint" id="solverHint">Nhập hoặc quét ít nhất một khối để tìm nước đi.</p>
 </div></div>
 </section>
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
-<div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Tìm nước đi</b>.</div></div></section>
+<div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.51"></script>
+<script src="./solver-engine.js?v=12.50.52"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -793,7 +896,7 @@ const game={board:Array.from({length:8},()=>Array(8).fill(false)),pieces:Array.f
  autoPieces:[null,null,null],history:[[],[],[]],edited:[false,false,false],revision:0,running:false,
  cropMode:null,manualPoints:[[],[],[]],cropViewport:null,scanPitch:[null,null,null]};
 const picture=$('imageCanvas'), ctx=picture.getContext('2d',{willReadFrequently:true});
-function markStale(){cancelActiveSolve();currentSolution=null;game.running=false;game.revision++;$('result').innerHTML='<div class="notice">Bàn cờ / hình khối đã thay đổi. Lời giải trước không còn giá trị. Sửa xong hãy bấm Tìm nước đi để giải lại.</div>';updateReady();}
+function markStale(){cancelActiveSolve();currentSolution=null;game.running=false;game.revision++;$('result').innerHTML='<div class="notice">Bàn cờ / hình khối đã thay đổi. Lời giải trước không còn giá trị. Sửa xong hãy bấm Phân tích trợ để giải lại.</div>';updateReady();}
 function cellsOf(i){return game.pieces[i].flatMap((row,r)=>row.flatMap((v,c)=>v?[[r,c]]:[]));}
 function checkPiece(i){const cells=cellsOf(i),n=cells.length;
  if(!n)return {valid:false,count:0,reason:'Chưa có ô nào. Hãy thêm các ô giống ảnh.'};
@@ -803,7 +906,7 @@ function checkPiece(i){const cells=cellsOf(i),n=cells.length;
   if(!dr&&!dc)continue;const k=(r+dr)+','+(c+dc);if(ids.has(k)&&!seen.has(k)){seen.add(k);stack.push([r+dr,c+dc]);}
  }}
  if(seen.size!==n)return {valid:true,count:n,reason:'⚠️ Có nhóm ô tách rời. Kiểm tra lại hình gốc trước khi giải.'};
- return {valid:true,count:n,reason:'Hình hợp lệ ('+n+' ô). Bấm Tìm nước đi để dùng hình này.'};
+ return {valid:true,count:n,reason:'Hình hợp lệ ('+n+' ô). Bấm Phân tích trợ để dùng hình này.'};
 }
 function availablePieceSlots(){return [0,1,2].filter(i=>checkPiece(i).valid);}
 function minDeleteCount(){return 3;}
@@ -814,7 +917,7 @@ function updateReady(){
  const choice=$('deletePiece');
  for(const opt of choice.options)opt.disabled=opt.value!=='auto'&&count===2&&minDeleteCount()===2&&!slots.includes(+opt.value);
  if(choice.selectedOptions[0]?.disabled)choice.value='auto';
- $('deleteChooser').hidden=assist.value!=='delete';
+ $('deleteChooser').hidden=true;
  const solve=$('solveBtn');solve.disabled=count===0||game.running;$('adviseBtn').disabled=count===0||game.running;$('cancelSolve').hidden=!game.running;
  $('previousTurn').hidden=previousTurns.length===0;
  $('nextSavedTurn').hidden=nextSavedTurns.length===0;
@@ -1364,7 +1467,7 @@ $('focusCrop').onclick=(e)=>{
    game.manualPoints[i]=[];game.scanPitch[i]=read.pitch;
    game.cropMode=null;
    setScannedShape(i,read.shape,'quét lại theo màu đã chọn');
-   $('photoNote').textContent='Khối '+(i+1)+' đã quét theo màu bạn chọn: '+read.count+' ô. '+(read.warning?'Cảnh báo: '+read.warning+'. ':'')+'Đối chiếu rồi bấm Tìm nước đi, không cần xác nhận riêng.';
+   $('photoNote').textContent='Khối '+(i+1)+' đã quét theo màu bạn chọn: '+read.count+' ô. '+(read.warning?'Cảnh báo: '+read.warning+'. ':'')+'Đối chiếu rồi bấm Phân tích trợ, không cần xác nhận riêng.';
   }catch(err){$('cropInstructions').textContent='Không đọc được: '+err.message+' Thử chọn giữa một ô khác hoặc dùng Chấm tâm từng ô.';}
  }else if(mode==='mark'){
   const pts=game.manualPoints[i];const before=pts.map(p=>p.slice());const near=Math.max(7,(game.scanPitch[i]||16)*.3);
@@ -1431,8 +1534,7 @@ function renderSolution(data,host,solutionSet=data){
  }
  if(!data.found){
   const problem=document.createElement('div');problem.className='err';problem.textContent='⚠ '+(data.message||'Không thể đặt hết các khối.');host.appendChild(problem);
-  if(data.suggest_assists?.length)host.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:'Thử trợ giúp khác'}));
-  if(data.suggest_assists?.length)addAssistChoices(data.suggest_assists);
+  if(data.suggest_assists?.length)host.appendChild(Object.assign(document.createElement('p'),{className:'hint',textContent:'Quay lại Phân tích trợ để xem các lựa chọn còn lại.'}));
   return;
  }
  if(data.pattern_fallback)host.appendChild(Object.assign(document.createElement('p'),{
@@ -1571,7 +1673,7 @@ function renderSolution(data,host,solutionSet=data){
  if(data.aid_note&&(data.assist_used==='delete'||data.assist_skipped)){
   const note=document.createElement('p');note.className='hint';note.textContent=data.aid_note;more.appendChild(note);
  }
- if(data.suggest_assists?.length&&data.line_points===0)addAssistChoices(data.suggest_assists);
+ // Manual aid selection is intentionally hidden on the release UI.
  const galleryTitle=document.createElement('div');galleryTitle.className='stepGalleryTitle';
  galleryTitle.textContent=`${data.steps.length} bước giải`;
  visualHost.appendChild(galleryTitle);
@@ -1703,7 +1805,7 @@ function moveTurn(from,to){
  Object.assign(game,turn.state,{revision:game.revision});
  picture.width=turn.width;picture.height=turn.height;
  $('upload').value='';
- $('mode').value=['open3','win','pattern2','pattern3'].includes(turn.mode)?'pattern':turn.mode;$('assist').value=turn.assist;$('deletePiece').value=turn.deletePiece;
+ $('mode').value='route';$('assist').value='none';$('deletePiece').value='auto';
  $('photoNote').textContent=turn.photoNote;
  if(turn.stock)setTurnStock(turn.stock);
  markStale();updateButtons();drawImage();drawBoard();drawPieces();drawEditor();
@@ -1748,7 +1850,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.51',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.52',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1767,9 +1869,9 @@ async function runSolver(aid,advise=false){
  cancelActiveSolve();
  currentSolution=null;
  const id=solveId, revision=game.revision, host=$('result');
- const input={id,board:game.board.map(row=>row.slice()),pieces,mode:$('mode').value,assist:aid,search:'accurate',
+ const input={id,board:game.board.map(row=>row.slice()),pieces,mode:'route',assist:aid,search:'accurate',
   deleteChoice:aid==='delete'&&$('deletePiece').value!=='auto'?String(slots.indexOf(+$('deletePiece').value)):'auto',
-  win:$('mode').value==='route'?routeGoal():null,advise,available:{single:$('haveSingle').checked?1:0,bomb:$('haveBomb').checked?1:0,delete:$('haveDelete').checked?1:0}};
+  win:routeGoal(),advise,available:{single:$('haveSingle').checked?1:0,bomb:$('haveBomb').checked?1:0,delete:$('haveDelete').checked?1:0}};
  if(input.win)input.options={win:input.win};
  const scoreKey=input.win?'|'+JSON.stringify(input.win):'';
  game.running=true;updateReady();
@@ -1855,7 +1957,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.51')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.52')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -1888,9 +1990,7 @@ function syncChips(){
   chip.disabled=!!option?.disabled;chip.setAttribute('aria-checked',String(select.value===chip.dataset.value));
  }
 }
-buildChips('mode',{}); // Use the select labels for the four priority buttons.
-buildChips('assist',{none:'Không trợ',bomb:'💣 Bom',single:'🔸 Nhét',delete:'🗑️ Xóa'});
-buildChips('deletePiece',{auto:'Tự chọn','0':'Khối 1','1':'Khối 2','2':'Khối 3'});
+// Release: mode and manual assist controls stay hidden; Phân tích trợ uses Về 30k.
 syncChips();
 $('solveBtn').onclick=()=>runSolver($('assist').value);
 // The photo status line stays hidden except for read errors and scan warnings.
@@ -1980,6 +2080,12 @@ function forecastTile(f){
  if(!f.zones)return 'thiếu vùng';
  return `cắt ${vi(f.cut)}\nkẹt ${vi(f.trap)}`+(f.dead?`\nkhông đặt nổi ${vi(f.dead)}`:'');
 }
+function forecastSummary(){const box=document.createElement('div');box.className='forecastSummary';box.setAttribute('aria-live','polite');
+ const head=document.createElement('div');head.className='forecastHead';const total=Object.assign(document.createElement('span'),{textContent:'Đang tính…'});head.append(Object.assign(document.createElement('strong'),{textContent:'Khay lượt sau'}),total);
+ const grid=document.createElement('div');grid.className='forecastGrid';const values={};
+ for(const [key,label,help] of [['ok','Thoáng','Đặt hết, ăn đường và giữ đủ 3 vùng'],['trap','Kẹt','Đặt hết và ăn đường nhưng mất vùng'],['cut','Cắt','Đặt hết nhưng không ăn đường, cắt combo'],['dead','Không đặt','Không đặt hết khay']]){const item=document.createElement('div');item.className='forecastMetric '+key;item.title=help;item.setAttribute('aria-label',help);const v=Object.assign(document.createElement('b'),{textContent:'…'});item.append(Object.assign(document.createElement('span'),{textContent:label}),v);grid.appendChild(item);values[key]=v;}
+ box.append(head,grid);
+ const update=f=>{total.textContent=f?(f.exact?'':'≈ ')+vi(f.total)+' khay':'Không tính được';total.title=f?(f.exact?'Tập khay trong mô hình Impossible':'Số khay khác nhau trong mẫu mô phỏng'):'Không có dự báo';for(const key in values){values[key].textContent=f?vi(f[key]):'—';values[key].title=values[key].textContent;}};return {box,update};}
 function forecastLine(f){
  if(!f)return 'không đếm được';
  return (f.zones?`cắt ${vi(f.cut)} · kẹt ${vi(f.trap)}`:'thiếu vùng')+(f.dead?` · không đặt nổi ${vi(f.dead)}`:'')+` / ${f.exact?'':'khoảng '}${vi(f.total)} khay`;
@@ -1987,7 +2093,16 @@ function forecastLine(f){
 // V12.50.45 (user): how likely each tray is to come.
 const chanceText=p=>p<.01?'<1%':Math.round(p*100)+'%';
 // V12.50.47 (user): how many turns in a row are likely to stay open after this board, from 200 games played on.
-const runText=r=>!r?'không tính được':r.turns<.05?'gần như 0 lượt':`khoảng ${r.turns.toFixed(1).replace('.',',')} lượt liên tiếp · từ 2 lượt: ${chanceText(r.two)}`;
+function runMetrics(){const box=document.createElement('div');box.className='runMetrics';
+ box.appendChild(Object.assign(document.createElement('strong'),{textContent:'Dự kiến thả'}));const grid=document.createElement('div');grid.className='runGrid';const values=[];
+ for(const [label,help] of [['Lượt','Số lượt thoáng liên tiếp dự kiến'],['Điểm','Điểm dự kiến tới khi bị chặn'],['≥2 lượt','Khả năng thoáng từ 2 lượt trở lên']]){const item=document.createElement('div'),v=Object.assign(document.createElement('b'),{textContent:'…'});item.title=help;item.setAttribute('aria-label',help);item.append(Object.assign(document.createElement('span'),{textContent:label}),v);grid.appendChild(item);values.push(v);}
+ box.appendChild(grid);box.setAttribute('aria-live','polite');
+ const update=r=>{const n=v=>Number.isFinite(v);const out=r?[n(r.turns)?r.turns.toFixed(1).replace('.',','):'—',n(r.points)?'+'+vi(Math.round(r.points/10)*10):'—',n(r.two)?Math.round(Math.max(0,Math.min(1,r.two))*100)+'%':'—']:['—','—','—'];
+  values.forEach((v,i)=>{v.textContent=out[i];v.title=out[i];});if(!r)box.title='Không tính được dự kiến thả.';};return {box,update};}
+function releaseZones(result){const labels=[['3×3',!!result.has_3x3],['Ngang 5',!!result.has_horizontal_5],['Dọc 5',!!result.has_vertical_5]],n=labels.filter(x=>x[1]).length;
+ const box=document.createElement('div');box.className='releaseZones'+(n===3?' all':'');box.appendChild(Object.assign(document.createElement('strong'),{textContent:n===3?'✓ ĐỦ 3/3 VÙNG':`✕ THIẾU VÙNG · ${n}/3`}));
+ const list=document.createElement('div');list.className='releaseZoneList';for(const [label,ok] of labels)list.appendChild(Object.assign(document.createElement('span'),{className:ok?'present':'missing',textContent:(ok?'✓ ':'✕ ')+label}));box.appendChild(list);return box;}
+
 function pieceIcon(shape){
  const rows=shape.split('|'),p=document.createElement('span');p.className='outPiece';p.style.gridTemplateColumns=`repeat(${rows[0].length},8px)`;
  p.setAttribute('role','img');p.setAttribute('aria-label','Khối '+rows.join(' / '));
@@ -2021,10 +2136,10 @@ function rescueTray(grid,tray,usedAid,box){
 function forecastPanel(grid,usedAid='none'){
  const box=document.createElement('div');box.className='trayPanel';box.textContent='Đang tính khay lượt sau…';
  const line=t=>Object.assign(document.createElement('p'),{textContent:t});
- const runLine=document.createElement('p'),runValue=Object.assign(document.createElement('strong'),{textContent:'đang tính…'});runLine.append('Dự kiến thả: ',runValue);
+ const runPanel=runMetrics(),summary=forecastSummary();
  forecastTrays([{grid,show:f=>{
   box.replaceChildren();
-  const top=document.createElement('p');top.append('Khay lượt sau: ',Object.assign(document.createElement('strong'),{textContent:forecastLine(f)}));box.append(top,runLine);
+  summary.update(f);box.append(summary.box,runPanel.box);
   if(!f)return;
   box.appendChild(line(f.exact?'Các khay có thể ra và tỉ lệ ra của từng khay:':'Các khay có thể ra và tỉ lệ ước lượng (từ 40 lần thử):'));
   if(f.trays.some(t=>t.end!=='ok'))box.appendChild(line('Bấm vào khay kẹt, cắt hoặc không đặt nổi để xem trợ nào cứu tốt nhất.'));
@@ -2049,7 +2164,7 @@ function forecastPanel(grid,usedAid='none'){
    out.appendChild(Object.assign(document.createElement('summary'),{textContent:`${f.excluded.length} khối không ra ở bàn này`}));
    list2.append(...f.excluded.map(pieceIcon));out.appendChild(list2);box.appendChild(out);
   }
- }},{grid,run:true,show:r=>{runValue.textContent=runText(r);}}]);
+ }},{grid,run:true,show:r=>runPanel.update(r)}]);
  return box;
 }
 function patternSquareText(s){
@@ -2267,13 +2382,14 @@ function renderAdvice(advice,host){
  const v3=['route','pattern'].includes(advice.mode); // V12.50.36: lean cards + all end boards (V2/V3 removed)
  const reasons=document.createElement('ul');reasons.className='adviceReasons';
  if(advice.mode!=='pattern')for(const reason of advice.reasons)reasons.appendChild(Object.assign(document.createElement('li'),{textContent:reason}));
- box.appendChild(reasons);
+ box.appendChild(reasons);box.appendChild(Object.assign(document.createElement('p'),{className:'adviceClickHint',textContent:'Bấm vào thẻ để xem cách đặt từng bước.'}));
  const list=document.createElement('div');list.className='adviceList';
  const trayJobs=[],runJobs=[];
- const order=[...advice.options].sort((x,y)=>(y.aid===rec)-(x.aid===rec)||(y.found-x.found));
+ const aidOrder=['none','single','bomb','delete'];
+ const order=[...advice.options].sort((x,y)=>aidOrder.indexOf(x.aid)-aidOrder.indexOf(y.aid));
  for(const option of order){
-  const row=document.createElement('div');row.className='adviceRow'+(option.aid===rec?' best':'')+(option.found?'':' off');
-  const info=document.createElement('div');
+  const row=document.createElement('div');row.className='adviceRow'+(option.aid===rec?' best':'')+(option.found?'':' off');row.dataset.aid=option.aid;
+  const info=document.createElement('div');info.className='adviceInfo';
   const title=document.createElement('div');title.className='adviceTitle';
   title.appendChild(Object.assign(document.createElement('span'),{className:'adviceName',textContent:icons[option.aid]+' '+names[option.aid]}));
   if(option.aid===rec)title.appendChild(Object.assign(document.createElement('span'),{className:'adviceBadge',textContent:'★ Nên chọn'}));
@@ -2288,8 +2404,8 @@ function renderAdvice(advice,host){
   row.appendChild(miniBoard(option.result.final_board,spot?[spot[0]-1,spot[1]-1]:null)); // locations are 1-based
   const pts=document.createElement('div');pts.className='advicePoints';
   pts.textContent=option.points.toLocaleString('vi-VN')+' điểm';
-  if(!option.keepsChain)pts.appendChild(Object.assign(document.createElement('small'),{textContent:'mất chuỗi'}));
-  info.appendChild(pts);
+  pts.appendChild(Object.assign(document.createElement('span'),{className:'releaseCombo'+(option.keepsChain?'':' lost'),textContent:option.keepsChain?'✓ Giữ combo':'✕ Chưa giữ combo'}));
+  info.appendChild(pts);const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
   if(option.result.pattern_fallback)info.appendChild(Object.assign(document.createElement('p'),{
    className:'adviceNote',textContent:'Quá nhiều phương án. Lựa chọn này dùng Ưu tiên điểm.'}));
   // V12.46 (user): the frequency-weighted shares that rank the boards, shown without labels (tốt · kẹt · cắt chuỗi · không đặt nổi).
@@ -2303,12 +2419,9 @@ function renderAdvice(advice,host){
   const fact=(label,value,cls)=>{facts.appendChild(Object.assign(document.createElement('dt'),{textContent:label}));
    const dd=Object.assign(document.createElement('dd'),{textContent:value});if(cls)dd.className=cls;facts.appendChild(dd);};
   if(win&&win.by[option.aid]!=null)fact('Về '+win.target.toLocaleString('vi-VN'),winPct(win.by[option.aid])+(option.aid!=='none'&&win.by.none!=null?' ('+winDiff(win.by[option.aid],win.by.none)+' so với không trợ)':''),'win');
-  fact('Cách đi',adviceAction(option));
-  // V12.37: placing two pieces and then deleting the last one keeps the chain even without a line.
-  fact('Ăn được',option.lines?option.lines+' đường':option.deleteLast?'không ăn đường · vẫn giữ chuỗi (xóa khối cuối)':'không ăn đường',option.lines||option.deleteLast?null:'bad');
-  fact('Bàn sau',option.zones===3?'đủ 3 vùng':`thiếu vùng (${option.zones}/3)`,option.zones===3?'good':'bad');
-  fact('Khay lượt sau','đang đếm…');{const cell=facts.lastChild;trayJobs.push({grid:option.result.final_board,show:f=>{cell.textContent=forecastLine(f);}});}
-  fact('Dự kiến thả','đang tính…');{const cell=facts.lastChild;runJobs.push({grid:option.result.final_board,run:true,show:r=>{cell.textContent=runText(r);}});}
+  // Step path remains available under Xem từng bước; cards show zone and combo badges instead.
+  const futurePanel=forecastSummary();trayJobs.push({grid:option.result.final_board,show:f=>futurePanel.update(f)});
+  const runPanel=runMetrics();runJobs.push({grid:option.result.final_board,run:true,show:r=>runPanel.update(r)});
   if(!v3&&option.result.pattern_v2){
    const v=option.result.pattern_v2;
    if(!option.result.requirements_met)fact('Thiếu',option.result.unmet_requirements.join(', '),'bad');
@@ -2326,7 +2439,7 @@ function renderAdvice(advice,host){
   if(!v3&&res.edge_distance!=null)fact('Sát rìa','khoảng cách '+res.edge_distance+' · '+(res.center_3x3_free?'giữa trống':'giữa không trống')+
    (res.occupied_groups!=null?' · '+res.occupied_groups+' cụm khối':''));
   const risk=v3?null:option.result.tray_risk;
-  info.appendChild(facts);
+  if(facts.childElementCount)body.appendChild(facts);body.append(futurePanel.box,runPanel.box);
   // V12.41: the next-tray shares get the full card width (label · % · trays/total), one tray type per line.
   let trays=null;
   if(risk){
@@ -2336,15 +2449,20 @@ function renderAdvice(advice,host){
     line.append(Object.assign(document.createElement('b'),{textContent:r.label}),Object.assign(document.createElement('span'),{className:'trayPct',textContent:r.pct}),
      Object.assign(document.createElement('span'),{className:'trayCount',textContent:`${r.count}/${risk.total.toLocaleString('vi-VN')}`}));trays.appendChild(line);}
   }
-  const btn=document.createElement('button');btn.type='button';btn.textContent='Xem từng bước';
-  btn.onclick=()=>{
+  const openSteps=()=>{
    outputSolution(option.result);
    const back=document.createElement('button');back.type='button';back.className='ghost adviceBack';back.textContent='← Quay lại phân tích trợ';
-   back.onclick=()=>renderAdvice(advice,host);host.prepend(back);
+   back.onclick=()=>renderAdvice(advice,host);
+    const next=host.querySelector('.nextTurn');if(next){const actions=document.createElement('div');actions.className='solutionActions';actions.setAttribute('role','group');actions.setAttribute('aria-label','Thao tác lời giải');
+     back.textContent='← Phân tích trợ';back.setAttribute('aria-label','Quay lại phân tích trợ');next.textContent='Dùng bàn cuối →';next.setAttribute('aria-label','Dùng bàn cuối cho lượt tiếp theo');next.replaceWith(actions);actions.append(back,next);
+    }else host.prepend(back);host.scrollIntoView({behavior:'smooth',block:'start'});
   };
-  row.appendChild(info);
-  if(trays){trays.appendChild(btn);row.appendChild(trays);}else info.appendChild(btn);
-  if(v3)info.appendChild(finalsButton(option.aid,advice,host));
+  row.tabIndex=0;row.setAttribute('role','group');row.setAttribute('aria-label',names[option.aid]+', bấm hoặc nhấn Enter để xem từng bước.');
+  row.onclick=e=>{if(e.target.closest('button,a,input,select,textarea,summary'))return;openSteps();};
+  row.onkeydown=e=>{if(e.target!==row||!['Enter',' '].includes(e.key))return;e.preventDefault();openSteps();};
+  row.append(info,body);
+  if(trays)body.appendChild(trays);
+  if(v3)body.appendChild(finalsButton(option.aid,advice,host));
   list.appendChild(row);
  }
  box.appendChild(list);
@@ -2356,7 +2474,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.51').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.52').catch(()=>{}));
 }
 </script>
 </body></html>

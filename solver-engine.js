@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.51';
+const VERSION='12.50.52';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3038,7 +3038,8 @@ function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
  return result(best.f[4],best.f[6],top-price-(first===2?ROUTE.chain:0));
 }
 // How long the game keeps giving open trays from an end board (user, 2026-12-25): play on without aids, trays drawn with the
-// dealer's chances, until a tray cannot clear a line and keep the 3 zones. Information only; it does not change the pick.
+// dealer's chances, until a tray cannot clear a line and keep the 3 zones. points = total until then.
+// Information only: adding these points to the pick won 58% vs 67% of 72 simulated games (2026-12-26).
 function openRun(grid,games=200,cap=10){
  const D=trayDealer(),m=maskFromGrid(grid),L=m.lo|0,H=m.hi|0,deals=new Map(),moves=new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
  const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -3048,9 +3049,9 @@ function openRun(grid,games=200,cap=10){
   if(list.length>ROUTE.next){for(const f of list)f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);list=list.sort((x,y)=>y[5]-x[5]).slice(0,ROUTE.next);}
   let top=-1e9;for(const f of list){const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1]);if(v>top){top=v;r=f;}}
   moves.set(k,r);return r;};
- let turns=0,two=0;
- for(let i=0;i<games;i++){let lo=L,hi=H,n=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;lo=f[0];hi=f[1];}turns+=n;if(n>=2)two++;}
- return {turns:turns/games,two:two/games};
+ let turns=0,two=0,points=0;
+ for(let i=0;i<games;i++){let lo=L,hi=H,n=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;points+=f[2];lo=f[0];hi=f[1];}turns+=n;if(n>=2)two++;}
+ return {turns:turns/games,two:two/games,points:points/games};
 }
 function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
  const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice);
