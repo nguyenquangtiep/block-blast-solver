@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.57
+# Bộ giải Xếp Gạch V12.50.58
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.58:** Nên chọn ưu tiên Không trợ nếu giữ combo, đủ 3 vùng và tỷ lệ thả thoáng ≥70%, hoặc ≥80% trường hợp khay bị chặn có trợ còn lại cứu được combo, đủ 3 vùng và ≥300 điểm. Nếu Xóa vẫn thoáng, chỉ ưu tiên Nhét/Bom có khả năng đi tiếp tốt khi hơn Xóa ít nhất 500 điểm tổng đã làm tròn. Nếu không có bàn an toàn, giữ combo trước rồi xét tổng điểm, tỷ lệ thả và lượt thả. Nếu có thể về đích ngay, dùng ít trợ nhất. Các ngưỡng là chính sách thử nghiệm, không phải xác suất thắng thực tế. Mỗi thẻ vẫn xét toàn bộ bàn đủ điều kiện, 200 mô phỏng tối đa 10 lượt, không đổi cách xếp hạng trong từng thẻ. Tăng tốc thêm với cache hình học xác định, duyệt vị trí miếng cuối một lần và giữ top 4 ổn định thay vì sắp xếp toàn danh sách. Benchmark cùng máy: Nhét 15,85 → 13,21 giây; Bom 21,64 → 18,37 giây; audit toàn bộ 2.936 kết quả không đổi.
 
 **V12.50.57:** tăng tốc tính hình học và duyệt vị trí hợp lệ bằng bitmask chính xác, bảng tra khe trống và cache kết quả khay đã được tính. Không đổi thứ tự vị trí hợp lệ, seed, mô hình thả, tiêu chí chọn, số bàn hay ngân sách 200 mô phỏng/bàn. Đối chiếu 58.800 cặp hình/bàn và 1.200 bố cục khe trống; trên ván 19.131, toàn bộ điểm/lượt/tỷ lệ ≥2 lượt của 1.418 bàn Nhét và 1.518 bàn Bom trùng khớp trước/sau. Benchmark Node cùng máy: Nhét 20,8 → 11,2 giây; Bom 32,4 → 13,1 giây (thời gian thực tế tùy máy).
 

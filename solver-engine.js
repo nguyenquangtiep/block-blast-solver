@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.57';
+const VERSION='12.50.58';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2420,7 +2420,8 @@ function adviseOption(boardGrid,rawPieces,mode,aid,search='accurate',win=null,pr
   return o;
 }
 function adviseAids(boardGrid,rawPieces,mode='default',available={single:1,bomb:1,delete:1},search='accurate',win=null){
- const options=adviseAidList(rawPieces,available).map(aid=>adviseOption(boardGrid,rawPieces,mode,aid,search,win));
+ const context=mode==='route'&&!win?{score:null,aids:available}:win;
+ const options=adviseAidList(rawPieces,available).map(aid=>adviseOption(boardGrid,rawPieces,mode,aid,search,context));
  return adviseCombine(boardGrid,options,mode,available,win);
 }
 function adviseCombine(boardGrid,options,mode='default',available={single:1,bomb:1,delete:1},win=null){
@@ -2927,11 +2928,13 @@ for(const d of["row","col"])for(let n=1;n<4;n++)for(const p of FILL[d][n])for(co
 const GAP=Array.from({length:256},(_,v)=>{const e=~v&255;if(!e)return null;let s=0;while(!(e>>s&1))s++;let n=0;while(e>>(s+n)&1)n++;return e>>(s+n)?null:[s,n];});
 const rowB=(lo,hi,r)=>(r<4?lo>>>(8*r):hi>>>(8*(r-4)))&255;
 const colB=(lo,hi,c)=>{let v=0;for(let r=0;r<4;r++){v|=(lo>>>(8*r+c)&1)<<r;v|=(hi>>>(8*r+c)&1)<<(r+4);}return v;};
-const FM=new Map();
+// Exact deterministic cache; collisions overwrite, never return another board's value.
+const FN=1<<19,FMASK=FN-1,FLK=new Int32Array(FN),FHK=new Int32Array(FN),FVA=new Int32Array(FN),FVB=new Int32Array(FN),FUSED=new Uint8Array(FN);
 function fitBits(lo,hi){
-  const k=(lo>>>0)*2097152+((hi>>>0)%2097152)+"|"+((hi>>>0)>>>21);let v=FM.get(k);if(v)return v;let a=0,b=0;
-  for(let i=0;i<HS.length;i++)if(any(HS[i],lo,hi)){if(i<32)a|=1<<i;else b|=1<<(i-32);}
-  if(FM.size>400000)FM.clear();v=[a,b];FM.set(k,v);return v;}
+  let k=(Math.imul(lo,0x9E3779B1)^Math.imul(hi,0x85EBCA77));k=(k^k>>>15)&FMASK;
+  if(FUSED[k]&&FLK[k]===lo&&FHK[k]===hi)return [FVA[k],FVB[k]];
+  let a=0,b=0;for(let i=0;i<HS.length;i++)if(any(HS[i],lo,hi)){if(i<32)a|=1<<i;else b|=1<<(i-32);}
+  FUSED[k]=1;FLK[k]=lo;FHK[k]=hi;FVA[k]=a;FVB[k]=b;return[a,b];}
 function trap(lo,hi){
   const A=[];let na=0,nb=0;for(const m of PL[SQ]){if(m[0]&lo||m[1]&hi)continue;const x=clear3(lo|m[0],hi|m[1]);const f=fitBits(x[1],x[2]);na|=f[0];nb|=f[1];A.push([m[2],m[3],x[1],x[2]]);}
   const ba=~na,bb=~nb&((1<<(HS.length-32))-1);if(!ba&&!bb)return null;
@@ -2967,6 +2970,16 @@ const take=(add,ch,tag)=>{const o=[];for(let k=0;k<cntH;k++){const i=ord[k];o.pu
 function finals(l,h,t){begin();collect(l,h,t);return take(0,0);}
 let bst=-1;
 function rec(t,n,l,h,mask,c,last){
+  // Only one piece remains: the maximum outcome is independent of traversal order.
+  // Test each anchor once rather than doing separate clear/no-clear passes.
+  const remain=((1<<n)-1)^mask;
+  if((remain&(remain-1))===0){
+    const i=31-Math.clz32(remain),id=t[i];anchors(id,l,h);let low=AL,high=AH;
+    while(low||high){let k;if(low){k=31-Math.clz32(low&-low);low&=low-1;}else{k=63-Math.clz32(high&-high);high&=high-1;}
+      const L=AT[id][k],q=clearLines(l|L[0],h|L[1]);if(!q&&last>i)continue;
+      const v=c||q?(zones(XL,XH)?2:1):0;if(v>bst){bst=v;if(v===2)return true;}
+    }return false;
+  }
   for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const id=t[i],m2=mask|1<<i,end=m2===(1<<n)-1;anchors(id,l,h);let low=AL,high=AH;
     while(low||high){let k;if(low){k=31-Math.clz32(low&-low);low&=low-1;}else{k=63-Math.clz32(high&-high);high&=high-1;}const L=AT[id][k];const q=clearLines(l|L[0],h|L[1]);if((q>0)===(pass===1))continue;const a=XL,b=XH;if(!q&&last>i)continue;
       if(end){const v=c||q?(zones(a,b)?2:1):0;if(v>bst){bst=v;if(v===2)return true;}}else if(rec(t,n,a,b,m2,c||q?1:0,q?-1:i))return true;}}
@@ -3065,7 +3078,7 @@ function openRun(grid,games=200,cap=10,memo=null){
  const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);if(deals.size>70000)deals.clear();deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
  const move=(lo,hi,key)=>{const k=lo+','+hi+'|'+key;let r=moves.get(k);if(r!==undefined)return r;r=null;
   const ids=key.split(',').map(Number),all=D.finals(lo,hi,ids);let list=all.filter(f=>f[3]&&D.zones(f[0],f[1]));if(list.length)D.rememberOutcome(lo,hi,ids,2);else if(all.length<=200000)D.rememberOutcome(lo,hi,ids,all.some(f=>f[3])?1:all.length?0:-1);
-  if(list.length>ROUTE.next){for(const f of list)f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);list=list.sort((x,y)=>y[5]-x[5]).slice(0,ROUTE.next);}
+  if(list.length>ROUTE.next){const best=[];for(const f of list){f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);let j=best.length;while(j>0&&best[j-1][5]<f[5])j--;if(j<ROUTE.next){best.splice(j,0,f);if(best.length>ROUTE.next)best.pop();}}list=best;}
   let top=-1e9;for(const f of list){const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1]);if(v>top){top=v;r=f;}}
   if(moves.size>100000)moves.clear();moves.set(k,r);return r;};
  let turns=0,two=0,points=0;
@@ -3144,18 +3157,23 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  notify('simulate');
  if(!pick)return null;
  const b=pick.b,tier=!CHAIN(b)?2:D.zones(pick.lo,pick.hi)?0:1,need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
- let saved=0;const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
+ let saved=0,goodSaved=0,rescueScore=0;const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
+ // Evaluate blocked next trays using only remaining aids. A good rescue keeps combo and all 3 zones, and earns >= 300 points.
  for(const [k,p] of D.dist(pick.lo,pick.hi,8).M){const ids=k.split(',').map(Number);if(D.outcome(pick.lo,pick.hi,ids)===2)continue;
-  const O=D.aids(pick.lo,pick.hi,ids,left);if(Object.values(O).some(list=>list.some(f=>f[3]&&D.zones(f[0],f[1]))))saved+=p;}
+  if(!Object.values(left).some(n=>n>0))continue;
+  const O=D.aids(pick.lo,pick.hi,ids,left);let best=-1;
+  for(const list of Object.values(O))for(const f of list)if(f[3]&&f[2]>best&&D.zones(f[0],f[1]))best=f[2];
+  if(best>=0){saved+=p;rescueScore+=p*best;if(best>=300)goodSaved+=p;}}
+
  return {path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,tier,
-  value:totalOf(pick),wins:b.score>=need,open:chanceOf(pick),saved,run:pick.forecast,search:stats};
+  value:totalOf(pick),wins:b.score>=need,open:chanceOf(pick),saved,goodSaved,rescuePoints:saved?Math.round(rescueScore/saved):0,run:pick.forecast,search:stats};
 }
 function routeOption(...args){return totalBoardSearch(...args)}
 function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice,progress,search){
  const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice,progress,search==='exhaustive-total'?{...TOTAL_SEARCH,allExact:Infinity}:TOTAL_SEARCH);
  if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
  const s=describePath(boardGrid,rawPieces,aid,r.path,r.del);
- s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,search:r.search};s.routeRun=r.run;
+ s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,goodSaved:r.goodSaved,rescuePoints:r.rescuePoints,search:r.search};s.routeRun=r.run;
  return s;
 }
 function routeCombine(options){
@@ -3172,16 +3190,39 @@ function routeCombine(options){
   o.totalExpected=o.points+o.expectedPoints;
   o.totalHundreds=Math.round(o.totalExpected/100)*100;
  }
- const maxTotal=Math.max(...found.map(o=>o.totalHundreds)),sameTotal=found.filter(o=>o.totalHundreds===maxTotal);
- const chance=o=>Number.isFinite(R(o).open)?R(o).open:-1;
- const maxChance=Math.max(...sameTotal.map(chance)),sameChance=sameTotal.filter(o=>Math.abs(chance(o)-maxChance)<1e-9);
- sameChance.sort((a,b)=>b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid]);
- const pick=sameChance[0];
- const reasons=[name[pick.aid]+': '+vi(pick.points)+' điểm hiện tại + '+vi(pick.expectedPoints)+' điểm thả dự kiến = '+vi(pick.totalExpected)+' điểm tổng → '+vi(pick.totalHundreds)+' (làm tròn hàng trăm).'];
- if(sameTotal.length===1)reasons[0]+=' Cao nhất sau làm tròn.';
- else if(sameChance.length===1)reasons.push('Cùng mốc tổng; tỷ lệ khay tiếp theo thoáng cao nhất ('+pct(chance(pick))+').');
- else if(sameChance.some(o=>o.routeRun.turns!==pick.routeRun.turns))reasons.push('Cùng mốc tổng và tỷ lệ thả; số lượt thoáng dự kiến cao nhất ('+pick.routeRun.turns.toFixed(1).replace('.',',')+' lượt).');
- else reasons.push('Cùng mốc tổng, tỷ lệ và lượt thả; ưu tiên trợ ít tốn hơn.');
+ // Compare the already-selected end boards; do not change any individual card's exhaustive ranking.
+ // Initial, tunable policy thresholds: 70% likely open; >=80% of blocked trays can be rescued for >=300;
+ // spending Nhét/Bom rather than a viable Xóa needs >=500 rounded expected points of additional value.
+ const MIN_OPEN=.70,MIN_RESCUE=.80,STRONG_GAIN=500;
+ const chance=o=>Number.isFinite(R(o).open)?Math.max(0,Math.min(1,R(o).open)):0;
+ const rescue=o=>{const blocked=1-chance(o);return blocked>1e-9?Math.min(1,Math.max(0,(R(o).goodSaved||0)/blocked)):0;};
+ const safe=o=>!!o&&o.keepsChain&&(o.zones===3||o.zones==null&&R(o).tier===0)&&chance(o)>=MIN_OPEN-1e-9;
+ const recoverable=o=>!!o&&o.keepsChain&&rescue(o)>=MIN_RESCUE-1e-9;
+ const playable=o=>safe(o)||recoverable(o);
+ const rank=(a,b)=>b.totalHundreds-a.totalHundreds||chance(b)-chance(a)||b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid];
+ const best=l=>[...l].sort(rank)[0];
+ const none=found.find(o=>o.aid==='none'),del=found.find(o=>o.aid==='delete');
+ const chain=found.filter(o=>o.keepsChain),pool=chain.length?chain:found;
+ const strong=best(pool.filter(o=>(o.aid==='single'||o.aid==='bomb')&&playable(o)));
+ let pick,why;
+ const finish=found.filter(o=>R(o).wins);
+ if(finish.length){pick=[...finish].sort((a,b)=>AID_COST[a.aid]-AID_COST[b.aid]||rank(a,b))[0];why='Đạt mục tiêu ngay: ưu tiên dùng ít trợ nhất.';}
+ else if(safe(none)){pick=none;why='Không trợ vẫn giữ combo, đủ 3 vùng và tỷ lệ thả thoáng '+pct(chance(none))+'. Để dành trợ.';}
+ else if(recoverable(none)){pick=none;why='Không trợ giữ combo; nếu khay sau bị chặn, khoảng '+pct(rescue(none))+' trường hợp có trợ còn lại cứu được, giữ 3 vùng và ăn ít nhất 300 điểm. Để dành trợ cho lúc cần.';}
+ else if(safe(del)&&(!strong||strong.totalHundreds-del.totalHundreds<STRONG_GAIN)){
+  pick=del;why='Xóa giữ combo, đủ 3 vùng, tỷ lệ thả thoáng '+pct(chance(del))+'. Nhét/Bom chưa hơn Xóa ít nhất '+vi(STRONG_GAIN)+' điểm tổng (hoặc bàn không đủ an toàn).';
+ }else if(safe(del)&&strong){
+  pick=strong;why=name[pick.aid]+' hơn Xóa '+vi(pick.totalHundreds-del.totalHundreds)+' điểm tổng và vẫn có khả năng đi tiếp tốt.';
+ }else{
+  const viable=pool.filter(playable);pick=best(viable.length?viable:pool);
+  why=viable.length?'Không trợ không đủ an toàn; chọn bàn còn khả năng đi tiếp tốt với tổng điểm cao nhất.':'Chưa có bàn đủ an toàn; chọn tổng điểm cao nhất trong các phương án '+(chain.length?'giữ combo':'còn lại')+'.';
+ }
+ const reasons=[why,name[pick.aid]+': '+vi(pick.points)+' điểm hiện tại + '+vi(pick.expectedPoints)+' điểm thả dự kiến = '+vi(pick.totalExpected)+' điểm tổng → '+vi(pick.totalHundreds)+' (làm tròn hàng trăm).'];
+ if(!R(pick).wins&&pick.aid!=='none'){
+  if(!none)reasons.unshift('Không trợ: không có lời giải cho khay hiện tại.');
+  else if(!none.keepsChain)reasons.unshift('Không trợ: mất combo.');
+  else reasons.unshift('Không trợ: '+none.zones+'/3 vùng, khay sau thoáng '+pct(chance(none))+'; cứu tốt '+pct(rescue(none))+' số khay bị chặn.');
+ }
  if(R(pick).wins)reasons.push('Đủ điểm về đích ngay lượt này.');
  if(!pick.keepsChain)reasons.push('Lưu ý: phương án này chưa giữ combo.');
  return {mode,options,recommended:pick.aid,reasons};

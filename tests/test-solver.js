@@ -34,11 +34,10 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
    if(q.exactAll)assert.equal(q.simulated,q.eligible);
   }
   if(d===real[0]){const x=found.find(z=>z.aid==='single'),f=s.allFinals(board,tray,'single');assert.equal(x.result.route.search.eligible,f.kept);assert.equal(x.result.route.search.simulated,76);assert(x.points<Math.max(...f.boards.map(b=>b.points)),'lower immediate score can win on total');}
-  assert.equal(o.totalHundreds,Math.max(...found.map(x=>x.totalHundreds)));
-  for(const x of found)assert.equal(x.totalHundreds,Math.round(x.totalExpected/100)*100);
-  const tied=found.filter(x=>x.totalHundreds===o.totalHundreds);
-  assert(Math.abs(o.result.route.open-Math.max(...tied.map(x=>x.result.route.open)))<1e-9);
-  for(const x of tied.filter(x=>Math.abs(x.result.route.open-o.result.route.open)<1e-9))assert(o.routeRun.turns>=x.routeRun.turns);
+  for(const x of found){assert.equal(x.totalHundreds,Math.round(x.totalExpected/100)*100);assert(x.result.route.goodSaved<=x.result.route.saved+1e-9);}
+  const safe=found.find(x=>x.aid==='none'&&x.keepsChain&&x.zones===3&&x.result.route.open>=.70-1e-9);
+  if(safe&&!found.some(x=>x.result.route.wins))assert.equal(o.aid,'none','keep aids when no-aid is safe');
+  if(found.some(x=>x.keepsChain)&&!o.result.route.wins)assert(o.keepsChain);
   const none=s.adviseAids(board,tray,'route',{single:0,bomb:0,delete:0},'accurate',win);assert.deepEqual(none.options.map(x=>x.aid),['none']);}
  // a very open board leaves over 160,000 boards with an aid
  {const o=s.adviseOption(g(['........','........','........','........','##..##..','###.####','###.####','###.####']),[P('###'),P('#/#/#'),P('##/##')],'route','single','accurate',win);assert(o.found&&o.zones===3);}
@@ -67,38 +66,36 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
   assert.equal(run(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']).turns,0);}
  // the finish line comes first
  const d=real.find(x=>x.zones),near=s.adviseAids(g(d.board),d.tray.map(t=>P(t.replace(/\|/g,'/'))),'route',all,'accurate',{...win,score:29995});
- const selected=near.options.find(x=>x.aid===near.recommended);assert.equal(selected.totalHundreds,Math.max(...near.options.filter(x=>x.found).map(x=>x.totalHundreds)));if(selected.result.route.wins)assert(near.reasons.some(x=>x.startsWith('Đủ điểm')));
+ const selected=near.options.find(x=>x.aid===near.recommended);
+ const finish=near.options.filter(x=>x.found&&x.result.route.wins);
+ if(finish.length){assert(selected.result.route.wins);assert(near.reasons.some(x=>x.startsWith('Đủ điểm')));}
+
 }
 
-// V12.50.54: total = current + mean future points, then next-tray rate, then future turns.
+// V12.50.58: keep the best individual board ranking, then choose whether spending an aid is justified.
 {
- const g=rows=>rows.map(r=>[...r].map(c=>c==='#'));
- const a=g(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']);
- const b=g(['##.####.','......##','........','#####.##','..#...#.','###.....','###.....','####...#']);
- const opt=(aid,points,open,grid,mean,turns,value=0)=>({aid,points,keepsChain:true,found:true,routeRun:{points:mean,turns,two:.5},result:{final_board:grid,route:{tier:0,open,value,wins:false}}});
+ const g=rows=>rows.map(r=>[...r].map(c=>c==='#')),a=g(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']);
+ const opt=(aid,points,mean,open,goodSaved=0,zones=3,chain=true,turns=1,wins=false)=>({aid,points,zones,keepsChain:chain,found:true,routeRun:{points:mean,turns,two:.5},result:{final_board:a,route:{tier:zones===3?0:1,open,saved:goodSaved,goodSaved,wins}}});
  const combine=(options,stock={single:1,bomb:1,delete:1})=>s.adviseCombine(a,options,'route',stock);
- // Larger immediate score can lose when its continuation is smaller.
- const total=combine([opt('none',910,.9,a,100,1,9000),opt('single',710,.1,b,600,2,-1000)]);
- assert.equal(total.recommended,'single');assert.deepEqual(total.options.map(o=>o.totalExpected),[1010,1310]);assert.deepEqual(total.options.map(o=>o.totalHundreds),[1000,1300]);
- // Even an option with lower forecast rate and turns wins if its total is greater.
- assert.equal(combine([opt('none',310,1,a,500,4),opt('bomb',610,.1,b,400,1)]).recommended,'bomb');
- // Rounded hundreds ignore small differences; exact higher total must not override forecast rate.
- const rounded=combine([opt('none',910,.70,a,1659,4),opt('single',905,.90,b,1650,1)]);
- assert.deepEqual(rounded.options.map(o=>o.totalExpected),[2569,2555]);assert.deepEqual(rounded.options.map(o=>o.totalHundreds),[2600,2600]);assert.equal(rounded.recommended,'single');
- const boundary=combine([opt('none',910,.99,a,1639,4),opt('single',900,.01,b,1650,1)]);
- assert.deepEqual(boundary.options.map(o=>o.totalHundreds),[2500,2600]);assert.equal(boundary.recommended,'single');
- // Add first, then round the sum, not each term separately.
- const sumFirst=combine([opt('none',49,.5,a,49,1)]);assert.equal(sumFirst.options[0].totalHundreds,100);
- // Same rounded total, rate wins before turns; same total and rate, future turns win.
- assert.equal(combine([opt('none',610,.70,a,400,4),opt('bomb',710,.85,b,300,1)]).recommended,'bomb');
- assert.equal(combine([opt('none',610,.50,b,400,1),opt('single',710,.50,a,300,2)]).recommended,'single');
- // Same metrics and same grid: cheapest available option.
- const identical=combine([opt('single',610,.9,a,400,2),opt('delete',610,.9,a,400,2),opt('none',610,.9,a,400,2),opt('bomb',900,1,b,1000,3)],{single:1,bomb:0,delete:1});
- assert.equal(identical.recommended,'none');assert.equal(identical.options.length,3);
- // The worker/Node fallback calculates a real openRun when no precomputed result exists.
- const real=opt('none',500,.5,a,0,0);delete real.routeRun;
- const answer=combine([real]);assert.equal(answer.options[0].totalExpected,500+Math.round(answer.options[0].routeRun.points));assert(answer.options[0].routeRun.points>0);
+ assert.equal(combine([opt('none',310,500,.90),opt('bomb',610,1500,.99)]).recommended,'none','safe no aid beats more points');
+ assert.equal(combine([opt('none',310,500,.20,.65,2),opt('bomb',610,1500,.99)]).recommended,'none','blocked next tray has good rescue');
+ assert.equal(combine([opt('none',310,500,.20,.10),opt('delete',310,1200,.85),opt('bomb',610,1000,.90)]).recommended,'delete','cheap good rescue');
+ assert.equal(combine([opt('none',310,500,.20,.10),opt('delete',310,1200,.85),opt('bomb',610,1290,.90)]).recommended,'delete','400 point difference saves aid');
+ assert.equal(combine([opt('none',310,500,.20,.10),opt('delete',310,1200,.85),opt('bomb',610,1390,.90)]).recommended,'bomb','500 point improvement warrants stronger aid');
+ assert.equal(combine([opt('none',310,500,.20),opt('delete',310,1200,.85),opt('single',610,1890,.10)]).recommended,'delete','high total alone cannot override safer board');
+ assert.equal(combine([opt('none',310,500,.20),opt('delete',310,100,.10),opt('single',310,1500,.90),opt('bomb',610,1000,.90)]).recommended,'single','compare rounded total, not immediate score');
+ assert.equal(combine([opt('none',310,500,.20),opt('single',310,1500,.90),opt('bomb',610,1200,.95)]).recommended,'bomb','equal rounded total: next tray chance');
+ assert.equal(combine([opt('single',310,1500,.90,0,3,true,2),opt('bomb',610,1200,.90,0,3,true,1)]).recommended,'single','equal total and chance: turns');
+ assert.equal(combine([opt('none',310,500,.95,0,3,false),opt('single',310,100,.10)]).recommended,'single','keep combo before target');
+ assert.equal(combine([opt('none',310,500,.95,0,3,true,1,true),opt('bomb',610,1500,.99,0,3,true,1,true)]).recommended,'none','cheapest immediate finish');
+ assert.equal(combine([opt('none',310,500,.95),opt('bomb',610,1500,.99,0,3,true,1,true)]).recommended,'bomb','finish immediately when possible');
+ assert.equal(combine([opt('delete',310,500,.95),opt('bomb',610,1500,.99)],{delete:1,single:0,bomb:0}).recommended,'delete','respect stock');
+ const rounded=combine([opt('single',910,1659,.7),opt('bomb',905,1650,.9)]);
+ assert.deepEqual(rounded.options.map(o=>o.totalExpected),[2569,2555]);assert.deepEqual(rounded.options.map(o=>o.totalHundreds),[2600,2600]);assert.equal(rounded.recommended,'bomb');
+ assert.equal(combine([opt('none',49,49,.5)]).options[0].totalHundreds,100);
+ const real=opt('none',500,0,.5);delete real.routeRun;assert(combine([real]).options[0].routeRun.points>0);
  assert.equal(combine([{aid:'none',found:false,result:{}}]).recommended,null);
+ console.log('AID CONSERVATION POLICY PASS');
 }
 
 function checkSteps(result,origin){
