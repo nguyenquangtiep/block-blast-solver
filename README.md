@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.53
+# Bộ giải Xếp Gạch V12.50.54
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.54:** điểm tổng dự kiến của mỗi lựa chọn = điểm ăn được ở lượt hiện tại + điểm trung bình dự kiến của các lượt thả tiếp theo (200 lần mô phỏng, tối đa 10 lượt, làm tròn đến điểm nguyên). Làm tròn tổng đến hàng trăm gần nhất (ví dụ 2.569 → 2.600), “Nên chọn” chỉ so mốc này trước; nếu cùng mốc mới so tỷ lệ khay tiếp theo thoáng và số lượt thoáng dự kiến. Các thẻ hiện rõ tổng để đối chiếu. Thuật toán tìm bàn mỗi trợ không đổi.
 
 **V12.50.53:** thẻ “Nên chọn” ưu tiên điểm đạt được trong lượt hiện tại; nếu bằng điểm mới so tỷ lệ khay tiếp theo thoáng, sau đó số lượt thoáng dự kiến. Nếu cả ba bằng nhau, ưu tiên trợ ít tốn hơn. Cách tìm bàn của mỗi trợ không đổi.
 

@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.53';
+const VERSION='12.50.54';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3061,31 +3061,31 @@ function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
  return s;
 }
 function routeCombine(options){
- const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,pct=x=>Math.round(x*100)+'%',name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'};
+ const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,pct=x=>Math.round(x*100)+'%',name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},vi=n=>n.toLocaleString('vi-VN');
  if(!found.length)return {mode,options,recommended:null,reasons:['Không có lựa chọn nào đặt được với các trợ đang còn.']};
- // V12.50.53: compare only the representative boards already solved by routeOption.
- // Immediate points are mandatory first; neither route value nor aid cost can beat a higher score.
- const points=Math.max(...found.map(o=>o.points)),samePoints=found.filter(o=>o.points===points);
- const chance=o=>Number.isFinite(R(o).open)?R(o).open:-1;
- const bestChance=Math.max(...samePoints.map(chance)),sameChance=samePoints.filter(o=>Math.abs(chance(o)-bestChance)<1e-9);
- const key=o=>o.result.final_board.map(row=>row.map(Number).join('')).join('/');
- let pick=sameChance[0],reason,comparedTurns=false;
- if(sameChance.length>1){
-  const unique=new Set(sameChance.map(key));
-  if(unique.size>1){
-   // Expensive simulation is only needed if points AND the next-tray rate tie.
-   const runs=new Map();
-   for(const o of sameChance){const k=key(o);if(!runs.has(k))runs.set(k,openRun(o.result.final_board));o.routeRun=runs.get(k);}
-   sameChance.sort((a,b)=>b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid]);comparedTurns=true;
-  }else sameChance.sort((a,b)=>AID_COST[a.aid]-AID_COST[b.aid]);
-  pick=sameChance[0];
+ // V12.50.54: total points = current move + mean points from the following open trays (200 games, max 10 turns).
+ // The page precomputes these in parallel forecast workers. Node/worker callers can compute them here.
+ const key=o=>o.result.final_board.map(row=>row.map(Number).join('')).join('/'),runs=new Map();
+ const valid=r=>r&&Number.isFinite(r.points)&&Number.isFinite(r.turns);
+ for(const o of found)if(valid(o.routeRun))runs.set(key(o),o.routeRun);
+ for(const o of found){
+  const k=key(o);if(!runs.has(k))runs.set(k,openRun(o.result.final_board));
+  o.routeRun=runs.get(k);
+  o.expectedPoints=Math.round(o.routeRun.points);
+  o.totalExpected=o.points+o.expectedPoints;
+  o.totalHundreds=Math.round(o.totalExpected/100)*100;
  }
- const displayPoints=points.toLocaleString('vi-VN');
- if(samePoints.length===1)reason=name[pick.aid]+' đạt '+displayPoints+' điểm, cao nhất trong các lựa chọn.';
- else if(sameChance.length===1)reason='Cùng '+displayPoints+' điểm; '+name[pick.aid]+' có tỷ lệ khay tiếp theo thoáng cao nhất ('+pct(chance(pick))+').';
- else if(comparedTurns)reason='Cùng '+displayPoints+' điểm và tỷ lệ thả '+pct(chance(pick))+'; '+name[pick.aid]+' có số lượt thoáng dự kiến tốt nhất ('+pick.routeRun.turns.toFixed(1).replace('.',',')+' lượt).';
- else reason='Cùng '+displayPoints+' điểm, tỷ lệ thả và bàn cuối; ưu tiên '+name[pick.aid]+' để tiết kiệm trợ.';
- const reasons=[reason];if(R(pick).wins)reasons.push('Đủ điểm về đích ngay lượt này.');
+ const maxTotal=Math.max(...found.map(o=>o.totalHundreds)),sameTotal=found.filter(o=>o.totalHundreds===maxTotal);
+ const chance=o=>Number.isFinite(R(o).open)?R(o).open:-1;
+ const maxChance=Math.max(...sameTotal.map(chance)),sameChance=sameTotal.filter(o=>Math.abs(chance(o)-maxChance)<1e-9);
+ sameChance.sort((a,b)=>b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid]);
+ const pick=sameChance[0];
+ const reasons=[name[pick.aid]+': '+vi(pick.points)+' điểm hiện tại + '+vi(pick.expectedPoints)+' điểm thả dự kiến = '+vi(pick.totalExpected)+' điểm tổng → '+vi(pick.totalHundreds)+' (làm tròn hàng trăm).'];
+ if(sameTotal.length===1)reasons[0]+=' Cao nhất sau làm tròn.';
+ else if(sameChance.length===1)reasons.push('Cùng mốc tổng; tỷ lệ khay tiếp theo thoáng cao nhất ('+pct(chance(pick))+').');
+ else if(sameChance.some(o=>o.routeRun.turns!==pick.routeRun.turns))reasons.push('Cùng mốc tổng và tỷ lệ thả; số lượt thoáng dự kiến cao nhất ('+pick.routeRun.turns.toFixed(1).replace('.',',')+' lượt).');
+ else reasons.push('Cùng mốc tổng, tỷ lệ và lượt thả; ưu tiên trợ ít tốn hơn.');
+ if(R(pick).wins)reasons.push('Đủ điểm về đích ngay lượt này.');
  if(!pick.keepsChain)reasons.push('Lưu ý: phương án này chưa giữ combo.');
  return {mode,options,recommended:pick.aid,reasons};
 }

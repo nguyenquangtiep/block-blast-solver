@@ -27,12 +27,14 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
  for(const d of real){const board=g(d.board),tray=d.tray.map(t=>P(t.replace(/\|/g,'/'))),a=s.adviseAids(board,tray,'route',all,'accurate',win),o=a.options.find(x=>x.aid===a.recommended);
   if(!o)continue;
   assert.deepEqual(o.result.steps[0].before_board,board);assert.deepEqual(o.result.steps.at(-1).board,o.result.final_board);
-  // V12.50.53: the representative boards are unchanged, but the recommendation is strictly score first.
+  // V12.50.54: rank total predicted points, not current points, and compare the exact forecast displayed.
   const found=a.options.filter(x=>x.found);
-  assert.equal(o.points,Math.max(...found.map(x=>x.points)));
-  const tied=found.filter(x=>x.points===o.points);
+  for(const x of found){assert(Number.isFinite(x.routeRun.points));assert.equal(x.totalExpected,x.points+Math.round(x.routeRun.points));}
+  assert.equal(o.totalHundreds,Math.max(...found.map(x=>x.totalHundreds)));
+  for(const x of found)assert.equal(x.totalHundreds,Math.round(x.totalExpected/100)*100);
+  const tied=found.filter(x=>x.totalHundreds===o.totalHundreds);
   assert(Math.abs(o.result.route.open-Math.max(...tied.map(x=>x.result.route.open)))<1e-9);
-  if(o.routeRun)for(const x of tied.filter(x=>x.routeRun))assert(o.routeRun.turns>=x.routeRun.turns);
+  for(const x of tied.filter(x=>Math.abs(x.result.route.open-o.result.route.open)<1e-9))assert(o.routeRun.turns>=x.routeRun.turns);
   const none=s.adviseAids(board,tray,'route',{single:0,bomb:0,delete:0},'accurate',win);assert.deepEqual(none.options.map(x=>x.aid),['none']);}
  // a very open board leaves over 160,000 boards with an aid
  {const o=s.adviseOption(g(['........','........','........','........','##..##..','###.####','###.####','###.####']),[P('###'),P('#/#/#'),P('##/##')],'route','single','accurate',win);assert(o.found&&o.zones===3);}
@@ -61,27 +63,37 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
   assert.equal(run(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']).turns,0);}
  // the finish line comes first
  const d=real.find(x=>x.zones),near=s.adviseAids(g(d.board),d.tray.map(t=>P(t.replace(/\|/g,'/'))),'route',all,'accurate',{...win,score:29995});
- assert.equal(near.options.find(x=>x.aid===near.recommended).points,Math.max(...near.options.filter(x=>x.found).map(x=>x.points)));assert(near.reasons.some(x=>x.startsWith('Đủ điểm')));
+ const selected=near.options.find(x=>x.aid===near.recommended);assert.equal(selected.totalHundreds,Math.max(...near.options.filter(x=>x.found).map(x=>x.totalHundreds)));if(selected.result.route.wins)assert(near.reasons.some(x=>x.startsWith('Đủ điểm')));
 }
 
-// V12.50.53: explicit recommendation precedence independent of route.value, no-aid shortcut and remaining stock.
+// V12.50.54: total = current + mean future points, then next-tray rate, then future turns.
 {
  const g=rows=>rows.map(r=>[...r].map(c=>c==='#'));
  const a=g(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']);
  const b=g(['##.####.','......##','........','#####.##','..#...#.','###.....','###.....','####...#']);
- const opt=(aid,points,open,grid=a,value=0)=>({aid,points,keepsChain:true,found:true,result:{final_board:grid,route:{tier:0,open,value,wins:false}}});
+ const opt=(aid,points,open,grid,mean,turns,value=0)=>({aid,points,keepsChain:true,found:true,routeRun:{points:mean,turns,two:.5},result:{final_board:grid,route:{tier:0,open,value,wins:false}}});
  const combine=(options,stock={single:1,bomb:1,delete:1})=>s.adviseCombine(a,options,'route',stock);
- // More immediate points win even if a cheaper/free board is much more open and has a better old value.
- const high=combine([opt('none',310,1,a,9000),opt('single',611,.1,b,-1000)]);
- assert.equal(high.recommended,'single');assert(high.options.every(x=>!x.routeRun));
- // Points tie: next-tray open probability comes before aid cost and expected turns.
- assert.equal(combine([opt('none',610,.70,a),opt('bomb',610,.85,b)]).recommended,'bomb');
- // Both primary metrics tie: actual 200-game openRun estimate breaks the tie.
- const tie=combine([opt('none',610,.50,b),opt('single',610,.50,a)]);
- assert.equal(tie.recommended,'single');assert(tie.options[1].routeRun.turns>tie.options[0].routeRun.turns);
- // Identical boards and metrics: preserve cheaper aid, exclude unavailable and impossible.
- const identical=combine([opt('single',610,.9),opt('delete',610,.9),opt('none',610,.9),opt('bomb',900,1)],{single:1,bomb:0,delete:1});
- assert.equal(identical.recommended,'none');assert(identical.options.every(x=>!x.routeRun));
+ // Larger immediate score can lose when its continuation is smaller.
+ const total=combine([opt('none',910,.9,a,100,1,9000),opt('single',710,.1,b,600,2,-1000)]);
+ assert.equal(total.recommended,'single');assert.deepEqual(total.options.map(o=>o.totalExpected),[1010,1310]);assert.deepEqual(total.options.map(o=>o.totalHundreds),[1000,1300]);
+ // Even an option with lower forecast rate and turns wins if its total is greater.
+ assert.equal(combine([opt('none',310,1,a,500,4),opt('bomb',610,.1,b,400,1)]).recommended,'bomb');
+ // Rounded hundreds ignore small differences; exact higher total must not override forecast rate.
+ const rounded=combine([opt('none',910,.70,a,1659,4),opt('single',905,.90,b,1650,1)]);
+ assert.deepEqual(rounded.options.map(o=>o.totalExpected),[2569,2555]);assert.deepEqual(rounded.options.map(o=>o.totalHundreds),[2600,2600]);assert.equal(rounded.recommended,'single');
+ const boundary=combine([opt('none',910,.99,a,1639,4),opt('single',900,.01,b,1650,1)]);
+ assert.deepEqual(boundary.options.map(o=>o.totalHundreds),[2500,2600]);assert.equal(boundary.recommended,'single');
+ // Add first, then round the sum, not each term separately.
+ const sumFirst=combine([opt('none',49,.5,a,49,1)]);assert.equal(sumFirst.options[0].totalHundreds,100);
+ // Same rounded total, rate wins before turns; same total and rate, future turns win.
+ assert.equal(combine([opt('none',610,.70,a,400,4),opt('bomb',710,.85,b,300,1)]).recommended,'bomb');
+ assert.equal(combine([opt('none',610,.50,b,400,1),opt('single',710,.50,a,300,2)]).recommended,'single');
+ // Same metrics and same grid: cheapest available option.
+ const identical=combine([opt('single',610,.9,a,400,2),opt('delete',610,.9,a,400,2),opt('none',610,.9,a,400,2),opt('bomb',900,1,b,1000,3)],{single:1,bomb:0,delete:1});
+ assert.equal(identical.recommended,'none');assert.equal(identical.options.length,3);
+ // The worker/Node fallback calculates a real openRun when no precomputed result exists.
+ const real=opt('none',500,.5,a,0,0);delete real.routeRun;
+ const answer=combine([real]);assert.equal(answer.options[0].totalExpected,500+Math.round(answer.options[0].routeRun.points));assert(answer.options[0].routeRun.points>0);
  assert.equal(combine([{aid:'none',found:false,result:{}}]).recommended,null);
 }
 
