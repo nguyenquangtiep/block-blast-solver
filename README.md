@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.56
+# Bộ giải Xếp Gạch V12.50.57
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.57:** tăng tốc tính hình học và duyệt vị trí hợp lệ bằng bitmask chính xác, bảng tra khe trống và cache kết quả khay đã được tính. Không đổi thứ tự vị trí hợp lệ, seed, mô hình thả, tiêu chí chọn, số bàn hay ngân sách 200 mô phỏng/bàn. Đối chiếu 58.800 cặp hình/bàn và 1.200 bố cục khe trống; trên ván 19.131, toàn bộ điểm/lượt/tỷ lệ ≥2 lượt của 1.418 bàn Nhét và 1.518 bàn Bom trùng khớp trước/sau. Benchmark Node cùng máy: Nhét 20,8 → 11,2 giây; Bom 32,4 → 13,1 giây (thời gian thực tế tùy máy).
 
 **V12.50.56:** mặc định “Phân tích trợ” luôn mô phỏng 200 lần mỗi bàn cuối đủ điều kiện, không sàng lọc theo dự báo nhanh, kể cả bàn lớn. Chỉ khi bấm “Dùng ước lượng nhanh” mới dùng phương pháp sàng lọc V55. So tổng làm tròn hàng trăm; tỷ lệ thả chỉ tính để phân định hòa tổng, sau đó số lượt thả. Có thể hủy. Ván regression 1.418 bàn Nhét: mốc 300 thắng mốc 600 theo tổng 1.500 so với 1.400.
 

@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.56';
+const VERSION='12.50.57';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2756,27 +2756,36 @@ function make(rnd){
   const put=(p,pos,b)=>{const q=P[p];for(let i=0;i<q.h;i++)b[pos[0]+i]|=q.sh[i]<<(8-pos[1]-q.w);};
   const full=b=>{const rows=[],cols=[];let a=255;for(let r=0;r<8;r++){if(b[r]===255)rows.push(r);a&=b[r];}for(let c=0;c<8;c++)if(a>>(7-c)&1)cols.push(c);return{rows,cols,n:rows.length+cols.length};};
   const clear=(f,b)=>{let m=255;for(const c of f.cols)m&=~(1<<(7-c));for(let r=0;r<8;r++)b[r]&=m;for(const r of f.rows)b[r]=0;};
+  // Pure layout lookup for all 256 row/column patterns. Column gaps are emitted in
+  // the exact old order: ending row first, then column (including trailing gaps).
+  const GAP_INFO=Array.from({length:256},(_,mask)=>{let gaps=[],n=0,start=0,empty=0,max=0;
+   for(let k=0;k<=8;k++){if(k===8||mask&(1<<(7-k))){if(n){gaps.push([start,n]);max=Math.max(max,n);n=0;}}else{if(!n)start=k;n++;empty++;}}
+   return{gaps,max,empty};
+  });
+  const RINFO=Array.from({length:8},(_,r)=>GAP_INFO.map(q=>({gaps:q.gaps.map(([c,n])=>({r,c,n})),max:q.max,empty:q.empty})));
+  const CINFO=Array.from({length:8},(_,c)=>GAP_INFO.map(q=>{const ends=Array(9),gaps=q.gaps;for(const [r,n]of gaps)ends[r+n]={r,c,n};return{ends,count:gaps.length,max:q.max};}));
   function info(b){
-    const row=[],col=[],rc=Array(8).fill(0),cc=Array(8).fill(0);let rm=0,cm=0,tot=0;const u=Array(8).fill(null);
-    const pr=x=>{row.push(x);rm=Math.max(rm,x.n);rc[x.r]++;},pc=x=>{col.push(x);cm=Math.max(cm,x.n);cc[x.c]++;};
-    for(let r=0;r<8;r++){let o=null;for(let c=0;c<8;c++)if(b[r]>>(7-c)&1){if(o){pr(o);o=null;}if(u[c]){pc(u[c]);u[c]=null;}}else{tot++;if(o)o.n++;else o={r,c,n:1};if(u[c])u[c].n++;else u[c]={r,c,n:1};}if(o)pr(o);}
-    for(let c=0;c<8;c++)if(u[c])pc(u[c]);
-    return{row,col,rc,cc,rm,cm,tot};
+   const lo=(REV[b[0]]|REV[b[1]]<<8|REV[b[2]]<<16|REV[b[3]]<<24),hi=(REV[b[4]]|REV[b[5]]<<8|REV[b[6]]<<16|REV[b[7]]<<24);
+   const row=[],col=[],rc=Array(8),cc=Array(8),columns=Array(8);let rm=0,cm=0,tot=0;
+   for(let r=0;r<8;r++){const q=RINFO[r][b[r]];rc[r]=q.gaps.length;row.push(...q.gaps);rm=Math.max(rm,q.max);tot+=q.empty;}
+   for(let c=0;c<8;c++){const q=CINFO[c][REV[colB(lo,hi,c)]];columns[c]=q.ends;cc[c]=q.count;cm=Math.max(cm,q.max);}
+   for(let r=0;r<=8;r++)for(let c=0;c<8;c++){const x=columns[c][r];if(x)col.push(x);}
+   return{row,col,rc,cc,rm,cm,tot,lo,hi};
   }
   const line=(d,s)=>d==="row"?s.r:s.c, cnt=(d,i,s)=>d==="row"?i.rc[s.r]:i.cc[s.c];
   const gaps=(d,i,k,f)=>i[d].filter(s=>cnt(d,i,s)===k&&f(s.n));
   const fillAll=(p,s,d,b,one)=>{const t=P[p][d][s.n];if(!t)return[];const o=[];for(const[a,c]of t)if(can(p,s.r+a,s.c+c,b)){o.push([s.r+a,s.c+c]);if(one)break;}return o;};
   const fill1=(p,s,d,b)=>fillAll(p,s,d,b,true)[0]||null;
-  function slide(p,s,d,b,one){const q=P[p],k=d==="row"?q.rr:q.cr;if(s.n<k)return[];const o=[];for(const[a,c]of q[d][k])for(let t=0;t<=s.n-k;t++){const x=d==="row"?[s.r+a,s.c+c+t]:[s.r+a+t,s.c+c];if(can(p,x[0],x[1],b)){o.push(x);if(one)return o;}}return o;}
+  function slide(p,s,d,b,one){const q=P[p],k=d==="row"?q.rr:q.cr;if(s.n<k)return[];const o=[];for(const[a,c]of q[d][k])for(let t=0;t<=s.n-k;t++){const r=s.r+a+(d==="col"?t:0),cc=s.c+c+(d==="row"?t:0);if(can(p,r,cc,b)){o.push([r,cc]);if(one)return o;}}return o;}
   function places(p,b,i,one){
-    const q=P[p];if(q.rr>i.rm||q.cr>i.cm)return[];
-    const sel=(d,k)=>i[d].filter(s=>s.n>=k).map((s,j)=>[s,j]).sort((x,y)=>x[0].n-y[0].n||x[1]-y[1]).map(x=>x[0]);
+    const q=P[p];if(q.rr>i.rm||q.cr>i.cm||!any(p,i.lo,i.hi))return[];
+    const sel=(d,k)=>{const cache=i._sorted||(i._sorted={row:[],col:[]}),l=cache[d];if(!l[k])l[k]=i[d].filter(s=>s.n>=k).sort((x,y)=>x.n-y.n);return l[k];};
     const cost=(d,k,l)=>l.reduce((a,s)=>a+(s.n-k)*q[d][k].length,0);let d,l;
     if(q.rr>q.cr){d="row";l=sel("row",q.rr);}else if(q.rr<q.cr){d="col";l=sel("col",q.cr);}
     else{const a=sel("row",q.rr),c=sel("col",q.cr);if(cost("row",q.rr,a)<=cost("col",q.cr,c)){d="row";l=a;}else{d="col";l=c;}}
-    const o=[],h=new Set();for(const s of l){for(const x of slide(p,s,d,b,one)){const k=x[0]*8+x[1];if(!h.has(k)){h.add(k);o.push(x);}}if(one&&o.length)break;}return o;
+    if(one){for(const s of l){const a=slide(p,s,d,b,true);if(a.length)return a;}return[];}const o=[];let lo=0,hi=0;for(const s of l)for(const x of slide(p,s,d,b,false)){const k=x[0]*8+x[1],bit=1<<(k&31);if(k<32){if(lo&bit)continue;lo|=bit;}else{if(hi&bit)continue;hi|=bit;}o.push(x);}return o;
   }
-  const first=(p,b,i)=>places(p,b,i,true)[0]||null;
+  const first=(p,b,i)=>{const a=i._first||(i._first=[]);if(a[p]!==undefined)return a[p];return a[p]=places(p,b,i,true)[0]||null;};
   const canClear=(p,b,i)=>gaps("row",i,1,n=>P[p].row[n]).some(s=>fill1(p,s,"row",b))||gaps("col",i,1,n=>P[p].col[n]).some(s=>fill1(p,s,"col",b));
   function noClear(b,i,bl=BREAK,z){
     const R=i.row.filter(s=>!(z&&(z[0]>0&&s.r<z[0]||z[2]>0&&s.r>z[2]))&&i.rc[s.r]===1&&s.n<6),C=i.col.filter(s=>!(z&&(z[1]>0&&s.c<z[1]||z[3]>0&&s.c>z[3]))&&i.cc[s.c]===1&&s.n<6);
@@ -2897,8 +2906,15 @@ const REV=Array.from({length:256},(_,v)=>{let x=0;for(let i=0;i<8;i++)if(v>>i&1)
 const rows=(lo,hi)=>[0,1,2,3].map(k=>REV[lo>>>(8*k)&255]).concat([0,1,2,3].map(k=>REV[hi>>>(8*k)&255]));
 let XL=0,XH=0;
 function clr(lo,hi){let n=0,ml=0,mh=0;for(let k=0;k<8;k++){const r=RL[k];if((lo&r[0])===r[0]&&(hi&r[1])===r[1]){n++;ml|=r[0];mh|=r[1];}const c=CL[k];if((lo&c[0])===c[0]&&(hi&c[1])===c[1]){n++;ml|=c[0];mh|=c[1];}}XL=lo&~ml;XH=hi&~mh;return n;}
-const any=(p,lo,hi)=>{const L=PL[p];for(let i=0;i<L.length;i++)if(!(L[i][0]&lo)&&!(L[i][1]&hi))return true;return false;};
-const num=(p,lo,hi)=>{const L=PL[p];let n=0;for(let i=0;i<L.length;i++)if(!(L[i][0]&lo)&&!(L[i][1]&hi))n++;return n;};
+// Exact legal anchors, in row-major order as PL.
+const ANCHOR=PL.map(l=>{let a=0,b=0;for(const m of l){const k=m[2]*8+m[3];if(k<32)a|=1<<k;else b|=1<<(k-32);}return[a,b];});
+const OFF=P.map(q=>{const a=[];for(let r=0;r<q.h;r++)for(let c=0;c<q.w;c++)if(q.sh[r]>>(q.w-1-c)&1)a.push(r*8+c);return a;});
+let AL=0,AH=0;
+function anchors(p,lo,hi){let a=ANCHOR[p][0],b=ANCHOR[p][1],l=~lo,h=~hi;for(const d of OFF[p]){
+ if(d===0){a&=l;b&=h;}else if(d<32){a&=(l>>>d)|(h<<(32-d));b&=h>>>d;}else{a&=h>>>(d-32);b=0;}if(!(a|b))break;
+}AL=a;AH=b;return a|b;}
+const any=(p,lo,hi)=>anchors(p,lo,hi)!==0;
+const num=(p,lo,hi)=>{anchors(p,lo,hi);return pc(AL)+pc(AH);};
 const SQ=ID["33_5"],H=ID["51_1"],V=ID["15_1"];
 const zones=(lo,hi)=>any(SQ,lo,hi)&&any(H,lo,hi)&&any(V,lo,hi);
 const pc=x=>{x>>>=0;x-=x>>>1&0x55555555;x=(x&0x33333333)+(x>>>2&0x33333333);return Math.imul(x+(x>>>4)&0x0F0F0F0F,0x01010101)>>>24;};
@@ -2943,19 +2959,21 @@ const PT=[0,300,400,600,800,1000,1200,1200,1200];
 const HB=18,HN=1<<HB,HM=HN-1,hl=new Int32Array(HN),hh=new Int32Array(HN),hp=new Int32Array(HN),hc=new Uint8Array(HN),he=new Int32Array(HN),ord=new Int32Array(HN);let ep=0,cntH=0;
 function put(l,h,p,c){let i=(Math.imul(l,0x9E3779B1)^Math.imul(h,0x85EBCA77));i=(i^i>>>15)&HM;for(;;){if(he[i]!==ep){if(cntH>200000)return;he[i]=ep;hl[i]=l;hh[i]=h;hp[i]=p;hc[i]=c;ord[cntH++]=i;return;}if(hl[i]===l&&hh[i]===h){if(c>hc[i]||c===hc[i]&&p>hp[i]){hc[i]=c;hp[i]=p;}return;}i=i+1&HM;}}
 function walk(t,n,l,h,mask,p,c,last){
-  for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const L=FL[t[i]],ce=CE[t[i]],m2=mask|1<<i,end=m2===(1<<n)-1;
-    for(let k=0;k<L.length;k+=2){if(L[k]&l||L[k+1]&h)continue;const q=clearLines(l|L[k],h|L[k+1]),a=XL,b=XH;if(!q&&last>i)continue;if(end)put(a,b,p+ce+PT[q],c||q?1:0);else walk(t,n,a,b,m2,p+ce+PT[q],c||q?1:0,q?-1:i);}}}
+  for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const id=t[i],ce=CE[id],m2=mask|1<<i,end=m2===(1<<n)-1;anchors(id,l,h);let low=AL,high=AH;
+    while(low||high){let k;if(low){k=31-Math.clz32(low&-low);low&=low-1;}else{k=63-Math.clz32(high&-high);high&=high-1;}const L=AT[id][k];const q=clearLines(l|L[0],h|L[1]),a=XL,b=XH;if(!q&&last>i)continue;if(end)put(a,b,p+ce+PT[q],c||q?1:0);else walk(t,n,a,b,m2,p+ce+PT[q],c||q?1:0,q?-1:i);}}}
 function collect(l,h,t){walk(t,t.length,l,h,0,0,0,-1);}
 const begin=()=>{ep++;cntH=0;};
 const take=(add,ch,tag)=>{const o=[];for(let k=0;k<cntH;k++){const i=ord[k];o.push([hl[i],hh[i],hp[i]+add,hc[i]||ch?1:0,tag]);}return o;};
 function finals(l,h,t){begin();collect(l,h,t);return take(0,0);}
 let bst=-1;
 function rec(t,n,l,h,mask,c,last){
-  for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const L=FL[t[i]],m2=mask|1<<i,end=m2===(1<<n)-1;
-    for(let k=0;k<L.length;k+=2){if(L[k]&l||L[k+1]&h)continue;const q=clearLines(l|L[k],h|L[k+1]);if((q>0)===(pass===1))continue;const a=XL,b=XH;if(!q&&last>i)continue;
+  for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){if(mask>>i&1)continue;let dup=false;for(let j=0;j<i;j++)if(!(mask>>j&1)&&t[j]===t[i])dup=true;if(dup)continue;const id=t[i],m2=mask|1<<i,end=m2===(1<<n)-1;anchors(id,l,h);let low=AL,high=AH;
+    while(low||high){let k;if(low){k=31-Math.clz32(low&-low);low&=low-1;}else{k=63-Math.clz32(high&-high);high&=high-1;}const L=AT[id][k];const q=clearLines(l|L[0],h|L[1]);if((q>0)===(pass===1))continue;const a=XL,b=XH;if(!q&&last>i)continue;
       if(end){const v=c||q?(zones(a,b)?2:1):0;if(v>bst){bst=v;if(v===2)return true;}}else if(rec(t,n,a,b,m2,c||q?1:0,q?-1:i))return true;}}
   return false;}
-function outcome(l,h,t){bst=-1;rec(t,t.length,l,h,0,0,-1);return bst;}
+const OC=new Map(),outcomeKey=(l,h,t)=>l+','+h+'|'+t.join(',');
+function rememberOutcome(l,h,t,v){if(OC.size>200000)OC.clear();OC.set(outcomeKey(l,h,t),v);}
+function outcome(l,h,t){const key=outcomeKey(l,h,t),hit=OC.get(key);if(hit!==undefined)return hit;bst=-1;rec(t,t.length,l,h,0,0,-1);const v=bst;rememberOutcome(l,h,t,v);return v;}
 const FC=new Map();
 function f1(l,h){const k=l+","+h;let v=FC.get(k);if(v!==undefined)return v;v=0;if(zones(l,h)){const r=dist(l,h,8);for(const[t,p]of r.M)if(outcome(l,h,t.split(",").map(Number))===2)v+=p;}if(FC.size>600000)FC.clear();FC.set(k,v);return v;}
 function aids(l,h,t,a){const O={};
@@ -2973,7 +2991,7 @@ const OPEN_W=[0.01785, 0.08562, 0.09504, 0.0435, -0.01319, -0.10689, -0.08181, 0
 // quick guess of the chance that the next tray stays open, to choose which boards get the exact count
 function guess(lo,hi,features=null){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;(features||cheap(lo,hi)).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
 const shapeOf=p=>P[p].sh.map(v=>v.toString(2).padStart(P[p].w,"0").replace(/1/g,"#").replace(/0/g,".")).join("|");
-return{dist,outcome,finals,aids,zones,openChance:f1,guess,cheap,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
+return{dist,outcome,rememberOutcome,finals,aids,zones,openChance:f1,guess,cheap,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
 }
 let TRAY_DEALER=null;const trayDealer=()=>TRAY_DEALER||(TRAY_DEALER=makeTrayDealer());
 // Next-tray forecast of an end board: every tray that can come (most likely first) and how it can end.
@@ -3046,7 +3064,7 @@ function openRun(grid,games=200,cap=10,memo=null){
  const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);if(deals.size>70000)deals.clear();deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
  const move=(lo,hi,key)=>{const k=lo+','+hi+'|'+key;let r=moves.get(k);if(r!==undefined)return r;r=null;
-  let list=D.finals(lo,hi,key.split(',').map(Number)).filter(f=>f[3]&&D.zones(f[0],f[1]));
+  const ids=key.split(',').map(Number),all=D.finals(lo,hi,ids);let list=all.filter(f=>f[3]&&D.zones(f[0],f[1]));if(list.length)D.rememberOutcome(lo,hi,ids,2);else if(all.length<=200000)D.rememberOutcome(lo,hi,ids,all.some(f=>f[3])?1:all.length?0:-1);
   if(list.length>ROUTE.next){for(const f of list)f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);list=list.sort((x,y)=>y[5]-x[5]).slice(0,ROUTE.next);}
   let top=-1e9;for(const f of list){const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1]);if(v>top){top=v;r=f;}}
   if(moves.size>100000)moves.clear();moves.set(k,r);return r;};

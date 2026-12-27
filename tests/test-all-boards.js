@@ -26,8 +26,10 @@ assert.equal(c.q.eligible,255);console.log('ALL-BOARD SCREEN + FINALISTS PASS',c
  const w={score:19000,target:30000,aids:{single:3,bomb:3,delete:3}};
  const o=S.adviseOption(b,p,'route','single','exhaustive-total',w),q=o.result.route.search;
  assert(q.exactAll&&q.eligible===1418&&q.simulated===1418);
- assert(o.points<400,'the highest-total Nhét board is a 300-point board');
- assert(Math.round((o.points+Math.round(o.routeRun.points))/100)*100>=1500);
+ assert.equal(o.points,311,'identical exhaustive winner');
+ assert.deepEqual(o.routeRun,{turns:1.71,two:0.52,points:1145.98});
+ assert(Math.abs(o.result.route.open-0.7222222222222224)<1e-12);
+ assert.equal(Math.round((o.points+Math.round(o.routeRun.points))/100)*100,1500);
  console.log('REGRESSION 1418 NHET BOARDS PASS',o.points,o.routeRun.points,o.result.route.open);
 }
 
