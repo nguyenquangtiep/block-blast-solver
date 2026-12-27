@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.61
+# Bộ giải Xếp Gạch V12.50.62
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.62:** chỉ còn một nút **Phân tích trợ**, nhanh hơn nhiều so với chế độ Kỹ cũ. Mọi bàn cuối giữ combo đều được xét; bàn nào có trần điểm thấp hơn bàn dẫn đầu thì dừng chơi thử sớm, bàn dẫn đầu vẫn chơi đủ 200 lần. Bộ chia khay nhanh hơn khoảng 4 lần và ra đúng các khay như cũ. Trên máy tính, Nhét và Bom được chia cho nhiều nhân cùng tính. Tiêu chí “Nên chọn” không đổi.
 
 **V12.50.61:** thêm nút Phân tích nhanh (mục tiêu 1–2 giây, không phải giới hạn cứng); nút Phân tích trợ (Kỹ) vẫn mô phỏng đủ 200 lần cho từng bàn hợp lệ. Nhanh chấm sơ bộ mọi bàn theo điểm, độ thoáng và tỷ lệ khay; mô phỏng 200 lần tối đa 10 lượt cho các ứng viên đã chọn, ngân sách mềm 750ms mỗi trợ. Trên 20.000 bàn dùng bitmask chấm sơ bộ. Tạm dừng tuyết trong lúc giải và tái sử dụng dự báo khay đã tính. Đo Chrome trên 8 ván: trung vị 1,54 giây, 6/8 ván ≤2 giây, chậm nhất 2,60 giây; 25/27 thẻ khớp tổng đầy đủ. Ván 19.131: 1,53 giây, đúng Nhét 1.500/Bom 1.900. Hai thẻ chênh 100–200 điểm tổng; không bảo đảm tối ưu tuyệt đối hay 1–2 giây mọi ván. Bàn lớn 173.437 ứng viên Nhét riêng khoảng 2,16 giây, chỉ một bàn được mô phỏng sâu. Kiểm thử hồi quy chế độ đầy đủ và scan đạt.
 

@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.61';
+const VERSION='12.50.62';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2667,12 +2667,13 @@ function winChance(score,target,board,aids={}){
 // Exhaustive (no beam). One entry per distinct end board, keeping the highest-scoring way to reach it.
 const CHAIN=s=>s.linePts>0||!!(s.deleteInfo&&s.deleteInfo.last);
 // Every end board of one aid: Map key -> best state (chain kept first, then points).
-function collectFinals(boardGrid,rawPieces,aid){
+// keptOnly: once a board that keeps the chain is found, boards that lose it are no longer stored (millions on open boards).
+function collectFinals(boardGrid,rawPieces,aid,keptOnly=false){
  if(!['none','bomb','single','delete'].includes(aid))throw Error('Chế độ trợ không hợp lệ.');
  if(!Array.isArray(rawPieces)||rawPieces.length<1||rawPieces.length>3)throw Error('Cần nhập 1–3 khối.');
  if(aid==='delete'&&rawPieces.length!==3)throw Error('Trợ Xóa yêu cầu đúng 3 khối được cho.');
- const board=maskFromGrid(boardGrid),pieces=rawPieces.map(canonicalPiece),byBoard=new Map();let paths=0;
- const add=s=>{paths++;const k=s.lo+':'+s.hi,prev=byBoard.get(k);
+ const board=maskFromGrid(boardGrid),pieces=rawPieces.map(canonicalPiece),byBoard=new Map();let paths=0,chained=false;
+ const add=s=>{paths++;if(keptOnly){if(CHAIN(s)){if(!chained){chained=true;byBoard.clear();}}else if(chained)return;}const k=s.lo+':'+s.hi,prev=byBoard.get(k);
   if(!prev){byBoard.set(k,s);return;}
   if(CHAIN(s)>CHAIN(prev)||CHAIN(s)===CHAIN(prev)&&s.score>prev.score)byBoard.set(k,s);};
  if(aid==='bomb'||aid==='single')solveAssisted(board,pieces,aid,'open-space',Infinity,null,add);
@@ -2788,6 +2789,9 @@ function make(rnd){
   }
   const first=(p,b,i)=>{const a=i._first||(i._first=[]);if(a[p]!==undefined)return a[p];return a[p]=places(p,b,i,true)[0]||null;};
   const canClear=(p,b,i)=>gaps("row",i,1,n=>P[p].row[n]).some(s=>fill1(p,s,"row",b))||gaps("col",i,1,n=>P[p].col[n]).some(s=>fill1(p,s,"col",b));
+  // Pieces of l that have no legal place on board b (the bit test gives the same answer as first()).
+  const word=(b,k)=>REV[b[k]]|REV[b[k+1]]<<8|REV[b[k+2]]<<16|REV[b[k+3]]<<24;
+  const misfits=(l,b)=>{const lo=word(b,0),hi=word(b,4);return l.filter(p=>!any(p,lo,hi));};
   function noClear(b,i,bl=BREAK,z){
     const R=i.row.filter(s=>!(z&&(z[0]>0&&s.r<z[0]||z[2]>0&&s.r>z[2]))&&i.rc[s.r]===1&&s.n<6),C=i.col.filter(s=>!(z&&(z[1]>0&&s.c<z[1]||z[3]>0&&s.c>z[3]))&&i.cc[s.c]===1&&s.n<6);
     return bl.filter(p=>!R.some(s=>fill1(p,s,"row",b))&&!C.some(s=>fill1(p,s,"col",b)));
@@ -2841,35 +2845,52 @@ function make(rnd){
   const single=i=>({row:gaps("row",i,1,n=>n<6),col:gaps("col",i,1,n=>n<6)});
   function solo(p,b,sg,memo,big){
     if(memo[p])return memo[p];const m=memo[p]={canClear:false,big};
-    for(const d of["row","col"])for(const s of sg[d]){const l=fillAll(p,s,d,b);if(l.length){m.canClear=true;for(const x of l){const t=b.slice();put(p,x,t);clear(full(t),t);const f=info(t);m.big=m.big.filter(q=>!first(q,t,f));}}if(!m.big.length)return m;}
+    for(const d of["row","col"])for(const s of sg[d]){const l=fillAll(p,s,d,b);if(l.length){m.canClear=true;for(const x of l){const t=b.slice();put(p,x,t);clear(full(t),t);m.big=misfits(m.big,t);}}if(!m.big.length)return m;}
     return m;}
   function pairLine(b,i,big){
-    const sg=single(i),memo={},PM={},CM={},RM={},g=[],w=[];
+    const plan=i._pair||(i._pair=pairPlan(b,i,big)),yes=shuf(plan.yes.slice()),no=shuf(plan.no.slice());let w=null;
+    const least=c=>c[ri(0,c.length-1)];
+    // Within one draw the first order a pair is tried in decides its large pieces, so that part is per draw.
+    const seen=new Map();
+    for(const n of[...yes,...no])for(const c of n.pairs||(n.pairs=plan.pairs(n))){
+      let x=seen.get(c.key);if(!x)seen.set(c.key,x=plan.need(c));if(!x.length)continue;
+      const t=n.l.length?n.l.filter(p=>x.includes(p)):[];if(t.length)return[c.p,c.q,least(plan.small(t))];if(!w)w=[c.p,c.q,least(plan.small(x))];}
+    return w;
+  }
+  function pairPlan(b,i,big){
+    const sg=single(i),memo={},PM={},CM={},RM={};
     const two=d=>{const m={};for(const s of gaps(d,i,2,n=>n<=3))(m[line(d,s)]=m[line(d,s)]||[]).push(s);return Object.values(m).filter(t=>t.length>1).map(spaces=>({d,spaces}));};
     const near=(b2,p,pos,all)=>{const q=P[p],o=[],i2=info(b2);for(const s of i2.row)if((all||s.r>=pos[0]&&s.r<pos[0]+q.h)&&i2.rc[s.r]===1&&s.n<4)o.push([s,"row"]);for(const s of i2.col)if((all||s.c>=pos[1]&&s.c<pos[1]+q.w)&&i2.cc[s.c]===1&&s.n<4)o.push([s,"col"]);return o;};
-    const cut=(L,p,bg)=>{let n=bg;for(const{b:o,s}of L)for(const[sp,d]of s){for(const x of fillAll(p,sp,d,o)){const t=o.slice();put(p,x,t);clear(full(t),t);const f=info(t);n=n.filter(q=>!first(q,t,f));if(!n.length)return n;}}return n;};
+    const cut=(L,p,bg)=>{let n=bg;for(const{b:o,s}of L)for(const[sp,d]of s){for(const x of fillAll(p,sp,d,o)){const t=o.slice();put(p,x,t);clear(full(t),t);n=misfits(n,t);if(!n.length)return n;}}return n;};
     const clr=p=>{if(CM[p])return CM[p];const c=[];for(const d of["row","col"])for(const s of gaps(d,i,1,n=>P[p][d][n]))for(const x of fillAll(p,s,d,b)){const o=b.slice();put(p,x,o);const f=full(o);if(f.n){clear(f,o);c.push({b:o,s:near(o,p,x,true)});}}return CM[p]=c;};
     const plc=p=>{if(PM[p])return PM[p];const c=[];for(const x of hug(p,b,i)){const o=b.slice();put(p,x,o);c.push({b:o,s:near(o,p,x)});const f=full(o);if(f.n){const z=o.slice();clear(f,z);c.push({b:z,s:near(z,p,x)});}}return PM[p]=c;};
-    const rem=(e,o,bg)=>{const k=e+"_"+o;if(RM[k])return RM[k];let f=cut([...plc(e),...clr(e)],o,bg);if(f.length)f=cut(clr(o),e,f);return RM[k]=RM[o+"_"+e]=f;};
+    const rem=(e,o,bg)=>{const k=e+"_"+o;if(RM[k])return RM[k];let f=cut([...plc(e),...clr(e)],o,bg);if(f.length)f=cut(clr(o),e,f);return RM[k]=f;};
     const inter=(a,c)=>a.filter(x=>c.includes(x));
-    const least=l=>{const m=Math.min(...l.map(p=>P[p].cells)),o=l.filter(p=>P[p].cells===m);return o[ri(0,o.length-1)];};
+    const small=l=>{const m=Math.min(...l.map(p=>P[p].cells));return l.filter(p=>P[p].cells===m);};
     const yes=[],no=[];for(const e of[...two("row"),...two("col")]){const t=b.slice(),o=line(e.d,e.spaces[0]);clear(e.d==="row"?{rows:[o],cols:[]}:{rows:[],cols:[o]},t);const f=info(t),l=big.filter(p=>first(p,t,f));(l.length?yes:no).push({...e,l});}
-    shuf(yes);shuf(no);
-    for(const n of[...yes,...no]){const d=n.d,[E,W]=n.spaces;
+    // The piece pairs that fill one two-gap line, and the large pieces that need both of a pair.
+    const pairs=n=>{const d=n.d,[E,W]=n.spaces,out=[];
       for(const p of FILL[d][E.n]){if(!fill1(p,E,d,b))continue;const v=solo(p,b,sg,memo,big);if(!v.big.length)continue;
-        for(const q of FILL[d][W.n]){if(!fill1(q,W,d,b))continue;const z=solo(q,b,sg,memo,big);let x=inter(v.big,z.big);if(!x.length)continue;x=rem(p,q,x);if(x.length){const t=inter(n.l,x);if(t.length)return[p,q,least(t)];if(!w.length)w.push(p,q,least(x));}}}}
-    return w.length?w:null;
+        for(const q of FILL[d][W.n]){if(!fill1(q,W,d,b))continue;const x=inter(v.big,solo(q,b,sg,memo,big).big);if(x.length)out.push({p,q,x,key:p<q?p*64+q:q*64+p});}}
+      return out;};
+    const need=c=>c.need||(c.need=rem(c.p,c.q,c.x));
+    return{yes,no,pairs,need,small};
   }
   function impossible(b,i){
-    const o=[...BREAK,H5,V5].filter(p=>!first(p,b,i));if(!o.length)return trap33(b,i)||bigFirst(b,i);
+    const o=i._miss||(i._miss=[...BREAK,H5,V5].filter(p=>!first(p,b,i)));if(!o.length)return trap33(b,i)||bigFirst(b,i);
     if(o.some(p=>p!==H5&&p!==V5)){const x=pairLine(b,i,o);if(x)return x;}
+    const e=i._end||(i._end=lastResort(b,i,o)),pick=a=>a[ri(0,a.length-1)];
+    if(e.k)return[e.p,pick(e.k),pick(e.k)];
+    return[pick(e.l),pick(o),pick(o)];
+  }
+  function lastResort(b,i,o){
     const c=[...BREAK,ID["31_1"],ID["13_1"]].filter(p=>!o.includes(p)).filter(p=>BREAK.includes(p)||first(p,b,i)),l=noClear(b,i,c);
     const t=[...c.filter(p=>!l.includes(p)),...NAMES.map((_,k)=>k).filter(p=>!BREAK.includes(p)&&!o.includes(p))];
-    for(const p of t){let k=o.slice();for(const d of["row","col"])for(const s of gaps(d,i,1,n=>P[p][d][n]))for(const x of fillAll(p,s,d,b)){const n=b.slice();put(p,x,n);clear(full(n),n);const f=info(n);k=k.filter(q=>!first(q,n,f));}
-      if(k.length)return[p,k[ri(0,k.length-1)],k[ri(0,k.length-1)]];}
-    const pick=a=>a[ri(0,a.length-1)];return[pick(l),pick(o),pick(o)];
+    for(const p of t){let k=o.slice();for(const d of["row","col"])for(const s of gaps(d,i,1,n=>P[p][d][n]))for(const x of fillAll(p,s,d,b)){const n=b.slice();put(p,x,n);clear(full(n),n);k=misfits(k,n);}
+      if(k.length)return{p,k};}
+    return{l};
   }
-  function deal(b){const i=info(b);return i.tot/64>.7?bigFirst(b,i):impossible(b,i);}
+  function deal(b,i=info(b)){return i.tot/64>.7?bigFirst(b,i):impossible(b,i);}
   function distTrap(b,i){
     let big=HARDSET.slice();const pl=places(B33,b,i),A=[];
     for(const e of pl){const o=b.slice();put(B33,e,o);clear(full(o),o);const f=info(o);A.push([e,o,f]);if(big.length)big=big.filter(p=>!first(p,o,f));}
@@ -2895,7 +2916,7 @@ function make(rnd){
   function dist(b,N=200){const i=info(b),h=[...BREAK,H5,V5].every(p=>first(p,b,i));let M=null,kind="mau";
     if(i.tot/64<=.7&&h){M=distTrap(b,i);kind="bay";}
     if(!M&&(h||i.tot/64>.7)){M=distBig(b,i);kind="lon";}
-    if(!M){M=new Map();kind="mau";for(let k=0;k<N;k++)add(M,deal(b),1/N);}
+    if(!M){M=new Map();kind="mau";for(let k=0;k<N;k++)add(M,deal(b,i),1/N);}
     return{kind,full3:h,M};}
   return{dist};
 }
@@ -2988,7 +3009,13 @@ const OC=new Map(),outcomeKey=(l,h,t)=>l+','+h+'|'+t.join(',');
 function rememberOutcome(l,h,t,v){if(OC.size>200000)OC.clear();OC.set(outcomeKey(l,h,t),v);}
 function outcome(l,h,t){const key=outcomeKey(l,h,t),hit=OC.get(key);if(hit!==undefined)return hit;bst=-1;rec(t,t.length,l,h,0,0,-1);const v=bst;rememberOutcome(l,h,t,v);return v;}
 const FC=new Map();
-function f1(l,h){const k=l+","+h;let v=FC.get(k);if(v!==undefined)return v;v=0;if(zones(l,h)){const r=dist(l,h,8);for(const[t,p]of r.M)if(outcome(l,h,t.split(",").map(Number))===2)v+=p;}if(FC.size>600000)FC.clear();FC.set(k,v);return v;}
+// Chance that the next tray stays open, for any board (openChance is 0 without the 3 zones). With a floor it may stop
+// early and return a value that is still an upper limit. 0 means every tray is blocked: no later points at all.
+const NC=new Map();
+function nextOpen(l,h,floor=-1){if(zones(l,h))return f1(l,h,floor);const k=l+","+h;let v=NC.get(k);if(v!==undefined)return v;v=0;let left=1;
+  for(const[t,p]of dist(l,h,8).M){if(v+left<floor-1e-6)return v+left;left-=p;if(outcome(l,h,t.split(",").map(Number))===2)v+=p;}
+  if(NC.size>600000)NC.clear();NC.set(k,v);return v;}
+function f1(l,h,floor=-1){const k=l+","+h;let v=FC.get(k);if(v!==undefined)return v;v=0;if(zones(l,h)){const r=dist(l,h,8);let left=1;for(const[t,p]of r.M){if(v+left<floor-1e-6)return v+left;left-=p;if(outcome(l,h,t.split(",").map(Number))===2)v+=p;}}if(FC.size>600000)FC.clear();FC.set(k,v);return v;}
 function aids(l,h,t,a){const O={};
   if(a.single){begin();for(let k=0;k<64;k++){const x=k<32?1<<k:0,y=k<32?0:1<<(k-32);if(x&l||y&h)continue;const q=clearLines(l|x,h|y),A=XL,B=XH;walk(t,t.length,A,B,0,1+PT[q],q?1:0,-1);}O.single=take(0,0,"single");}
   if(a.bomb){begin();const S=new Set();for(let r=0;r<8;r++)for(let c=0;c<8;c++){let x=0,y=0;for(const[i,j]of[[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(i>=0&&i<8&&j>=0&&j<8){const k=i*8+j;if(k<32)x|=1<<k;else y|=1<<(k-32);}const A=l&~x,B=h&~y,s=A+","+B;if(A===l&&B===h||S.has(s))continue;S.add(s);collect(A,B,t);}O.bomb=take(0,0,"bomb");}
@@ -3003,14 +3030,8 @@ function cheap(lo,hi){const v=PC.map(p=>Math.sqrt(num(p,lo,hi)));let one=0,one3=
 const OPEN_W=[0.01785, 0.08562, 0.09504, 0.0435, -0.01319, -0.10689, -0.08181, 0.08518, 0.01836, 0.0067, 0.0167, 0.0278, -0.02059, 0.02926, 0.00146, -0.00772, -0.01942, -0.0957, -0.01128, 0.07305, 0.00981, 0.00477, -0.00777, 0.0056],OPEN_B=2.36905,SC=new Map();
 // quick guess of the chance that the next tray stays open, to choose which boards get the exact count
 function guess(lo,hi,features=null){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;(features||cheap(lo,hi)).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
-function coarseGeo(lo,hi){
- const a=num(SQ,lo,hi),h=num(H,lo,hi),v=num(V,lo,hi);
- const e=64-pc(lo)-pc(hi),room=open(lo,hi);
- const geo=(a&&h&&v?400:0)+Math.min(a,12)*45+Math.min(h,v,16)*25+e*4+room;
- return geo;
-}
 const shapeOf=p=>P[p].sh.map(v=>v.toString(2).padStart(P[p].w,"0").replace(/1/g,"#").replace(/0/g,".")).join("|");
-return{dist,outcome,rememberOutcome,finals,aids,zones,openChance:f1,guess,cheap,coarseGeo,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
+return{dist,outcome,rememberOutcome,finals,aids,zones,openChance:f1,nextOpen,guess,cheap,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
 }
 let TRAY_DEALER=null;const trayDealer=()=>TRAY_DEALER||(TRAY_DEALER=makeTrayDealer());
 // Next-tray forecast of an end board: every tray that can come (most likely first) and how it can end.
@@ -3034,63 +3055,26 @@ function drawNextTray(grid,random=Math.random){
 // "Về 30k": points of the move + worth of the next tray staying open, two trays ahead for the best boards.
 // Keeping the chain is mandatory (user, 2026-12-25): a board that loses it is used only when nothing keeps it.
 // V12.50.49: a bad next tray is worth what the aids left can make of it, and Xóa counts 1,000 points cheaper than Nhét/Bom.
-const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:150,deep:5,next:4,rescue:2,xoa:1000,perTurn:500,usual:.55};
-const routeStock=(win,aid)=>{const a=win?.aids||{single:3,bomb:3,delete:3},n=(a.single||0)+(a.bomb||0)+(a.delete||0);return aid==='none'?n:Math.max(1,n);};
-const routePrice=n=>n<=0?ROUTE.lastAid:n<=2?(ROUTE.aid+ROUTE.lastAid)/2:ROUTE.aid;
-function routeOptionLegacy(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',precollected=null,stateOnly=false){
- const D=trayDealer(),stock=routeStock(win,aid),worth=routePrice(aid==='none'?stock:stock-1),price=aid==='none'?0:routePrice(stock)-(aid==='delete'?ROUTE.xoa:0)+(win?.aids?.[aid]===1?100:0);
- // aids left after this move, to see how well a bad next tray could still be saved (user, 2026-12-25)
- const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
- const need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
- const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null,tiers=[[],[],[]];let goal=null;
- // tier 0: chain and 3 zones, 1: chain only, 2: chain lost. An open board can leave 170,000 boards, so only the pick gets its path.
- for(const b of (precollected||collectFinals(boardGrid,rawPieces,aid)).byBoard.values()){
-  if(only!==null&&b.deleteInfo.deleted!==only)continue;
-  if(b.score>=need&&(!goal||b.score>goal.score))goal=b;
-  const zones=D.zones(b.lo|0,b.hi|0),t=!CHAIN(b)?2:zones?0:1;
-  if(t===0||aid==='delete'&&t===1||!tiers[0].length)tiers[t].push([b.lo|0,b.hi|0,b.score-(zones?0:ROUTE.zone-assess(b.lo,b.hi).met),1,b,0,t]);
- }
- const keep=(list,k)=>{if(list.length<=k)return list;for(const f of list)f[5]=f[2]+worth*D.guess(f[0],f[1]);return list.sort((x,y)=>y[5]-x[5]).slice(0,k);};
- const okEnd=f=>f[3]&&D.zones(f[0],f[1]),after=f=>f[2]-ROUTE.perTurn+worth*(D.openChance(f[0],f[1])-ROUTE.usual);
- // worth of a next tray that is not open: the best of going on without aid and of saving it with one aid that is left
- const rescues=new Map();
- const rescue=(lo,hi,ids)=>{const k=lo+','+hi+'|'+ids;let r=rescues.get(k);if(r)return r;r={v:-2*worth,saved:false};
-  for(const f of D.finals(lo,hi,ids))if(f[3])r.v=Math.max(r.v,f[2]-ROUTE.perTurn-ROUTE.zone+worth*(1-ROUTE.usual));
-  const O=D.aids(lo,hi,ids,left);for(const x in O)for(const f of keep(O[x].filter(okEnd),ROUTE.rescue)){r.saved=true;r.v=Math.max(r.v,after(f)+(x==='delete'?ROUTE.xoa:0));}
-  rescues.set(k,r);return r;};
- const saved=(lo,hi)=>{let p=0;for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2&&rescue(lo,hi,ids).saved)p+=chance;}return p;};
- const result=(b,tier,value,wins=false)=>stateOnly?b:({path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,
-  tier,value,wins,open:D.openChance(b.lo|0,b.hi|0),saved:saved(b.lo|0,b.hi|0)});
- if(goal)return result(goal,0,1e9,true);
- const first=tiers.findIndex(t=>t.length);if(first<0)return null;
- // worth of the tray after next, when the next one can be played with a line and the 3 zones kept
- const ahead=(lo,hi)=>{let sum=0;
-  for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2){sum+=chance*rescue(lo,hi,ids).v;continue;}
-   let top=-1e9;for(const f of keep(D.finals(lo,hi,ids).filter(f=>f[3]&&D.zones(f[0],f[1])),ROUTE.next))top=Math.max(top,after(f));
-   sum+=chance*(worth+top);}
-  return sum;};
- const rank=l=>keep(l,ROUTE.exact).map(f=>({f,one:f[2]+worth*D.openChance(f[0],f[1])})).sort((x,y)=>y.one-x.one).slice(0,ROUTE.deep);
- // Xóa may also leave a board without the 3 zones when Nhét or Bom can save the next tray well.
- const list=[...rank(tiers[first]),...(aid==='delete'&&first===0?rank(tiers[1]):[])];
- let best=null,top=-1e18;for(const x of list){const v=x.f[2]+ahead(x.f[0],x.f[1]);if(v>top){top=v;best=x;}}
- return result(best.f[4],best.f[6],top-price-(first===2?ROUTE.chain:0));
-}
+const ROUTE={aid:3000,next:4}; // worth of an open next tray, and how many moves of a tray are compared exactly
 // How long the game keeps giving open trays from an end board (user, 2026-12-25): play on without aids, trays drawn with the
 // dealer's chances, until a tray cannot clear a line and keep the 3 zones. points = total until then.
 // Information only: adding these points to the pick won 58% vs 67% of 72 simulated games (2026-12-26).
-function openRun(grid,games=200,cap=10,memo=null){
- const D=trayDealer(),m=maskFromGrid(grid),L=m.lo|0,H=m.hi|0,deals=memo?.deals||new Map(),moves=memo?.moves||new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
+function openRunner(L,H,cap=10,memo=null){
+ const D=trayDealer(),deals=memo?.deals||new Map(),moves=memo?.moves||new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
  const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);if(deals.size>70000)deals.clear();deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
- const move=(lo,hi,key)=>{const k=lo+','+hi+'|'+key;let r=moves.get(k);if(r!==undefined)return r;r=null;
+ const move=(lo,hi,key)=>{const k=lo+','+hi+'|'+key;let r=moves.get(k);if(r!==undefined)return r;r=null;if(memo)memo.work++;
   const ids=key.split(',').map(Number),all=D.finals(lo,hi,ids);let list=all.filter(f=>f[3]&&D.zones(f[0],f[1]));if(list.length)D.rememberOutcome(lo,hi,ids,2);else if(all.length<=200000)D.rememberOutcome(lo,hi,ids,all.some(f=>f[3])?1:all.length?0:-1);
   if(list.length>ROUTE.next){const best=[];for(const f of list){f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);let j=best.length;while(j>0&&best[j-1][5]<f[5])j--;if(j<ROUTE.next){best.splice(j,0,f);if(best.length>ROUTE.next)best.pop();}}list=best;}
-  let top=-1e9;for(const f of list){const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1]);if(v>top){top=v;r=f;}}
+  let top=-1e9;for(const f of list){if(f[2]+ROUTE.aid*1.000001<top)continue;const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1],(top-f[2])/ROUTE.aid);if(v>top){top=v;r=f;}}
   if(moves.size>100000)moves.clear();moves.set(k,r);return r;};
- let turns=0,two=0,points=0;
- for(let i=0;i<games;i++){let lo=L,hi=H,n=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;points+=f[2];lo=f[0];hi=f[1];}turns+=n;if(n>=2)two++;}
- return {turns:turns/games,two:two/games,points:points/games};
+ const run={games:0,turns:0,two:0,points:0,squares:0,
+  // Play on to `games` in total. Stopping and going on later gives the same figures as one long run.
+  to(games){for(;run.games<games;run.games++){let lo=L,hi=H,n=0,p=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;p+=f[2];lo=f[0];hi=f[1];}run.turns+=n;run.points+=p;run.squares+=p*p;if(n>=2)run.two++;}return run;},
+  result:()=>({turns:run.turns/run.games,two:run.two/run.games,points:run.points/run.games})};
+ return run;
 }
+function openRun(grid,games=200,cap=10,memo=null){const m=maskFromGrid(grid);return openRunner(m.lo|0,m.hi|0,cap,memo).to(games).result();}
 // V12.50.55 all-board search. All eligible distinct boards get a predicted continuation score.
 // The offline model was calibrated against openRun on 130 stratified boards, input-board grouped split.
 // The model is an estimate, never a proof of a global optimum. Equal score bands each get finalists.
@@ -3101,103 +3085,68 @@ function fastFuture(D,lo,hi){
  let v=m.kind==='ridge'?m.bias+f.reduce((s,x,i)=>s+x*m.w[i],0):m.kind==='boost'?m.bias+m.rate*m.trees.reduce((s,t)=>s+tree(t),0):m.trees.reduce((s,t)=>s+tree(t),0)/m.trees.length;
  return Math.max(0,v);
 }
-const TOTAL_SEARCH={allExact:100,perBand:8,global:20,previewGames:24,finalPerBand:3,finalGlobal:10};
-function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',progress=null,settings=TOTAL_SEARCH){
- settings={...TOTAL_SEARCH,...settings};const beginTime=performance.now();
- const D=trayDealer(),{byBoard,paths}=collectFinals(boardGrid,rawPieces,aid);const collectedMs=performance.now()-beginTime;
+// V12.50.62: one mode. Every eligible end board is judged, but a board stops being played as soon as even its ceiling is
+// below the leader, so nearly all of the 200-game runs are saved. Checked against 200 games for every board: same picks.
+const RACE={low:50,lowTop:650,predTop:2400,openTop:2300,openAdd:250,openMean:1000,sdAdd:100,sdOpen:400,scout:24,lead:3,z:3.3,sd:750,prior:6,rounds:[4,8,16,32,64,120],
+ // Near-empty boards only: up to 170,000 end boards that are all about as good, so none can be dropped early. Every board
+ // still gets the quick forecast; the best of them are checked exactly and played until `work` moves have been worked out.
+ // Small limit: at most 12 blocks before the move, or over 20,000 end boards.
+ empty:12,limit:{check:3000,race:600,work:16000},emptyLimit:{check:1500,race:300,work:8000}};
+const boardTotal=(points,run)=>Math.round((points+Math.round(run.points))/100)*100;
+// search: 'accurate' = the race; 'exhaustive-total' = 200 games for every board (slow, reference for the tests);
+// 'part:i:n' = the race over every n-th board, to share one aid between workers (join the results with adviseMerge).
+function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',progress=null,search='accurate'){
+ const D=trayDealer(),{byBoard,paths}=collectFinals(boardGrid,rawPieces,aid,true),reference=search==='exhaustive-total';
+ const part=/^part:(\d+):(\d+)$/.exec(search),partAt=part?+part[1]:0,parts=part?+part[2]:1;
  const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null;
  let total=0,kept=0;for(const b of byBoard.values()){if(only!==null&&b.deleteInfo.deleted!==only)continue;total++;if(CHAIN(b))kept++;}
  if(!total)return null;
- const eligible=kept||total,exactAll=!settings.budgetMs&&eligible<=settings.allExact,groups=new Map(),global=[],all=[],geometry=[];
- const coarse=!!settings.budgetMs&&eligible>20000;const stats={total,paths,eligible,excluded:total-eligible,estimated:0,previewed:0,simulated:0,bands:0,exactAll};if(coarse)stats.coarse=true;
- const notify=(stage)=>{if(progress)progress({stage,estimated:stats.estimated,eligible,simulated:stats.simulated});};
- const trim=(arr,x,limit,score)=>{
-  if(coarse&&arr.length===limit){const last=arr[arr.length-1];if(score(x)<score(last)||score(x)===score(last)&&x.b.score<=last.b.score)return;}
-  arr.push(x);arr.sort((a,b)=>score(b)-score(a)||b.b.score-a.b.score);if(arr.length>limit)arr.pop();};
- // No minimum current-score cutoff, no three-zone cutoff: every chain-preserving board is eligible.
- // If no board keeps combo, analyze every valid board and flag the loss.
+ // No minimum score and no 3-zone cutoff: every board that keeps the chain is eligible. If none keeps it, all boards are.
+ const boards=[];let order=0;
  for(const b of byBoard.values()){
   if(only!==null&&b.deleteInfo.deleted!==only||kept&&!CHAIN(b))continue;
-  const lo=b.lo|0,hi=b.hi|0,band=Math.round(b.score/100)*100;
-  const x={b,lo,hi,band,pred:0,forecast:null,open:null};
-  // Always score all eligible boards at the same fast continuation model.
-  x.pred=exactAll?b.score:b.score+(coarse?(x.geo=D.coarseGeo(lo,hi)):fastFuture(D,lo,hi));stats.estimated++;
-  let g=groups.get(band);if(!g)groups.set(band,g={top:[],geo:[],count:0});g.count++;
-  if(exactAll)all.push(x);else{
-   if(settings.budgetMs&&eligible<=5000)all.push(x);
-   trim(g.top,x,settings.perBand,y=>y.pred);
-   trim(global,x,settings.global,y=>y.pred);
-   if(settings.skipAnchor){if(!coarse)x.geo=D.guess(lo,hi);trim(geometry,x,8,y=>y.geo);trim(g.geo,x,4,y=>y.geo);}
-  }
-  if(stats.estimated%20000===0)notify('estimate');
+  if(order%parts===partAt)boards.push({b,lo:b.lo|0,hi:b.hi|0,order,run:null,forecast:null,open:null,chance:0,top:Infinity,near:0});
+  order++;
  }
- stats.bands=groups.size;if(settings.budgetMs){stats.collectMs=Math.round(collectedMs);stats.rankMs=Math.round(performance.now()-beginTime-collectedMs);}notify('estimate');
- const memo={deals:new Map(),moves:new Map()},grid=x=>gridFromMask(x.b),key=x=>x.lo+','+x.hi;
- const totalOf=x=>Math.round((x.b.score+Math.round(x.forecast.points))/100)*100;
- const chanceOf=x=>x.open??(x.open=D.openChance(x.lo,x.hi));
- const better=(a,b)=>totalOf(b)-totalOf(a)||chanceOf(b)-chanceOf(a)||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score;
- let candidates,anchor=null;
- if(!exactAll&&!settings.skipAnchor){
-  const b=routeOptionLegacy(boardGrid,rawPieces,aid,win,deleteChoice,{byBoard,paths},true);
-  if(b&&(!kept||CHAIN(b))){anchor={b,lo:b.lo|0,hi:b.hi|0,band:Math.round(b.score/100)*100,pred:0,forecast:null,open:null};}
- }
- if(exactAll)candidates=all;
- else if(settings.budgetMs){
-  // Time-bounded extra direct forecast of the most promising boards; keep all score bands in the queue.
-  const unique=new Map(),add=x=>{if(x&&!unique.has(key(x)))unique.set(key(x),x);};
-  const gs=[...groups.values()].sort((a,b)=>b.top[0].pred-a.top[0].pred);
-  const pred=[...all].sort((a,b)=>b.pred-a.pred),geo=[...all].sort((a,b)=>b.geo-a.geo);
-  if(coarse){const shortlist=new Set([...geometry,...global,...gs.flatMap(g=>[...g.geo,...g.top])]);for(const x of shortlist){x.geo=D.guess(x.lo,x.hi);x.pred=x.b.score+fastFuture(D,x.lo,x.hi);}global.sort((a,b)=>b.pred-a.pred);geometry.sort((a,b)=>b.geo-a.geo);for(const g of gs){g.top.sort((a,b)=>b.pred-a.pred);g.geo.sort((a,b)=>b.geo-a.geo);}}
-  const direct=[],openBands=new Map(),scan=all.length?[...geo]:[...new Set([...geometry,...global])],scanDeadline=Math.min(beginTime+settings.budgetMs*.50,performance.now()+300);
-  for(const x of scan){
-   if(performance.now()>=scanDeadline)break;
-   x.open=D.openChance(x.lo,x.hi);direct.push(x);
-   let a=openBands.get(x.band);if(!a)openBands.set(x.band,a=[]);trim(a,x,3,y=>y.open);
-  }
-  stats.openChecked=direct.length;
-  const byOpen=[...direct].sort((a,b)=>b.open-a.open||b.geo-a.geo||b.b.score-a.b.score);
-  const byCombined=[...direct].sort((a,b)=>(b.b.score+1000*b.open)-(a.b.score+1000*a.open)||b.geo-a.geo);
-  // Spend the first few full forecasts on both the best projected total and the strongest direct next-tray boards.
-  add(byCombined[0]);for(const x of byOpen.slice(0,3))add(x);add(global[0]);add(geometry[0]);
-  for(let i=0;i<Math.max(global.length,geometry.length,Math.min(12,byOpen.length));i++){
-   add(byCombined[i]);add(byOpen[i]);add(geometry[i]);add(global[i]);
-   if(i===1)for(const g of gs){add(g.geo[0]);add(g.top[0]);add(openBands.get(g.top[0].band)?.[0]);}
-  }
-  for(const g of gs)for(const x of [...g.geo,...g.top,...(openBands.get(g.top[0].band)||[])])add(x);
-  for(let j=0;j<pred.length;j++){add(geo[j]);add(pred[j]);}
-  candidates=[...unique.values()];
- }else{
-  const shortlist=new Map();for(const x of [...global,...geometry,...[...groups.values()].flatMap(g=>[...g.top,...g.geo])])shortlist.set(key(x),x);
-  const small=[...shortlist.values()];
-  for(const x of small){x.forecast=openRun(grid(x),settings.previewGames,10,memo);stats.previewed++;if(stats.previewed%5===0)notify('preview');}
-  small.sort(better);const finals=new Map();
-  for(const x of small.slice(0,settings.finalGlobal))finals.set(key(x),x);
-  // Every initial score band gets at least finalPerBand full simulations, even a low immediate score.
-  for(const band of groups.keys()){
-   const ranked=small.filter(x=>x.band===band).sort(better);
-   for(const x of ranked.slice(0,settings.finalPerBand))finals.set(key(x),x);
-   // Retain the model-leading board in each band as a guard against noisy preview.
-   const lead=groups.get(band).top[0];if(lead)finals.set(key(lead),lead);
-  }
-  if(settings.skipAnchor){for(const x of geometry.slice(0,6))finals.set(key(x),x);for(const g of groups.values())for(const x of g.geo.slice(0,4))finals.set(key(x),x);}
-  if(anchor)finals.set(key(anchor),anchor);
-  candidates=[...finals.values()];
- }
+ if(!boards.length)return null;
+ const eligible=boards.length,stats={paths,eligible,estimated:0,played:0,simulated:0,exactAll:reference,limited:false};
+ const notify=done=>{if(progress)progress({eligible,done});};
+ const memo={deals:new Map(),moves:new Map(),work:0},hundreds=v=>Math.round(v/100)*100;
+ const totalOf=x=>boardTotal(x.b.score,x.forecast),chanceOf=x=>x.open??(x.open=D.openChance(x.lo,x.hi));
+ const better=(a,b)=>totalOf(b)-totalOf(a)||chanceOf(b)-chanceOf(a)||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score||a.order-b.order;
  let pick=null;
- for(const x of candidates){
-  if(settings.budgetMs&&pick&&performance.now()-beginTime>=settings.budgetMs){
-   // A high-value, likely open board already found: finish after two diverse candidates.
-   // On a tight board keep at least four opportunities, since its best score may be a low immediate-score route.
-   const min=coarse?1:totalOf(pick)>=1800&&chanceOf(pick)>=.85?2:4;
-   if(stats.simulated>=Math.min(min,candidates.length))break;
+ const play=(x,games)=>{if(!x.run){x.run=openRunner(x.lo,x.hi,10,memo);stats.played++;}x.run.to(games);};
+ const full=x=>{play(x,200);x.forecast=x.run.result();stats.simulated++;if(!pick||better(x,pick)<0)pick=x;};
+ if(reference){for(const x of boards){full(x);if(stats.simulated%20===0)notify(stats.simulated);}stats.estimated=eligible;}
+ else{
+  // Ceilings, loosest first: quick forecast, exact chance that the next tray stays open, then the games played so far.
+  for(const x of boards){const f=fastFuture(D,x.lo,x.hi);x.pred=x.b.score+f;x.top=x.b.score+(f<RACE.low?RACE.lowTop:f+RACE.predTop);stats.estimated++;}
+  const ceiling=(x,floor)=>{const p=D.nextOpen(x.lo,x.hi,floor);x.top=Math.min(x.top,x.b.score+(p>0?RACE.openTop*p+RACE.openAdd:0));x.chance=p;x.near=x.b.score+RACE.openMean*p;return x;};
+  // Later points follow the exact chance closely (about 1,000 x chance). Games played so far are weighed against that.
+  const reach=x=>{const r=x.run,n=r.games,m=r.points/n,s0=(RACE.sdAdd+RACE.sdOpen*x.chance)**2,
+    v=(Math.max(0,r.squares-n*m*m)+RACE.prior*RACE.sd*RACE.sd)/(n+RACE.prior-1),vn=v*(1/n-1/200)+1,mean=(RACE.openMean*x.chance/s0+m/vn)/(1/s0+1/vn);
+   return hundreds(Math.min(x.top,x.b.score+mean+RACE.z*Math.sqrt(1/(1/s0+1/vn))));};
+  let live=[...boards].sort((x,y)=>y.pred-x.pred||y.b.score-x.b.score||x.order-y.order);
+  // The leader comes from the best quick forecasts, checked with the exact chance.
+  for(const x of live.slice(0,RACE.scout).map(x=>ceiling(x)).sort((x,y)=>y.near-x.near).slice(0,RACE.lead))full(x);
+  const wanted=()=>totalOf(pick),limit=order>20000||boardGrid.flat().filter(Boolean).length<=RACE.empty?RACE.emptyLimit:RACE.limit;
+  live=live.filter(x=>!x.forecast&&hundreds(x.top)>=wanted());stats.quick=live.length;
+  if(live.length>limit.check){live.length=limit.check;stats.limited=true;}
+  let seen=0;const kept2=[],out=eligible-live.length;notify(out);
+  for(const x of live){ceiling(x,(wanted()-50-x.b.score-RACE.openAdd)/RACE.openTop);if(hundreds(x.top)>=wanted())kept2.push(x);if(++seen%50===0)notify(out+seen-kept2.length);}
+  live=kept2.sort((x,y)=>y.near-x.near);stats.checked=live.length;
+  if(live.length>limit.race){live.length=limit.race;stats.limited=true;}
+  const mean=x=>x.b.score+x.run.points/x.run.games;
+  for(const games of RACE.rounds){
+   const next=[];let i=0;notify(eligible-live.length);
+   for(const x of live){i++;if(memo.work>limit.work){stats.limited=true;break;}if(hundreds(x.top)<wanted())continue;play(x,games);if(reach(x)>=wanted())next.push(x);if(i%10===0)notify(eligible-live.length+i-next.length);}
+   live=(stats.limited&&memo.work>limit.work?live.filter(x=>x.run&&reach(x)>=wanted()):next).sort((x,y)=>mean(y)-mean(x));
+   if(memo.work>limit.work){live.length=Math.min(live.length,2);break;}
+   if(live.length&&live[0].b.score+live[0].run.points/games>=wanted()-50){full(live[0]);live=live.slice(1).filter(x=>reach(x)>=wanted());}
   }
-  x.forecast=openRun(grid(x),200,10,memo);stats.simulated++;
-  if(!pick||better(x,pick)<0)pick=x;
-  if(stats.simulated%3===0)notify('simulate');
+  for(const x of live)if(reach(x)>=wanted())full(x);
  }
- notify('simulate');
- if(settings.budgetMs){stats.exactAll=stats.simulated===stats.eligible;stats.budgetMs=settings.budgetMs;stats.elapsedMs=Math.round(performance.now()-beginTime);}
- if(!pick)return null;
+ stats.work=memo.work;notify(eligible);
  const b=pick.b,tier=!CHAIN(b)?2:D.zones(pick.lo,pick.hi)?0:1,need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
  let saved=0,goodSaved=0,rescueScore=0;const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
  // Evaluate blocked next trays using only remaining aids. A good rescue keeps combo and all 3 zones, and earns >= 300 points.
@@ -3208,15 +3157,23 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
   if(best>=0){saved+=p;rescueScore+=p*best;if(best>=300)goodSaved+=p;}}
 
  return {path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,tier,
-  value:totalOf(pick),wins:b.score>=need,open:chanceOf(pick),saved,goodSaved,rescuePoints:saved?Math.round(rescueScore/saved):0,run:pick.forecast,search:stats};
+  order:pick.order,value:totalOf(pick),wins:b.score>=need,open:chanceOf(pick),saved,goodSaved,rescuePoints:saved?Math.round(rescueScore/saved):0,run:pick.forecast,search:stats};
 }
-function routeOption(...args){return totalBoardSearch(...args)}
 function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice,progress,search){
- const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice,progress,search==='exhaustive-total'?{...TOTAL_SEARCH,allExact:Infinity}:search==='budget-total'?{...TOTAL_SEARCH,allExact:0,perBand:5,global:14,skipAnchor:true,budgetMs:750}:search==='speed-total'?{...TOTAL_SEARCH,allExact:12,perBand:5,global:14,previewGames:12,finalPerBand:2,finalGlobal:5,skipAnchor:true}:TOTAL_SEARCH);
+ const r=totalBoardSearch(boardGrid,rawPieces,aid,win,deleteChoice,progress,search);
  if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
  const s=describePath(boardGrid,rawPieces,aid,r.path,r.del);
- s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,goodSaved:r.goodSaved,rescuePoints:r.rescuePoints,search:r.search};s.routeRun=r.run;if(search==='budget-total')s.quickForecast={...trayForecast(s.final_board,8),rapid:true};
+ s.route={order:r.order,tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,goodSaved:r.goodSaved,rescuePoints:r.rescuePoints,search:r.search};s.routeRun=r.run;
  return s;
+}
+// Joins the results of one aid that was searched in parts. Same order of comparison as inside one search.
+function adviseMerge(list){
+ const found=list.filter(o=>o.found);if(!found.length)return list[0];
+ const R=o=>o.result.route,T=o=>boardTotal(o.points,o.routeRun);
+ const best=[...found].sort((a,b)=>T(b)-T(a)||R(b).open-R(a).open||b.routeRun.turns-a.routeRun.turns||b.points-a.points||R(a).order-R(b).order)[0];
+ const sum=k=>found.reduce((n,o)=>n+R(o).search[k],0);
+ R(best).search={...R(best).search,limited:found.some(o=>R(o).search.limited),eligible:sum('eligible'),estimated:sum('estimated'),played:sum('played'),simulated:sum('simulated')};
+ return best;
 }
 function routeCombine(options){
  const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,pct=x=>Math.round(x*100)+'%',name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},vi=n=>n.toLocaleString('vi-VN');
@@ -3269,7 +3226,7 @@ function routeCombine(options){
  if(!pick.keepsChain)reasons.push('Lưu ý: phương án này chưa giữ combo.');
  return {mode,options,recommended:pick.aid,reasons};
 }
-root.BlockPuzzleSolver={version:VERSION,totalBoardSearch,trayForecast,routeOption,openRun,drawNextTray,
+root.BlockPuzzleSolver={version:VERSION,totalBoardSearch,trayForecast,openRun,adviseMerge,drawNextTray,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},
