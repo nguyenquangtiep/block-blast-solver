@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.60
+# Bộ giải Xếp Gạch V12.50.61
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.61:** thêm nút Phân tích nhanh (mục tiêu 1–2 giây, không phải giới hạn cứng); nút Phân tích trợ (Kỹ) vẫn mô phỏng đủ 200 lần cho từng bàn hợp lệ. Nhanh chấm sơ bộ mọi bàn theo điểm, độ thoáng và tỷ lệ khay; mô phỏng 200 lần tối đa 10 lượt cho các ứng viên đã chọn, ngân sách mềm 750ms mỗi trợ. Trên 20.000 bàn dùng bitmask chấm sơ bộ. Tạm dừng tuyết trong lúc giải và tái sử dụng dự báo khay đã tính. Đo Chrome trên 8 ván: trung vị 1,54 giây, 6/8 ván ≤2 giây, chậm nhất 2,60 giây; 25/27 thẻ khớp tổng đầy đủ. Ván 19.131: 1,53 giây, đúng Nhét 1.500/Bom 1.900. Hai thẻ chênh 100–200 điểm tổng; không bảo đảm tối ưu tuyệt đối hay 1–2 giây mọi ván. Bàn lớn 173.437 ứng viên Nhét riêng khoảng 2,16 giây, chỉ một bàn được mô phỏng sâu. Kiểm thử hồi quy chế độ đầy đủ và scan đạt.
 
 **V12.50.60:** tuyết dày hơn (120 hạt, 96 hạt ở lớp nổi; 55 trên điện thoại), 4 khung có họa tiết Noel riêng: quà, cây thông, người tuyết, vòng lá và mũ Noel; giữ nguyên solver.
 

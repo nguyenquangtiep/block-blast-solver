@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.60';
+const VERSION='12.50.61';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3003,15 +3003,21 @@ function cheap(lo,hi){const v=PC.map(p=>Math.sqrt(num(p,lo,hi)));let one=0,one3=
 const OPEN_W=[0.01785, 0.08562, 0.09504, 0.0435, -0.01319, -0.10689, -0.08181, 0.08518, 0.01836, 0.0067, 0.0167, 0.0278, -0.02059, 0.02926, 0.00146, -0.00772, -0.01942, -0.0957, -0.01128, 0.07305, 0.00981, 0.00477, -0.00777, 0.0056],OPEN_B=2.36905,SC=new Map();
 // quick guess of the chance that the next tray stays open, to choose which boards get the exact count
 function guess(lo,hi,features=null){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;(features||cheap(lo,hi)).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
+function coarseGeo(lo,hi){
+ const a=num(SQ,lo,hi),h=num(H,lo,hi),v=num(V,lo,hi);
+ const e=64-pc(lo)-pc(hi),room=open(lo,hi);
+ const geo=(a&&h&&v?400:0)+Math.min(a,12)*45+Math.min(h,v,16)*25+e*4+room;
+ return geo;
+}
 const shapeOf=p=>P[p].sh.map(v=>v.toString(2).padStart(P[p].w,"0").replace(/1/g,"#").replace(/0/g,".")).join("|");
-return{dist,outcome,rememberOutcome,finals,aids,zones,openChance:f1,guess,cheap,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
+return{dist,outcome,rememberOutcome,finals,aids,zones,openChance:f1,guess,cheap,coarseGeo,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
 }
 let TRAY_DEALER=null;const trayDealer=()=>TRAY_DEALER||(TRAY_DEALER=makeTrayDealer());
 // Next-tray forecast of an end board: every tray that can come (most likely first) and how it can end.
 // ok = clears a line and keeps the 3 zones, trap = clears but always loses a zone, cut = no line, dead = cannot place all.
 const TRAY_END={'2':'ok','1':'trap','0':'cut','-1':'dead'};
-function trayForecast(grid){
- const m=maskFromGrid(grid),lo=m.lo|0,hi=m.hi|0,D=trayDealer(),r=D.dist(lo,hi,40),trays=[],n={ok:0,trap:0,cut:0,dead:0},p={ok:0,trap:0,cut:0,dead:0};
+function trayForecast(grid,samples=40){
+ const m=maskFromGrid(grid),lo=m.lo|0,hi=m.hi|0,D=trayDealer(),r=D.dist(lo,hi,samples),trays=[],n={ok:0,trap:0,cut:0,dead:0},p={ok:0,trap:0,cut:0,dead:0};
  for(const [key,chance] of r.M){const ids=key.split(',').map(Number),end=TRAY_END[D.outcome(lo,hi,ids)];
   n[end]++;p[end]+=chance;trays.push({pieces:ids.map(D.shapeOf),chance,end});}
  trays.sort((x,y)=>y.chance-x.chance);
@@ -3097,15 +3103,17 @@ function fastFuture(D,lo,hi){
 }
 const TOTAL_SEARCH={allExact:100,perBand:8,global:20,previewGames:24,finalPerBand:3,finalGlobal:10};
 function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',progress=null,settings=TOTAL_SEARCH){
- settings={...TOTAL_SEARCH,...settings};
- const D=trayDealer(),{byBoard,paths}=collectFinals(boardGrid,rawPieces,aid);
+ settings={...TOTAL_SEARCH,...settings};const beginTime=performance.now();
+ const D=trayDealer(),{byBoard,paths}=collectFinals(boardGrid,rawPieces,aid);const collectedMs=performance.now()-beginTime;
  const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null;
  let total=0,kept=0;for(const b of byBoard.values()){if(only!==null&&b.deleteInfo.deleted!==only)continue;total++;if(CHAIN(b))kept++;}
  if(!total)return null;
- const eligible=kept||total,exactAll=eligible<=settings.allExact,groups=new Map(),global=[],all=[];
- const stats={total,paths,eligible,excluded:total-eligible,estimated:0,previewed:0,simulated:0,bands:0,exactAll};
+ const eligible=kept||total,exactAll=!settings.budgetMs&&eligible<=settings.allExact,groups=new Map(),global=[],all=[],geometry=[];
+ const coarse=!!settings.budgetMs&&eligible>20000;const stats={total,paths,eligible,excluded:total-eligible,estimated:0,previewed:0,simulated:0,bands:0,exactAll};if(coarse)stats.coarse=true;
  const notify=(stage)=>{if(progress)progress({stage,estimated:stats.estimated,eligible,simulated:stats.simulated});};
- const trim=(arr,x,limit,score)=>{arr.push(x);arr.sort((a,b)=>score(b)-score(a)||b.b.score-a.b.score);if(arr.length>limit)arr.pop();};
+ const trim=(arr,x,limit,score)=>{
+  if(coarse&&arr.length===limit){const last=arr[arr.length-1];if(score(x)<score(last)||score(x)===score(last)&&x.b.score<=last.b.score)return;}
+  arr.push(x);arr.sort((a,b)=>score(b)-score(a)||b.b.score-a.b.score);if(arr.length>limit)arr.pop();};
  // No minimum current-score cutoff, no three-zone cutoff: every chain-preserving board is eligible.
  // If no board keeps combo, analyze every valid board and flag the loss.
  for(const b of byBoard.values()){
@@ -3113,27 +3121,53 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
   const lo=b.lo|0,hi=b.hi|0,band=Math.round(b.score/100)*100;
   const x={b,lo,hi,band,pred:0,forecast:null,open:null};
   // Always score all eligible boards at the same fast continuation model.
-  x.pred=exactAll?b.score:b.score+fastFuture(D,lo,hi);stats.estimated++;
-  let g=groups.get(band);if(!g)groups.set(band,g={top:[],count:0});g.count++;
+  x.pred=exactAll?b.score:b.score+(coarse?(x.geo=D.coarseGeo(lo,hi)):fastFuture(D,lo,hi));stats.estimated++;
+  let g=groups.get(band);if(!g)groups.set(band,g={top:[],geo:[],count:0});g.count++;
   if(exactAll)all.push(x);else{
+   if(settings.budgetMs&&eligible<=5000)all.push(x);
    trim(g.top,x,settings.perBand,y=>y.pred);
    trim(global,x,settings.global,y=>y.pred);
+   if(settings.skipAnchor){if(!coarse)x.geo=D.guess(lo,hi);trim(geometry,x,8,y=>y.geo);trim(g.geo,x,4,y=>y.geo);}
   }
   if(stats.estimated%20000===0)notify('estimate');
  }
- stats.bands=groups.size;notify('estimate');
+ stats.bands=groups.size;if(settings.budgetMs){stats.collectMs=Math.round(collectedMs);stats.rankMs=Math.round(performance.now()-beginTime-collectedMs);}notify('estimate');
  const memo={deals:new Map(),moves:new Map()},grid=x=>gridFromMask(x.b),key=x=>x.lo+','+x.hi;
  const totalOf=x=>Math.round((x.b.score+Math.round(x.forecast.points))/100)*100;
  const chanceOf=x=>x.open??(x.open=D.openChance(x.lo,x.hi));
  const better=(a,b)=>totalOf(b)-totalOf(a)||chanceOf(b)-chanceOf(a)||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score;
  let candidates,anchor=null;
- if(!exactAll){
+ if(!exactAll&&!settings.skipAnchor){
   const b=routeOptionLegacy(boardGrid,rawPieces,aid,win,deleteChoice,{byBoard,paths},true);
   if(b&&(!kept||CHAIN(b))){anchor={b,lo:b.lo|0,hi:b.hi|0,band:Math.round(b.score/100)*100,pred:0,forecast:null,open:null};}
  }
  if(exactAll)candidates=all;
- else{
-  const shortlist=new Map();for(const x of [...global,...[...groups.values()].flatMap(g=>g.top)])shortlist.set(key(x),x);
+ else if(settings.budgetMs){
+  // Time-bounded extra direct forecast of the most promising boards; keep all score bands in the queue.
+  const unique=new Map(),add=x=>{if(x&&!unique.has(key(x)))unique.set(key(x),x);};
+  const gs=[...groups.values()].sort((a,b)=>b.top[0].pred-a.top[0].pred);
+  const pred=[...all].sort((a,b)=>b.pred-a.pred),geo=[...all].sort((a,b)=>b.geo-a.geo);
+  if(coarse){const shortlist=new Set([...geometry,...global,...gs.flatMap(g=>[...g.geo,...g.top])]);for(const x of shortlist){x.geo=D.guess(x.lo,x.hi);x.pred=x.b.score+fastFuture(D,x.lo,x.hi);}global.sort((a,b)=>b.pred-a.pred);geometry.sort((a,b)=>b.geo-a.geo);for(const g of gs){g.top.sort((a,b)=>b.pred-a.pred);g.geo.sort((a,b)=>b.geo-a.geo);}}
+  const direct=[],openBands=new Map(),scan=all.length?[...geo]:[...new Set([...geometry,...global])],scanDeadline=Math.min(beginTime+settings.budgetMs*.50,performance.now()+300);
+  for(const x of scan){
+   if(performance.now()>=scanDeadline)break;
+   x.open=D.openChance(x.lo,x.hi);direct.push(x);
+   let a=openBands.get(x.band);if(!a)openBands.set(x.band,a=[]);trim(a,x,3,y=>y.open);
+  }
+  stats.openChecked=direct.length;
+  const byOpen=[...direct].sort((a,b)=>b.open-a.open||b.geo-a.geo||b.b.score-a.b.score);
+  const byCombined=[...direct].sort((a,b)=>(b.b.score+1000*b.open)-(a.b.score+1000*a.open)||b.geo-a.geo);
+  // Spend the first few full forecasts on both the best projected total and the strongest direct next-tray boards.
+  add(byCombined[0]);for(const x of byOpen.slice(0,3))add(x);add(global[0]);add(geometry[0]);
+  for(let i=0;i<Math.max(global.length,geometry.length,Math.min(12,byOpen.length));i++){
+   add(byCombined[i]);add(byOpen[i]);add(geometry[i]);add(global[i]);
+   if(i===1)for(const g of gs){add(g.geo[0]);add(g.top[0]);add(openBands.get(g.top[0].band)?.[0]);}
+  }
+  for(const g of gs)for(const x of [...g.geo,...g.top,...(openBands.get(g.top[0].band)||[])])add(x);
+  for(let j=0;j<pred.length;j++){add(geo[j]);add(pred[j]);}
+  candidates=[...unique.values()];
+ }else{
+  const shortlist=new Map();for(const x of [...global,...geometry,...[...groups.values()].flatMap(g=>[...g.top,...g.geo])])shortlist.set(key(x),x);
   const small=[...shortlist.values()];
   for(const x of small){x.forecast=openRun(grid(x),settings.previewGames,10,memo);stats.previewed++;if(stats.previewed%5===0)notify('preview');}
   small.sort(better);const finals=new Map();
@@ -3145,16 +3179,24 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
    // Retain the model-leading board in each band as a guard against noisy preview.
    const lead=groups.get(band).top[0];if(lead)finals.set(key(lead),lead);
   }
+  if(settings.skipAnchor){for(const x of geometry.slice(0,6))finals.set(key(x),x);for(const g of groups.values())for(const x of g.geo.slice(0,4))finals.set(key(x),x);}
   if(anchor)finals.set(key(anchor),anchor);
   candidates=[...finals.values()];
  }
  let pick=null;
  for(const x of candidates){
+  if(settings.budgetMs&&pick&&performance.now()-beginTime>=settings.budgetMs){
+   // A high-value, likely open board already found: finish after two diverse candidates.
+   // On a tight board keep at least four opportunities, since its best score may be a low immediate-score route.
+   const min=coarse?1:totalOf(pick)>=1800&&chanceOf(pick)>=.85?2:4;
+   if(stats.simulated>=Math.min(min,candidates.length))break;
+  }
   x.forecast=openRun(grid(x),200,10,memo);stats.simulated++;
   if(!pick||better(x,pick)<0)pick=x;
   if(stats.simulated%3===0)notify('simulate');
  }
  notify('simulate');
+ if(settings.budgetMs){stats.exactAll=stats.simulated===stats.eligible;stats.budgetMs=settings.budgetMs;stats.elapsedMs=Math.round(performance.now()-beginTime);}
  if(!pick)return null;
  const b=pick.b,tier=!CHAIN(b)?2:D.zones(pick.lo,pick.hi)?0:1,need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
  let saved=0,goodSaved=0,rescueScore=0;const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
@@ -3170,10 +3212,10 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
 }
 function routeOption(...args){return totalBoardSearch(...args)}
 function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice,progress,search){
- const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice,progress,search==='exhaustive-total'?{...TOTAL_SEARCH,allExact:Infinity}:TOTAL_SEARCH);
+ const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice,progress,search==='exhaustive-total'?{...TOTAL_SEARCH,allExact:Infinity}:search==='budget-total'?{...TOTAL_SEARCH,allExact:0,perBand:5,global:14,skipAnchor:true,budgetMs:750}:search==='speed-total'?{...TOTAL_SEARCH,allExact:12,perBand:5,global:14,previewGames:12,finalPerBand:2,finalGlobal:5,skipAnchor:true}:TOTAL_SEARCH);
  if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
  const s=describePath(boardGrid,rawPieces,aid,r.path,r.del);
- s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,goodSaved:r.goodSaved,rescuePoints:r.rescuePoints,search:r.search};s.routeRun=r.run;
+ s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,goodSaved:r.goodSaved,rescuePoints:r.rescuePoints,search:r.search};s.routeRun=r.run;if(search==='budget-total')s.quickForecast={...trayForecast(s.final_board,8),rapid:true};
  return s;
 }
 function routeCombine(options){
