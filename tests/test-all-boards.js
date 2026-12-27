@@ -17,3 +17,17 @@ console.log('EXPLICIT FULL MODE 113 BOARDS PASS',b.o.points,b.o.routeRun.points)
 const c=run(0,'bomb');assert(!c.q.exactAll&&c.q.previewed>=c.q.bands&&c.q.simulated>=c.q.bands);
 assert.equal(c.q.eligible,255);console.log('ALL-BOARD SCREEN + FINALISTS PASS',c.q);
 
+
+// Regression: the 8x8 board below has 1418 Nhét outcomes. V55 quick search missed 300-point
+// candidate with 1500 total; full analysis is the default UI path in V56.
+{
+ const rows=['10001101','00001110','01111110','00000000','10001110','11111110','11100001','11100000'];
+ const b=rows.map(r=>[...r].map(c=>c==='1')),p=['##','###|.#.|.#.','#.|##'].map(P);
+ const w={score:19000,target:30000,aids:{single:3,bomb:3,delete:3}};
+ const o=S.adviseOption(b,p,'route','single','exhaustive-total',w),q=o.result.route.search;
+ assert(q.exactAll&&q.eligible===1418&&q.simulated===1418);
+ assert(o.points<400,'the highest-total Nhét board is a 300-point board');
+ assert(Math.round((o.points+Math.round(o.routeRun.points))/100)*100>=1500);
+ console.log('REGRESSION 1418 NHET BOARDS PASS',o.points,o.routeRun.points,o.result.route.open);
+}
+

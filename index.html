@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.55</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.56</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -804,7 +804,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 .forecastSummary,.runMetrics{background:rgba(255,255,255,.64)}
 @media(max-width:700px){body{background-position:center,38% center}.panel{background:rgba(255,255,250,.74)}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.55</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
+<header><div class="tag">Bản V12.50.56</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -874,7 +874,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.55"></script>
+<script src="./solver-engine.js?v=12.50.56"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1852,7 +1852,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.55',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.56',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1861,7 +1861,7 @@ function routeGoal(){
  const v=$('curScore').value,score=Number(v),n=k=>Math.max(0,+$('count'+k).value||0);
  return {score:v===''||!(score>=0)?null:score,target:Number($('targetScore').value)||30000,aids:{single:n('Single'),bomb:n('Bomb'),delete:n('Delete')}};
 }
-async function runSolver(aid,advise=false,fullTotal=false){
+async function runSolver(aid,advise=false,fullTotal=true){
  const slots=availablePieceSlots();
  if(!slots.length)return;
  const pieces=slots.map(cellsOf);
@@ -1877,7 +1877,8 @@ async function runSolver(aid,advise=false,fullTotal=false){
  if(input.win)input.options={win:input.win};
  const scoreKey=(input.win?'|'+JSON.stringify(input.win):'')+'|'+input.search;
  game.running=true;updateReady();
- host.innerHTML='<div class="notice" role="status" id="solverProgress">'+(advise?'Đang thử từng lựa chọn trợ trên bàn hiện tại...':'Đang tìm nước đi trên thiết bị... ')+'</div>';
+ host.innerHTML='<div class="notice" role="status" id="solverProgress">'+(advise?(fullTotal?'Đang tìm toàn bộ bàn và mô phỏng 200 lần từng bàn…':'Đang ước lượng nhanh các bàn…'):'Đang tìm nước đi trên thiết bị... ')+'</div>';
+ if(advise&&fullTotal){const quick=Object.assign(document.createElement('button'),{className:'ghost',id:'quickTotal',textContent:'Dùng ước lượng nhanh (có thể bỏ sót bàn tốt)'});quick.title='Bàn lớn có thể cần rất lâu để mô phỏng 200 lần từng bàn. Chỉ dùng nhanh nếu chấp nhận sàng lọc.';quick.onclick=()=>runSolver('none',true,false);host.appendChild(quick);}
  const live=()=>id===solveId&&revision===game.revision;
  function finish(result,error){
   if(!live())return;
@@ -1909,7 +1910,7 @@ async function runSolver(aid,advise=false,fullTotal=false){
   try{
    const S=window.BlockPuzzleSolver,aids=S.adviseAidList(pieces,input.available,input.mode),options=new Array(aids.length);let left=aids.length;
    const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},done=new Set(),progressByAid={};
-   const status=()=>{const n=$('solverProgress');if(n)n.textContent=(fullTotal?'Mô phỏng toàn bộ (200 lần/bàn): ':'Đang xét các bàn: ')+aids.map(a=>{const x=progressByAid[a];return names[a]+(done.has(a)?' ✓':x?.eligible?' '+vi(x.estimated)+'/'+vi(x.eligible)+(x.simulated?' · kỹ '+vi(x.simulated):''):' …')}).join(' · ');};
+   const status=()=>{const n=$('solverProgress');if(n)n.textContent=(fullTotal?'Mô phỏng toàn bộ (200 lần/bàn): ':'Đang xét các bàn: ')+aids.map(a=>{const x=progressByAid[a];return names[a]+(done.has(a)?' ✓':x?.eligible?(fullTotal?' '+vi(x.simulated||0)+'/'+vi(x.eligible)+' bàn':' '+vi(x.estimated)+'/'+vi(x.eligible)+(x.simulated?' · kỹ '+vi(x.simulated):'')):' …')}).join(' · ');};
    status();
    const settle=()=>{if(--left!==0||!live())return;
     const combine=()=>{if(!live())return;try{finish(S.adviseCombine(input.board,options,input.mode,input.available,input.win),null);}catch(err){finish(null,err.message);}};
@@ -1974,7 +1975,7 @@ async function runSolver(aid,advise=false,fullTotal=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.55')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.56')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2013,7 +2014,7 @@ $('solveBtn').onclick=()=>runSolver($('assist').value);
 // The photo status line stays hidden except for read errors and scan warnings.
 new MutationObserver(()=>{const n=$('photoNote');n.classList.toggle('isError',/Không đọc được|Vùng 3 khối:|Cảnh báo/.test(n.textContent));})
  .observe($('photoNote'),{childList:true,characterData:true,subtree:true});
-$('adviseBtn').onclick=()=>runSolver('none',true);
+$('adviseBtn').onclick=()=>runSolver('none',true,true);
 // V12.51: score, target and aid counts feed the chance to reach the target in the aid advisor.
 for(const key of ['curScore','targetScore','countSingle','countBomb','countDelete']){
  try{const saved=localStorage.getItem('win.'+key);if(saved!==null)$(key).value=saved;}catch(e){}
@@ -2150,7 +2151,7 @@ function rescueTray(grid,tray,usedAid,box){
   let w;const done=o=>{if(w){w.terminate();rescueWorkers=rescueWorkers.filter(x=>x!==w);}options[i]=o;if(--wait===0)show();};
   try{w=newSolverWorker();}catch(e){done(null);return;}
   rescueWorkers.push(w);w.onmessage=ev=>{if(ev.data.type!=='progress')done(ev.data.type==='result'?ev.data.result:null);};w.onerror=()=>done(null);
-  w.postMessage({id:0,board,pieces,mode:'route',search:'accurate',adviseAid:aid,win});
+  w.postMessage({id:0,board,pieces,mode:'route',search:'exhaustive-total',adviseAid:aid,win});
  });
 }
 function forecastPanel(grid,usedAid='none'){
@@ -2502,7 +2503,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.55').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.56').catch(()=>{}));
 }
 </script>
 </body></html>

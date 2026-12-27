@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.55';
+const VERSION='12.50.56';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3082,7 +3082,7 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
   const lo=b.lo|0,hi=b.hi|0,band=Math.round(b.score/100)*100;
   const x={b,lo,hi,band,pred:0,forecast:null,open:null};
   // Always score all eligible boards at the same fast continuation model.
-  x.pred=b.score+fastFuture(D,lo,hi);stats.estimated++;
+  x.pred=exactAll?b.score:b.score+fastFuture(D,lo,hi);stats.estimated++;
   let g=groups.get(band);if(!g)groups.set(band,g={top:[],count:0});g.count++;
   if(exactAll)all.push(x);else{
    trim(g.top,x,settings.perBand,y=>y.pred);
@@ -3093,7 +3093,8 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  stats.bands=groups.size;notify('estimate');
  const memo={deals:new Map(),moves:new Map()},grid=x=>gridFromMask(x.b),key=x=>x.lo+','+x.hi;
  const totalOf=x=>Math.round((x.b.score+Math.round(x.forecast.points))/100)*100;
- const better=(a,b)=>totalOf(b)-totalOf(a)||b.open-a.open||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score;
+ const chanceOf=x=>x.open??(x.open=D.openChance(x.lo,x.hi));
+ const better=(a,b)=>totalOf(b)-totalOf(a)||chanceOf(b)-chanceOf(a)||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score;
  let candidates,anchor=null;
  if(!exactAll){
   const b=routeOptionLegacy(boardGrid,rawPieces,aid,win,deleteChoice,{byBoard,paths},true);
@@ -3103,7 +3104,7 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  else{
   const shortlist=new Map();for(const x of [...global,...[...groups.values()].flatMap(g=>g.top)])shortlist.set(key(x),x);
   const small=[...shortlist.values()];
-  for(const x of small){x.forecast=openRun(grid(x),settings.previewGames,10,memo);x.open=D.openChance(x.lo,x.hi);stats.previewed++;if(stats.previewed%5===0)notify('preview');}
+  for(const x of small){x.forecast=openRun(grid(x),settings.previewGames,10,memo);stats.previewed++;if(stats.previewed%5===0)notify('preview');}
   small.sort(better);const finals=new Map();
   for(const x of small.slice(0,settings.finalGlobal))finals.set(key(x),x);
   // Every initial score band gets at least finalPerBand full simulations, even a low immediate score.
@@ -3118,7 +3119,7 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  }
  let pick=null;
  for(const x of candidates){
-  x.forecast=openRun(grid(x),200,10,memo);x.open=D.openChance(x.lo,x.hi);stats.simulated++;
+  x.forecast=openRun(grid(x),200,10,memo);stats.simulated++;
   if(!pick||better(x,pick)<0)pick=x;
   if(stats.simulated%3===0)notify('simulate');
  }
@@ -3129,7 +3130,7 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  for(const [k,p] of D.dist(pick.lo,pick.hi,8).M){const ids=k.split(',').map(Number);if(D.outcome(pick.lo,pick.hi,ids)===2)continue;
   const O=D.aids(pick.lo,pick.hi,ids,left);if(Object.values(O).some(list=>list.some(f=>f[3]&&D.zones(f[0],f[1]))))saved+=p;}
  return {path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,tier,
-  value:totalOf(pick),wins:b.score>=need,open:pick.open,saved,run:pick.forecast,search:stats};
+  value:totalOf(pick),wins:b.score>=need,open:chanceOf(pick),saved,run:pick.forecast,search:stats};
 }
 function routeOption(...args){return totalBoardSearch(...args)}
 function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice,progress,search){
