@@ -29,7 +29,11 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
   assert.deepEqual(o.result.steps[0].before_board,board);assert.deepEqual(o.result.steps.at(-1).board,o.result.final_board);
   // V12.50.54: rank total predicted points, not current points, and compare the exact forecast displayed.
   const found=a.options.filter(x=>x.found);
-  for(const x of found){assert(Number.isFinite(x.routeRun.points));assert.equal(x.totalExpected,x.points+Math.round(x.routeRun.points));}
+  for(const x of found){assert(Number.isFinite(x.routeRun.points));assert.equal(x.totalExpected,x.points+Math.round(x.routeRun.points));
+   const q=x.result.route.search;assert(q.estimated===q.eligible&&q.eligible+q.excluded===q.total);assert(q.simulated>=q.bands);
+   if(q.exactAll)assert.equal(q.simulated,q.eligible);
+  }
+  if(d===real[0]){const x=found.find(z=>z.aid==='single'),f=s.allFinals(board,tray,'single');assert.equal(x.result.route.search.eligible,f.kept);assert.equal(x.result.route.search.simulated,76);assert(x.points<Math.max(...f.boards.map(b=>b.points)),'lower immediate score can win on total');}
   assert.equal(o.totalHundreds,Math.max(...found.map(x=>x.totalHundreds)));
   for(const x of found)assert.equal(x.totalHundreds,Math.round(x.totalExpected/100)*100);
   const tied=found.filter(x=>x.totalHundreds===o.totalHundreds);
@@ -40,7 +44,7 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
  {const o=s.adviseOption(g(['........','........','........','........','##..##..','###.####','###.####','###.####']),[P('###'),P('#/#/#'),P('##/##')],'route','single','accurate',win);assert(o.found&&o.zones===3);}
  // V12.50.46: turn 21989, the best Nhét board was 56th in the quick filter and got dropped
  {const o=s.adviseOption(g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),[P('###/###/###'),P('#./##'),P('##/#.')],'route','single','accurate',{...win,score:21989});
-  assert.equal(o.points,616);assert(o.result.route.open>.999);}
+  assert(o.found&&o.keepsChain&&Number.isFinite(o.routeRun.points));assert.equal(o.result.route.search.estimated,o.result.route.search.eligible);}
  // V12.50.51: Bom and Nhét are never used after the last piece, because the next tray is dealt at once (user)
  for(const [rows,t] of [['10010011/11101011/00000000/01101000/00001000/00111000/01011110/01110001','###/###/### ##./.## ##/#.'],
   ['00000000/00000000/00000000/01001000/00000000/00001111/10011000/00000010','###/###/### ##/## .#/##/#.'],
@@ -55,7 +59,7 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
   for(const [k,t] of list)assert(Math.abs((n.get(k)||0)/400-t.chance)<.01);}
  // V12.50.49: a move that reaches the target is returned for every aid; other moves tell how often a bad next tray can still be saved
  {const b=g(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']),t=[P('###/###/###'),P('#./##'),P('##/#.')];
-  for(const aid of ['single','bomb','delete']){const o=s.adviseOption(b,t,'route',aid,'accurate',{...win,score:29800});assert.ok(o.found&&o.result.route.wins,aid+' reaches the target');
+  for(const aid of ['single','bomb','delete']){const o=s.adviseOption(b,t,'route',aid,'accurate',{...win,score:29800});assert.ok(o.found&&o.result.route.wins===(o.points>=200),aid+' target flag follows selected score');
    const q=s.adviseOption(b,t,'route',aid,'accurate',{...win,score:21989});assert.ok(q.found&&!q.result.route.wins&&q.result.route.saved>=0&&q.result.route.open+q.result.route.saved<=1.0001,aid+' saved share');}}
  // V12.50.47: turns in a row that stay open; the 21989 pick beats the older 13-tray board, a full board gives none
  {const run=r=>s.openRun(g(r)),a=run(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']),b=run(['##.####.','......##','........','#####.##','..#...#.','###.....','###.....','####...#']);

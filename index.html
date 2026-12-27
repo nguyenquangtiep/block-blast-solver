@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.54</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.55</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -721,6 +721,7 @@ button.nextTray[aria-expanded=true]{background:#eef3fc}
 .releaseZoneList span.present{background:#d5f0df;color:#176036}
 .releaseCombo{display:inline-block;margin-left:6px;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:750;background:#e4f5e9;color:#176036}
 .releaseCombo.lost{background:#fee4de;color:#9b3b2c}
+.adviceSearchNote{font-size:11px;line-height:1.25;margin:4px 0;color:#416657;overflow-wrap:anywhere}.adviceSearchMode{margin-top:10px;font-size:12px;color:#516553}.adviceSearchMode button{margin-top:6px;white-space:normal}
 .adviceTotal{font-size:clamp(15px,3.5vw,19px);font-weight:850;color:#176036;line-height:1.25;margin-top:7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .runMetrics{margin:8px 0;border:1px solid #ced9ea;border-radius:9px;padding:7px;background:#fff;min-width:0;container-type:inline-size}
 .runMetrics>strong{display:block;font-size:12px;color:#38547c;margin-bottom:6px}
@@ -803,7 +804,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 .forecastSummary,.runMetrics{background:rgba(255,255,255,.64)}
 @media(max-width:700px){body{background-position:center,38% center}.panel{background:rgba(255,255,250,.74)}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.54</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
+<header><div class="tag">Bản V12.50.55</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -873,7 +874,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.54"></script>
+<script src="./solver-engine.js?v=12.50.55"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1845,13 +1846,13 @@ function cachePut(key,value){
 // V12.54/12.50.8: opened from a file (file://), Chrome refuses solver-worker.js and the solver used to run on the page
 // itself, which froze it ("Page Unresponsive – Wait/Exit"). Build the same worker from a Blob instead.
 function solverWorkerMain(){self.onmessage=event=>{const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid,win,finals,forecast,run,combineOptions}=event.data;const S=self.BlockPuzzleSolver;
- try{if(forecast){forecast.forEach((grid,index)=>self.postMessage({id,type:'forecast',index,result:run?S.openRun(grid):S.trayForecast(grid)}));return;}const result=combineOptions?S.adviseCombine(board,combineOptions,mode,available,win):finals?S.allFinals(board,pieces,finals):adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search,win):advise?S.adviseAids(board,pieces,mode,available,search,win):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
+ try{if(forecast){forecast.forEach((grid,index)=>self.postMessage({id,type:'forecast',index,result:run?S.openRun(grid):S.trayForecast(grid)}));return;}const result=combineOptions?S.adviseCombine(board,combineOptions,mode,available,win):finals?S.allFinals(board,pieces,finals):adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search,win,info=>self.postMessage({id,type:'progress',info})):advise?S.adviseAids(board,pieces,mode,available,search,win):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
  catch(error){self.postMessage({id,type:'error',error:error?.message||String(error)});}};}
 let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.54',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.55',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1860,7 +1861,7 @@ function routeGoal(){
  const v=$('curScore').value,score=Number(v),n=k=>Math.max(0,+$('count'+k).value||0);
  return {score:v===''||!(score>=0)?null:score,target:Number($('targetScore').value)||30000,aids:{single:n('Single'),bomb:n('Bomb'),delete:n('Delete')}};
 }
-async function runSolver(aid,advise=false){
+async function runSolver(aid,advise=false,fullTotal=false){
  const slots=availablePieceSlots();
  if(!slots.length)return;
  const pieces=slots.map(cellsOf);
@@ -1870,11 +1871,11 @@ async function runSolver(aid,advise=false){
  cancelActiveSolve();
  currentSolution=null;
  const id=solveId, revision=game.revision, host=$('result');
- const input={id,board:game.board.map(row=>row.slice()),pieces,mode:'route',assist:aid,search:'accurate',
+ const input={id,board:game.board.map(row=>row.slice()),pieces,mode:'route',assist:aid,search:fullTotal?'exhaustive-total':'accurate',
   deleteChoice:aid==='delete'&&$('deletePiece').value!=='auto'?String(slots.indexOf(+$('deletePiece').value)):'auto',
   win:routeGoal(),advise,available:{single:$('haveSingle').checked?1:0,bomb:$('haveBomb').checked?1:0,delete:$('haveDelete').checked?1:0}};
  if(input.win)input.options={win:input.win};
- const scoreKey=input.win?'|'+JSON.stringify(input.win):'';
+ const scoreKey=(input.win?'|'+JSON.stringify(input.win):'')+'|'+input.search;
  game.running=true;updateReady();
  host.innerHTML='<div class="notice" role="status" id="solverProgress">'+(advise?'Đang thử từng lựa chọn trợ trên bàn hiện tại...':'Đang tìm nước đi trên thiết bị... ')+'</div>';
  const live=()=>id===solveId&&revision===game.revision;
@@ -1907,8 +1908,8 @@ async function runSolver(aid,advise=false){
  if(advise&&typeof Worker!=='undefined'&&window.BlockPuzzleSolver?.adviseAidList){
   try{
    const S=window.BlockPuzzleSolver,aids=S.adviseAidList(pieces,input.available,input.mode),options=new Array(aids.length);let left=aids.length;
-   const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},done=new Set();
-   const status=()=>{const n=$('solverProgress');if(n)n.textContent='Đang thử song song: '+aids.map(a=>names[a]+(done.has(a)?' ✓':' …')).join(' · ');};
+   const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},done=new Set(),progressByAid={};
+   const status=()=>{const n=$('solverProgress');if(n)n.textContent=(fullTotal?'Mô phỏng toàn bộ (200 lần/bàn): ':'Đang xét các bàn: ')+aids.map(a=>{const x=progressByAid[a];return names[a]+(done.has(a)?' ✓':x?.eligible?' '+vi(x.estimated)+'/'+vi(x.eligible)+(x.simulated?' · kỹ '+vi(x.simulated):''):' …')}).join(' · ');};
    status();
    const settle=()=>{if(--left!==0||!live())return;
     const combine=()=>{if(!live())return;try{finish(S.adviseCombine(input.board,options,input.mode,input.available,input.win),null);}catch(err){finish(null,err.message);}};
@@ -1916,6 +1917,7 @@ async function runSolver(aid,advise=false){
     // Compute the exact same openRun figures shown in each card before comparing totals; parallel and cancelable.
     const groups=new Map();for(const o of options.filter(x=>x.found&&x.result.route)){
      const key=o.result.final_board.map(r=>r.map(Number).join('')).join('/');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);}
+    for(const [key,os] of groups){const pre=os.find(o=>o.routeRun&&Number.isFinite(o.routeRun.points));if(pre){for(const o of os)if(!o.routeRun||!Number.isFinite(o.routeRun.points))o.routeRun=pre.routeRun;groups.delete(key);}}
     let pending=groups.size,completed=0,failed=false;
     if(!pending){combine();return;}
     const note=()=>{const n=$('solverProgress');if(n)n.textContent='Đang tính tổng điểm: '+completed+'/'+groups.size+' bàn…';};note();
@@ -1927,7 +1929,7 @@ async function runSolver(aid,advise=false){
    };
    // V12.54/12.50.8: phones froze ("Page unresponsive – Wait/Exit") with 4 workers at full load, so cap how many run at once.
    const cores=navigator.hardwareConcurrency||4,phone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-   const maxRun=Math.max(1,phone?Math.min(2,cores-2):Math.min(4,cores-1)),queue=[];let running=0;
+   const maxRun=Math.max(1,phone?1:Math.min(3,cores-1)),queue=[];let running=0;
    const next=()=>{while(running<maxRun&&queue.length&&live())queue.shift()();};
    aids.forEach((aid,i)=>{
     const key=cacheKey(input.board,pieces,input.mode,'advise:'+aid,'auto')+scoreKey,hit=cacheGet(key);
@@ -1936,7 +1938,7 @@ async function runSolver(aid,advise=false){
      running++;
      const worker=newSolverWorker();adviceWorkers.push(worker);
      worker.onmessage=e=>{
-      if(!live())return;const msg=e.data;if(msg.id!==id||msg.type==='progress')return;
+      if(!live())return;const msg=e.data;if(msg.id!==id)return;if(msg.type==='progress'){progressByAid[aid]=msg.info;status();return;}
       options[i]=msg.type==='result'?msg.result:{aid,found:false,result:{found:false,message:msg.error}};
       if(msg.type==='result')cachePut(key,msg.result);
       done.add(aid);status();worker.terminate();running--;next();settle();
@@ -1972,7 +1974,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.54')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.55')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2423,7 +2425,7 @@ function renderAdvice(advice,host){
   const pts=document.createElement('div');pts.className='advicePoints';
   pts.textContent=option.points.toLocaleString('vi-VN')+' điểm';
   pts.appendChild(Object.assign(document.createElement('span'),{className:'releaseCombo'+(option.keepsChain?'':' lost'),textContent:option.keepsChain?'✓ Giữ combo':'✕ Chưa giữ combo'}));
-  info.appendChild(pts);if(advice.mode==='route'&&Number.isFinite(option.totalExpected)){const total=Object.assign(document.createElement('div'),{className:'adviceTotal',textContent:'Tổng ~'+vi(option.totalHundreds)+' điểm'});total.title=vi(option.points)+' điểm hiện tại + '+vi(option.expectedPoints)+' điểm thả dự kiến = '+vi(option.totalExpected)+'; làm tròn hàng trăm: '+vi(option.totalHundreds);total.dataset.total=String(option.totalExpected);total.dataset.rounded=String(option.totalHundreds);info.appendChild(total);}const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
+  info.appendChild(pts);if(advice.mode==='route'&&Number.isFinite(option.totalExpected)){const total=Object.assign(document.createElement('div'),{className:'adviceTotal',textContent:'Tổng ~'+vi(option.totalHundreds)+' điểm'});total.title=vi(option.points)+' điểm hiện tại + '+vi(option.expectedPoints)+' điểm thả dự kiến = '+vi(option.totalExpected)+'; làm tròn hàng trăm: '+vi(option.totalHundreds);total.dataset.total=String(option.totalExpected);total.dataset.rounded=String(option.totalHundreds);info.appendChild(total);}if(option.result.route?.search){const q=option.result.route.search;const note=Object.assign(document.createElement('div'),{className:'adviceSearchNote',textContent:q.exactAll?'✓ Mô phỏng đủ '+vi(q.simulated)+' bàn':'Ước lượng '+vi(q.estimated)+' bàn · mô phỏng kỹ '+vi(q.simulated)+' bàn'});note.title='Tổng '+vi(q.total)+' bàn khác nhau; '+vi(q.eligible)+' bàn đủ điều kiện; '+vi(q.excluded)+' bàn mất combo bị loại; '+vi(q.bands)+' mốc điểm. Mỗi mô phỏng kỹ gồm 200 lần.';info.appendChild(note);}const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
   if(option.result.pattern_fallback)info.appendChild(Object.assign(document.createElement('p'),{
    className:'adviceNote',textContent:'Quá nhiều phương án. Lựa chọn này dùng Ưu tiên điểm.'}));
   // V12.46 (user): the frequency-weighted shares that rank the boards, shown without labels (tốt · kẹt · cắt chuỗi · không đặt nổi).
@@ -2484,6 +2486,14 @@ function renderAdvice(advice,host){
   list.appendChild(row);
  }
  box.appendChild(list);
+ if(advice.mode==='route'){
+  const searched=advice.options.filter(o=>o.found&&o.result.route?.search);
+  if(searched.some(o=>!o.result.route.search.exactAll)){
+   const extra=document.createElement('div');extra.className='adviceSearchMode';
+   extra.appendChild(Object.assign(document.createElement('div'),{textContent:'Đã chấm toàn bộ bàn đủ điều kiện bằng dự báo nhanh, rồi mô phỏng 200 lần các bàn dẫn đầu ở mọi mốc điểm. Chưa bảo đảm tối ưu tuyệt đối.'}));
+   const b=Object.assign(document.createElement('button'),{className:'ghost',textContent:'Mô phỏng 200 lần tất cả bàn (rất lâu)'});b.onclick=()=>runSolver('none',true,true);extra.appendChild(b);box.appendChild(extra);
+  }
+ }
  host.appendChild(box);
  forecastTrays([...trayJobs,...runJobs]);
 }
@@ -2492,7 +2502,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.54').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.55').catch(()=>{}));
 }
 </script>
 </body></html>

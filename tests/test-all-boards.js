@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict');
+const S=require('../solver-engine'),cases=require('./dealer-turns.json');
+const B=a=>a.map(r=>[...r].map(c=>c==='#')),P=t=>t.split('|').flatMap((r,i)=>[...r].flatMap((c,j)=>c==='#'?[[i,j]]:[]));
+const run=(i,aid,mode='accurate')=>{const d=cases[i],b=B(d.board),p=d.tray.map(P),w={score:20000,target:30000,aids:{single:3,bomb:3,delete:3}};
+ const o=S.adviseOption(b,p,'route',aid,mode,w),q=o.result.route.search,f=S.allFinals(b,p,aid);
+ assert(o.found);assert.equal(q.total,f.total);assert.equal(q.eligible,f.kept||f.total);assert.equal(q.estimated,q.eligible);assert(q.simulated>=q.bands);
+ return {o,q,f};
+};
+// Every one of the 76 chain-preserving Nhét end boards is simulated at the same 200-game budget.
+const a=run(0,'single');assert.equal(a.q.simulated,76);assert(a.q.exactAll);
+assert(a.o.points<Math.max(...a.f.boards.map(b=>b.points)),'total search can select a lower immediate-score board');
+console.log('FULL 76 NHET BOARDS PASS',a.o.points,a.o.routeRun.points);
+// More than the automatic threshold: explicit full mode must not shortlist.
+const b=run(4,'single','exhaustive-total');assert(b.q.exactAll&&b.q.simulated===113&&b.q.eligible===113);
+console.log('EXPLICIT FULL MODE 113 BOARDS PASS',b.o.points,b.o.routeRun.points);
+// Hybrid mode must still score ALL eligible and cover every score band.
+const c=run(0,'bomb');assert(!c.q.exactAll&&c.q.previewed>=c.q.bands&&c.q.simulated>=c.q.bands);
+assert.equal(c.q.eligible,255);console.log('ALL-BOARD SCREEN + FINALISTS PASS',c.q);
+

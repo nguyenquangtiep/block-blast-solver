@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.54';
+const VERSION='12.50.55';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -2272,7 +2272,7 @@ function solvePreferred(board,pieces,mode,assist,progress,ctx,deleteChoices){
 }
 function solve(boardGrid,rawPieces,mode='default',assist='none',search='accurate',progress,deleteChoice='auto',options={}){
  if(mode==='pattern3'||mode==='pattern2')return {...classic106.solve(boardGrid,rawPieces,'score',assist,search,progress,deleteChoice,{...options,patternV2:true,patternV3:mode==='pattern3'}),mode};
- if(mode==='route')return routeSolve(boardGrid,rawPieces,assist,options?.win,deleteChoice);
+ if(mode==='route')return routeSolve(boardGrid,rawPieces,assist,options?.win,deleteChoice,progress,search);
  if(mode==='pattern'){const r=classic106.solve(boardGrid,rawPieces,'score',assist,search,progress,deleteChoice,options);return {...r,mode,classicVersion:classic106.version};}
  if(mode==='open-3'||mode==='open-6')mode='open-space';
  if(mode==='tdung')mode='safe'; // V12.47: the old "Giống tool khác" mode was replaced
@@ -2399,9 +2399,9 @@ const ADVICE_FREE_TURNS={easy:1.67,normal:1.23,missing:0.3},ADVICE_TURN_POINTS=4
 function adviseAidList(rawPieces,available={single:1,bomb:1,delete:1}){
  return ['none','single','bomb','delete'].filter(aid=>(aid==='none'||available[aid]>0)&&(aid!=='delete'||rawPieces.length===3));
 }
-function adviseOption(boardGrid,rawPieces,mode,aid,search='accurate',win=null){
+function adviseOption(boardGrid,rawPieces,mode,aid,search='accurate',win=null,progress=null){
   let r;
-  try{r=solve(boardGrid,rawPieces,mode,aid,search,null,'auto',{forceAid:mode!=='pattern3'&&mode!=='pattern2'&&mode!=='pattern'&&aid!=='none',win});}
+  try{r=solve(boardGrid,rawPieces,mode,aid,search,progress,'auto',{forceAid:mode!=='pattern3'&&mode!=='pattern2'&&mode!=='pattern'&&aid!=='none',win});}
   catch(e){r={found:false,message:e.message};}
   const used=r.found?r.assist_used:null;
   // "Không trợ" that falls back to an automatic Xóa is not a no-aid option.
@@ -2410,7 +2410,8 @@ function adviseOption(boardGrid,rawPieces,mode,aid,search='accurate',win=null){
   if(aid==='none'){try{const m=maskFromGrid(boardGrid);o.placeable=trayOutcomeFast(m.lo,m.hi,rawPieces.map(catalogId))>0;}catch(e){}}
   if(o.found){
    const m=maskFromGrid(r.final_board),a=assess(m.lo,m.hi),d=disjointSquares(m.lo,m.hi);
-   o.points=r.total_points;o.lines=r.total_lines;o.keepsChain=r.line_points>0||!!r.delete_last;o.deleteLast=!!r.delete_last;o.zones=a.met;o.empty3=a.count3;
+   if(mode==='route'&&r.routeRun)o.routeRun=r.routeRun;
+    o.points=r.total_points;o.lines=r.total_lines;o.keepsChain=r.line_points>0||!!r.delete_last;o.deleteLast=!!r.delete_last;o.zones=a.met;o.empty3=a.count3;
    o.disjoint3=d;o.nearLines=a.nearLines;o.empty=a.empty;
    o.boardClass=a.met<3?'missing':(d>=2&&a.nearLines<=1)?'easy':'normal';
    o.freeTurns=ADVICE_FREE_TURNS[o.boardClass];
@@ -2970,9 +2971,9 @@ function cheap(lo,hi){const v=PC.map(p=>Math.sqrt(num(p,lo,hi)));let one=0,one3=
   return[...v,one,one3,two,full0,iso,e,tr,e*e/64,v[0]*v[0]>1?1:0,Math.min(v[1],v[2]),v[0]*Math.min(v[1],v[2]),one*one];}
 const OPEN_W=[0.01785, 0.08562, 0.09504, 0.0435, -0.01319, -0.10689, -0.08181, 0.08518, 0.01836, 0.0067, 0.0167, 0.0278, -0.02059, 0.02926, 0.00146, -0.00772, -0.01942, -0.0957, -0.01128, 0.07305, 0.00981, 0.00477, -0.00777, 0.0056],OPEN_B=2.36905,SC=new Map();
 // quick guess of the chance that the next tray stays open, to choose which boards get the exact count
-function guess(lo,hi){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;cheap(lo,hi).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
+function guess(lo,hi,features=null){const k=lo+","+hi;let v=SC.get(k);if(v!==undefined)return v;v=OPEN_B;(features||cheap(lo,hi)).forEach((x,i)=>{v+=x*OPEN_W[i];});if(SC.size>400000)SC.clear();SC.set(k,v);return v;}
 const shapeOf=p=>P[p].sh.map(v=>v.toString(2).padStart(P[p].w,"0").replace(/1/g,"#").replace(/0/g,".")).join("|");
-return{dist,outcome,finals,aids,zones,openChance:f1,guess,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
+return{dist,outcome,finals,aids,zones,openChance:f1,guess,cheap,shapeOf,shapes:P.map((_,p)=>shapeOf(p))};
 }
 let TRAY_DEALER=null;const trayDealer=()=>TRAY_DEALER||(TRAY_DEALER=makeTrayDealer());
 // Next-tray forecast of an end board: every tray that can come (most likely first) and how it can end.
@@ -2999,14 +3000,14 @@ function drawNextTray(grid,random=Math.random){
 const ROUTE={aid:3000,lastAid:4000,zone:300,chain:1240,exact:150,deep:5,next:4,rescue:2,xoa:1000,perTurn:500,usual:.55};
 const routeStock=(win,aid)=>{const a=win?.aids||{single:3,bomb:3,delete:3},n=(a.single||0)+(a.bomb||0)+(a.delete||0);return aid==='none'?n:Math.max(1,n);};
 const routePrice=n=>n<=0?ROUTE.lastAid:n<=2?(ROUTE.aid+ROUTE.lastAid)/2:ROUTE.aid;
-function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
+function routeOptionLegacy(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',precollected=null,stateOnly=false){
  const D=trayDealer(),stock=routeStock(win,aid),worth=routePrice(aid==='none'?stock:stock-1),price=aid==='none'?0:routePrice(stock)-(aid==='delete'?ROUTE.xoa:0)+(win?.aids?.[aid]===1?100:0);
  // aids left after this move, to see how well a bad next tray could still be saved (user, 2026-12-25)
  const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
  const need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
  const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null,tiers=[[],[],[]];let goal=null;
  // tier 0: chain and 3 zones, 1: chain only, 2: chain lost. An open board can leave 170,000 boards, so only the pick gets its path.
- for(const b of collectFinals(boardGrid,rawPieces,aid).byBoard.values()){
+ for(const b of (precollected||collectFinals(boardGrid,rawPieces,aid)).byBoard.values()){
   if(only!==null&&b.deleteInfo.deleted!==only)continue;
   if(b.score>=need&&(!goal||b.score>goal.score))goal=b;
   const zones=D.zones(b.lo|0,b.hi|0),t=!CHAIN(b)?2:zones?0:1;
@@ -3021,7 +3022,7 @@ function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
   const O=D.aids(lo,hi,ids,left);for(const x in O)for(const f of keep(O[x].filter(okEnd),ROUTE.rescue)){r.saved=true;r.v=Math.max(r.v,after(f)+(x==='delete'?ROUTE.xoa:0));}
   rescues.set(k,r);return r;};
  const saved=(lo,hi)=>{let p=0;for(const [key,chance] of D.dist(lo,hi,8).M){const ids=key.split(',').map(Number);if(D.outcome(lo,hi,ids)!==2&&rescue(lo,hi,ids).saved)p+=chance;}return p;};
- const result=(b,tier,value,wins=false)=>({path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,
+ const result=(b,tier,value,wins=false)=>stateOnly?b:({path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,
   tier,value,wins,open:D.openChance(b.lo|0,b.hi|0),saved:saved(b.lo|0,b.hi|0)});
  if(goal)return result(goal,0,1e9,true);
  const first=tiers.findIndex(t=>t.length);if(first<0)return null;
@@ -3040,24 +3041,102 @@ function routeOption(boardGrid,rawPieces,aid,win=null,deleteChoice='auto'){
 // How long the game keeps giving open trays from an end board (user, 2026-12-25): play on without aids, trays drawn with the
 // dealer's chances, until a tray cannot clear a line and keep the 3 zones. points = total until then.
 // Information only: adding these points to the pick won 58% vs 67% of 72 simulated games (2026-12-26).
-function openRun(grid,games=200,cap=10){
- const D=trayDealer(),m=maskFromGrid(grid),L=m.lo|0,H=m.hi|0,deals=new Map(),moves=new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
+function openRun(grid,games=200,cap=10,memo=null){
+ const D=trayDealer(),m=maskFromGrid(grid),L=m.lo|0,H=m.hi|0,deals=memo?.deals||new Map(),moves=memo?.moves||new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
  const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
- const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
+ const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);if(deals.size>70000)deals.clear();deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
  const move=(lo,hi,key)=>{const k=lo+','+hi+'|'+key;let r=moves.get(k);if(r!==undefined)return r;r=null;
   let list=D.finals(lo,hi,key.split(',').map(Number)).filter(f=>f[3]&&D.zones(f[0],f[1]));
   if(list.length>ROUTE.next){for(const f of list)f[5]=f[2]+ROUTE.aid*D.guess(f[0],f[1]);list=list.sort((x,y)=>y[5]-x[5]).slice(0,ROUTE.next);}
   let top=-1e9;for(const f of list){const v=f[2]+ROUTE.aid*D.openChance(f[0],f[1]);if(v>top){top=v;r=f;}}
-  moves.set(k,r);return r;};
+  if(moves.size>100000)moves.clear();moves.set(k,r);return r;};
  let turns=0,two=0,points=0;
  for(let i=0;i<games;i++){let lo=L,hi=H,n=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;points+=f[2];lo=f[0];hi=f[1];}turns+=n;if(n>=2)two++;}
  return {turns:turns/games,two:two/games,points:points/games};
 }
-function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
- const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice);
+// V12.50.55 all-board search. All eligible distinct boards get a predicted continuation score.
+// The offline model was calibrated against openRun on 130 stratified boards, input-board grouped split.
+// The model is an estimate, never a proof of a global optimum. Equal score bands each get finalists.
+const TOTAL_MODEL={"kind":"boost","bias":124.94166666666666,"rate":0.12,"trees":[[[10,22,-2,-2,19,-2,-2],[3.081138849258423,1.5731321573257446,-2.0,-2.0,39.8515625,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[349.6032646048109,30.423507462686604,-97.83092592592592,292.76212121212126,1062.4380555555558,838.6901515151515,1313.976754385965]],[[10,22,-2,-2,19,-2,-2],[3.081138849258423,1.5731321573257446,-2.0,-2.0,41.4453125,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[303.60726682451195,26.772686567164147,-86.09121481481482,257.6306666666667,921.8711627325888,748.5869546783625,1172.5093635477583]],[[7,22,-2,-2,24,-2,-2],[3.673604369163513,0.5,-2.0,-2.0,0.8476509749889374,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[265.79693605748196,-32.83403184135364,-100.93497374174173,84.3078435127212,709.9147857531864,502.40250295385994,1007.9773751087188]],[[8,10,-2,-2,1,-2,-2],[3.081138849258423,3.081138849258423,-2.0,-2.0,4.0615527629852295,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[232.26621910947625,11.241998797109416,-16.82320134218402,725.5905241578981,702.8339139680637,484.43767449085175,892.8859011577563]],[[8,22,-2,-2,24,-2,-2],[3.081138849258423,0.5,-2.0,-2.0,1.0260027647018433,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[201.98769985605784,7.879320626095393,-88.76021729060507,141.00857560312778,615.2507007972681,505.78165415627745,935.3195878474913]],[[18,7,-2,-2,7,-2,-2],[29.5,5.787757158279419,-2.0,-2.0,3.673604369163513,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[177.78808307509766,596.9046353979664,515.3521946017935,911.0609721542771,24.308782224469724,-32.2592007380449,277.3555664074361]],[[18,7,-2,-2,22,-2,-2],[29.5,5.787757158279419,-2.0,-2.0,0.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[155.90861622432928,529.866880045199,453.50993124957824,801.7336554957639,18.966153416686872,-75.21561797078438,127.55767423326199]],[[18,24,-2,-2,7,-2,-2],[29.5,1.0687322616577148,-2.0,-2.0,3.673604369163513,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[135.0146956250516,466.63866984073417,405.41886023664523,732.1205573124628,13.574930419308764,-31.342395190046673,220.54714176075322]],[[8,7,-2,-2,7,-2,-2],[3.534826397895813,3.673604369163513,-2.0,-2.0,5.958039999008179,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[117.29293635585054,17.43262850534338,-29.25890305097893,189.255833714419,438.5826224835693,396.03296497437015,707.27823329211]],[[8,22,-2,-2,7,-2,-2],[3.534826397895813,0.5,-2.0,-2.0,5.787757158279419,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[98.2531791751407,10.572184925073998,-60.40307520552359,84.50271085814173,380.35724763187727,331.4367863817357,551.704324494159]],[[24,22,-2,-2,15,-2,-2],[0.6433990299701691,0.5,-2.0,-2.0,5.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[82.28388812050065,-1.5848075472149779,-53.154706180860764,55.18469457979671,311.309941674647,222.9552616321335,415.97445658126105]],[[24,7,-2,-2,9,-2,-2],[0.8476509749889374,3.673604369163513,-2.0,-2.0,5.147585868835449,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[69.30618649012192,6.785316251181824,-28.901303583267143,114.25431425071913,310.0115369100414,282.18643258338966,601.3100812097922]],[[14,7,-2,-2,21,-2,-2],[1.5,5.958039999008179,-2.0,-2.0,2.1180340051651,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[59.716933778090166,246.3442012678033,219.5549654241327,457.10308452393224,-5.084200766949083,-39.73509181202695,48.370341377709174]],[[5,21,-2,-2,9,-2,-2],[4.9494898319244385,2.1180340051651,-2.0,-2.0,5.147585868835449,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[48.82860362896065,-0.9930695776967897,-37.086601064958344,46.93250266563384,240.64204547459175,218.4834464236726,483.8024260857371]],[[24,25,-2,-2,7,-2,-2],[0.8476509749889374,0.5,-2.0,-2.0,5.958039999008179,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[43.22565907832013,-1.7931998925757233,-42.886453991225046,37.15430808940878,216.54826611626922,184.32394571491355,363.2973897864406]],[[14,9,-2,-2,21,-2,-2],[1.5,5.147585868835449,-2.0,-2.0,2.1180340051651,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[38.70407107895108,173.0410745726233,156.4070591649541,389.309385943937,-7.940721800796224,-32.05032358713282,26.698162736470614]],[[15,21,-2,-2,9,-2,-2],[5.5,2.1180340051651,-2.0,-2.0,5.288122653961182,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[33.410711066118544,2.548250789500813,-32.27171149766048,49.54629025066751,202.12549391162878,182.95700347641184,396.3663741286923]],[[15,24,-2,-2,22,-2,-2],[5.5,0.4284108132123947,-2.0,-2.0,22.134791374206543,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[30.542720809946612,2.854126207712511,-24.158623410193307,52.09813487319628,181.90703796882627,161.00216305924243,348.80240923324914]],[[8,11,-2,-2,10,-2,-2],[3.081138849258423,2.3427789211273193,-2.0,-2.0,2.737089157104492,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[26.41456920859041,-13.44614540979745,11.163733705542805,-89.50279484767665,111.27931646064195,-307.22167543328703,138.17130538794044]],[[14,9,-2,-2,24,-2,-2],[1.5,5.147585868835449,-2.0,-2.0,0.49709226191043854,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[22.428480747144476,111.42879024394011,94.79074858403933,262.3324233102018,-8.474404494798458,2.305752135677359,-111.56831955865637]],[[8,11,-2,-2,18,-2,-2],[3.081138849258423,2.3427789211273193,-2.0,-2.0,34.0,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[18.00149843885409,-15.326669101122736,6.083533517106641,-82.6287205510588,88.95824223364345,72.75738837579263,400.5366551913964]],[[15,21,-2,-2,9,-2,-2],[5.5,2.1180340051651,-2.0,-2.0,5.288122653961182,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[15.314685921775416,-4.250600139005369,-29.69976029484848,22.638888360305017,122.27158305404375,106.90042334710256,250.15478607638715]],[[15,13,-2,-2,8,-2,-2],[5.5,3.5,-2.0,-2.0,4.9494898319244385,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[11.783671442558855,-5.452015649696576,-1.098327766570593,-123.3353531222583,106.00542754688855,85.90017527519032,198.27134723229915]],[[1,13,-2,-2,9,-2,-2],[4.182873010635376,3.5,-2.0,-2.0,5.147585868835449,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[10.377169038929638,-7.415583756169765,-3.796039018216021,-108.53511074758731,83.42110156617981,67.35329910345848,185.38593281943827]],[[24,10,-2,-2,18,-2,-2],[0.4284108132123947,2.1180340051651,-2.0,-2.0,37.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[9.25343641219344,-20.97985007407178,6.019187843374132,-82.61264111768129,47.220819441456726,38.96846133532456,698.2579624019329]],[[7,10,-2,-2,13,-2,-2],[3.673604369163513,2.3427789211273193,-2.0,-2.0,1.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[9.456029328058593,-16.238270748250972,2.3250475718349826,-110.54333423444336,47.668065338980526,33.9482063580417,314.18757926423126]],[[15,22,-2,-2,6,-2,-2],[5.5,0.5,-2.0,-2.0,2.2247449159622192,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[8.894628822761904,-3.4631628250703765,-29.503553213064063,19.36879448006345,76.45055649757838,317.14431474721096,62.15580300800433]],[[3,21,-2,-2,6,-2,-2],[4.9494898319244385,2.1180340051651,-2.0,-2.0,2.2247449159622192,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[8.570667281841061,-1.8974152528094304,-22.480878218269837,19.044545959668106,76.21058519804423,279.0869969775456,59.319687240446015]],[[9,13,-2,-2,12,-2,-2],[5.147585868835449,3.5,-2.0,-2.0,0.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[7.124146467309137,2.834788090652886,6.1442160908857435,-95.02003888771334,141.52404226920513,111.39259047647738,201.78694585466064]],[[24,9,-2,-2,18,-2,-2],[0.4284108132123947,3.3131896257400513,-2.0,-2.0,37.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[6.415410935260139,-14.632946948852329,-20.35546837974683,263.27930616667174,32.84823246414556,23.64850290954358,590.7234784433667]],[[15,4,-2,-2,10,-2,-2],[5.5,3.8708287477493286,-2.0,-2.0,3.807320475578308,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[6.280138175386272,-2.948656681047532,3.882345046289478,-82.84803755557337,56.73088339055771,242.02143106018866,43.49584427129835]],[[24,24,-2,-2,18,-2,-2],[0.4284108132123947,0.41050316393375397,-2.0,-2.0,37.5,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[5.603841078987205,-13.406139469388258,-5.014776987222682,-163.6199981675123,29.476839907179663,19.770944959326776,519.3707796246081]],[[8,13,-2,-2,2,-2,-2],[4.9494898319244385,3.5,-2.0,-2.0,4.527355909347534,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[5.665577903659518,0.84091954726561,4.147167763682274,-89.29384937100693,94.43929166130742,167.14267729528092,76.26344525281405]],[[0,7,-2,-2,19,-2,-2],[0.5,3.924095869064331,-2.0,-2.0,15.5078125,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[5.092320394828407,-21.02968658067881,-16.910808382878532,-161.07154530588826,19.83861465519539,241.4036386611675,11.002014462486626]],[[21,22,-2,-2,8,-2,-2],[2.1180340051651,2.63895845413208,-2.0,-2.0,2.1180340051651,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[4.643395375985718,-13.39062930649727,3.6134531195387645,-120.17025837580667,23.828528016925077,391.2133817338889,9.990628336562217]],[[8,13,-2,-2,7,-2,-2],[4.9494898319244385,3.5,-2.0,-2.0,5.743902921676636,-2.0,-2.0],[1,2,-1,-1,5,-1,-1],[4,3,-1,-1,6,-1,-1],[2.877186452469973,-1.3461979537036435,1.4179746647994111,-76.81024746797948,80.5874595260645,14.85803479942797,97.01981570772364]]]};
+function fastFuture(D,lo,hi){
+ const f=D.cheap(lo,hi);f.push(D.guess(lo,hi,f),Number(D.zones(lo,hi)));const m=TOTAL_MODEL;
+ const tree=t=>{let k=0;while(t[0][k]>=0)k=f[t[0][k]]<=t[1][k]?t[2][k]:t[3][k];return t[4][k];};
+ let v=m.kind==='ridge'?m.bias+f.reduce((s,x,i)=>s+x*m.w[i],0):m.kind==='boost'?m.bias+m.rate*m.trees.reduce((s,t)=>s+tree(t),0):m.trees.reduce((s,t)=>s+tree(t),0)/m.trees.length;
+ return Math.max(0,v);
+}
+const TOTAL_SEARCH={allExact:100,perBand:8,global:20,previewGames:24,finalPerBand:3,finalGlobal:10};
+function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',progress=null,settings=TOTAL_SEARCH){
+ settings={...TOTAL_SEARCH,...settings};
+ const D=trayDealer(),{byBoard,paths}=collectFinals(boardGrid,rawPieces,aid);
+ const only=aid==='delete'&&deleteChoice!=='auto'?Number(deleteChoice):null;
+ let total=0,kept=0;for(const b of byBoard.values()){if(only!==null&&b.deleteInfo.deleted!==only)continue;total++;if(CHAIN(b))kept++;}
+ if(!total)return null;
+ const eligible=kept||total,exactAll=eligible<=settings.allExact,groups=new Map(),global=[],all=[];
+ const stats={total,paths,eligible,excluded:total-eligible,estimated:0,previewed:0,simulated:0,bands:0,exactAll};
+ const notify=(stage)=>{if(progress)progress({stage,estimated:stats.estimated,eligible,simulated:stats.simulated});};
+ const trim=(arr,x,limit,score)=>{arr.push(x);arr.sort((a,b)=>score(b)-score(a)||b.b.score-a.b.score);if(arr.length>limit)arr.pop();};
+ // No minimum current-score cutoff, no three-zone cutoff: every chain-preserving board is eligible.
+ // If no board keeps combo, analyze every valid board and flag the loss.
+ for(const b of byBoard.values()){
+  if(only!==null&&b.deleteInfo.deleted!==only||kept&&!CHAIN(b))continue;
+  const lo=b.lo|0,hi=b.hi|0,band=Math.round(b.score/100)*100;
+  const x={b,lo,hi,band,pred:0,forecast:null,open:null};
+  // Always score all eligible boards at the same fast continuation model.
+  x.pred=b.score+fastFuture(D,lo,hi);stats.estimated++;
+  let g=groups.get(band);if(!g)groups.set(band,g={top:[],count:0});g.count++;
+  if(exactAll)all.push(x);else{
+   trim(g.top,x,settings.perBand,y=>y.pred);
+   trim(global,x,settings.global,y=>y.pred);
+  }
+  if(stats.estimated%20000===0)notify('estimate');
+ }
+ stats.bands=groups.size;notify('estimate');
+ const memo={deals:new Map(),moves:new Map()},grid=x=>gridFromMask(x.b),key=x=>x.lo+','+x.hi;
+ const totalOf=x=>Math.round((x.b.score+Math.round(x.forecast.points))/100)*100;
+ const better=(a,b)=>totalOf(b)-totalOf(a)||b.open-a.open||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score;
+ let candidates,anchor=null;
+ if(!exactAll){
+  const b=routeOptionLegacy(boardGrid,rawPieces,aid,win,deleteChoice,{byBoard,paths},true);
+  if(b&&(!kept||CHAIN(b))){anchor={b,lo:b.lo|0,hi:b.hi|0,band:Math.round(b.score/100)*100,pred:0,forecast:null,open:null};}
+ }
+ if(exactAll)candidates=all;
+ else{
+  const shortlist=new Map();for(const x of [...global,...[...groups.values()].flatMap(g=>g.top)])shortlist.set(key(x),x);
+  const small=[...shortlist.values()];
+  for(const x of small){x.forecast=openRun(grid(x),settings.previewGames,10,memo);x.open=D.openChance(x.lo,x.hi);stats.previewed++;if(stats.previewed%5===0)notify('preview');}
+  small.sort(better);const finals=new Map();
+  for(const x of small.slice(0,settings.finalGlobal))finals.set(key(x),x);
+  // Every initial score band gets at least finalPerBand full simulations, even a low immediate score.
+  for(const band of groups.keys()){
+   const ranked=small.filter(x=>x.band===band).sort(better);
+   for(const x of ranked.slice(0,settings.finalPerBand))finals.set(key(x),x);
+   // Retain the model-leading board in each band as a guard against noisy preview.
+   const lead=groups.get(band).top[0];if(lead)finals.set(key(lead),lead);
+  }
+  if(anchor)finals.set(key(anchor),anchor);
+  candidates=[...finals.values()];
+ }
+ let pick=null;
+ for(const x of candidates){
+  x.forecast=openRun(grid(x),200,10,memo);x.open=D.openChance(x.lo,x.hi);stats.simulated++;
+  if(!pick||better(x,pick)<0)pick=x;
+  if(stats.simulated%3===0)notify('simulate');
+ }
+ notify('simulate');
+ if(!pick)return null;
+ const b=pick.b,tier=!CHAIN(b)?2:D.zones(pick.lo,pick.hi)?0:1,need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
+ let saved=0;const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
+ for(const [k,p] of D.dist(pick.lo,pick.hi,8).M){const ids=k.split(',').map(Number);if(D.outcome(pick.lo,pick.hi,ids)===2)continue;
+  const O=D.aids(pick.lo,pick.hi,ids,left);if(Object.values(O).some(list=>list.some(f=>f[3]&&D.zones(f[0],f[1]))))saved+=p;}
+ return {path:pathOf(b).map(x=>[x.type,x.i,x.r,x.c]),del:b.deleteInfo?[b.deleteInfo.deleted,b.deleteInfo.last?1:0]:null,tier,
+  value:totalOf(pick),wins:b.score>=need,open:pick.open,saved,run:pick.forecast,search:stats};
+}
+function routeOption(...args){return totalBoardSearch(...args)}
+function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice,progress,search){
+ const r=routeOption(boardGrid,rawPieces,aid,win,deleteChoice,progress,search==='exhaustive-total'?{...TOTAL_SEARCH,allExact:Infinity}:TOTAL_SEARCH);
  if(!r)return {found:false,complete:false,mode:'route',suggest_assists:aid==='none'?['bomb','single','delete']:[],message:aid==='none'?'Không thể đặt đủ các khối khi không dùng trợ.':'Không tìm được cách đặt đủ các khối với trợ đã chọn.'};
  const s=describePath(boardGrid,rawPieces,aid,r.path,r.del);
- s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved};
+ s.route={tier:r.tier,value:r.value,wins:r.wins,open:r.open,saved:r.saved,search:r.search};s.routeRun=r.run;
  return s;
 }
 function routeCombine(options){
@@ -3069,8 +3148,7 @@ function routeCombine(options){
  const valid=r=>r&&Number.isFinite(r.points)&&Number.isFinite(r.turns);
  for(const o of found)if(valid(o.routeRun))runs.set(key(o),o.routeRun);
  for(const o of found){
-  const k=key(o);if(!runs.has(k))runs.set(k,openRun(o.result.final_board));
-  o.routeRun=runs.get(k);
+  const k=key(o);if(!valid(o.routeRun)){if(!runs.has(k))runs.set(k,openRun(o.result.final_board));o.routeRun=runs.get(k);}
   o.expectedPoints=Math.round(o.routeRun.points);
   o.totalExpected=o.points+o.expectedPoints;
   o.totalHundreds=Math.round(o.totalExpected/100)*100;
@@ -3089,7 +3167,7 @@ function routeCombine(options){
  if(!pick.keepsChain)reasons.push('Lưu ý: phương án này chưa giữ combo.');
  return {mode,options,recommended:pick.aid,reasons};
 }
-root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,openRun,drawNextTray,
+root.BlockPuzzleSolver={version:VERSION,totalBoardSearch,trayForecast,routeOption,openRun,drawNextTray,
  boardRisk:g=>{const m=maskFromGrid(g);return boardRisk({lo:m.lo,hi:m.hi});},
  zoneTrapRisk:g=>{const m=maskFromGrid(g);return zoneTrapRisk({lo:m.lo,hi:m.hi});},
  trayOutcome:(g,pieces,exhaustive=false)=>{const m=maskFromGrid(g);return (exhaustive?trayOutcome:trayOutcomeFast)(m.lo,m.hi,pieces.map(catalogId));},

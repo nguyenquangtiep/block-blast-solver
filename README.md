@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.54
+# Bộ giải Xếp Gạch V12.50.55
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.55:** cho từng trợ, liệt kê mọi bàn cuối khác nhau; xét toàn bộ bàn giữ combo (nếu không còn thì xét cả bàn mất combo), không bỏ mốc điểm thấp hay bàn thiếu vùng. Với ≤100 bàn đủ điều kiện mô phỏng 200 lần từng bàn; với nhiều hơn, dự báo điểm thả cho tất cả, thử ngắn và mô phỏng kỹ nhóm dẫn đầu của từng mốc điểm và toàn bộ danh sách, giữ ứng viên cũ làm đối chứng. Dự báo nhanh hiệu chỉnh từ 130 mẫu offline (97 development, 33 holdout; MAE holdout khoảng 167 điểm), không bảo đảm tìm tối ưu tuyệt đối; số bàn được chấm/mô phỏng được ghi rõ. Có nút mô phỏng 200 lần tất cả bàn, có thể rất lâu và hủy được. So tổng làm tròn hàng trăm, sau đó tỷ lệ thả, số lượt thả.
 
 **V12.50.54:** điểm tổng dự kiến của mỗi lựa chọn = điểm ăn được ở lượt hiện tại + điểm trung bình dự kiến của các lượt thả tiếp theo (200 lần mô phỏng, tối đa 10 lượt, làm tròn đến điểm nguyên). Làm tròn tổng đến hàng trăm gần nhất (ví dụ 2.569 → 2.600), “Nên chọn” chỉ so mốc này trước; nếu cùng mốc mới so tỷ lệ khay tiếp theo thoáng và số lượt thoáng dự kiến. Các thẻ hiện rõ tổng để đối chiếu. Thuật toán tìm bàn mỗi trợ không đổi.
 
