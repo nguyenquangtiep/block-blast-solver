@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.58</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.59</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -803,8 +803,35 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 .adviceRow.best{--aid-bg:rgba(181,231,194,.78)}
 .forecastSummary,.runMetrics{background:rgba(255,255,255,.64)}
 @media(max-width:700px){body{background-position:center,38% center}.panel{background:rgba(255,255,250,.74)}}
+/* Lightweight decorative snowfall: 3 depth layers, CSS transforms only, never captures input. */
+body{isolation:isolate}
+.snowfallLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none;contain:strict}
+#snowfall{z-index:-1}#snowfall-front{z-index:3}
+.snowflake{position:absolute;top:-32px;left:var(--x);width:var(--size);height:var(--size);display:grid;place-items:center;color:#fff;opacity:var(--opacity);font-family:"Segoe UI Symbol","Arial Unicode MS",sans-serif;font-size:var(--size);line-height:1;text-shadow:0 0 4px #fff8;animation:snowDrift var(--time) linear var(--delay) infinite;will-change:transform;pointer-events:none}
+.snowflake.dot{border-radius:50%;background:#fff;box-shadow:0 0 4px #d9faffb0}
+.snowflake.crystal{color:#fffdf7;text-shadow:0 0 3px #c8ecff}
+#snowfall-front .snowflake.crystal{text-shadow:0 1px 2px #376b8c65}
+#snowfall-front .snowflake.dot{box-shadow:0 0 3px #497a9b55}
+@keyframes snowDrift{
+ 0%{transform:translate3d(0,-12px,0) rotate(0deg)}
+ 25%{transform:translate3d(var(--q1),25vh,0) rotate(var(--r1))}
+ 50%{transform:translate3d(var(--q2),50vh,0) rotate(var(--r2))}
+ 75%{transform:translate3d(var(--q3),75vh,0) rotate(var(--r3))}
+ 100%{transform:translate3d(var(--wind),calc(100vh + 64px),0) rotate(var(--spin))}
+}
+@media(max-width:700px){.snowflake.desktop-snow{display:none}}
+@media(prefers-reduced-motion:reduce){.snowfallLayer{display:none}.snowflake{animation:none}}
+/* Festive solution cards: artwork lives in their background corners, away from metrics. */
+.adviceRow:not(.off){background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2072%2042%22%3E%3Cg%20opacity%3D%22.85%22%3E%3Cpath%20fill%3D%22%232f8a5e%22%20d%3D%22M36%2029C17%208%2014%208%205%2010L10%2017%203%2020l9%205-5%206c12%205%2023%201%2029-2Z%22%2F%3E%3Cpath%20fill%3D%22%2350a477%22%20d%3D%22M34%2029C30%208%2040%206%2051%202l-1%209%2010%201-6%208%209%204c-9%207-20%208-29%205Z%22%2F%3E%3Cpath%20d%3D%22M12%2021l25%208%2015-15%22%20fill%3D%22none%22%20stroke%3D%22%23216946%22%20stroke-width%3D%221.4%22%2F%3E%3Cg%20fill%3D%22%23af3d45%22%20stroke%3D%22%23fff4e4%22%20stroke-width%3D%22.8%22%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%224.3%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2230%22%20r%3D%224.4%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M62%203v10m-5-5h10%22%20stroke%3D%22%23d4ac59%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2070%2048%22%3E%3Cg%20stroke%3D%22%23b59358%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M15%200v12M44%200v6%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2211%22%20width%3D%226%22%20height%3D%224%22%20rx%3D%221%22%20fill%3D%22%23b59358%22%2F%3E%3Crect%20x%3D%2241%22%20y%3D%225%22%20width%3D%226%22%20height%3D%224%22%20rx%3D%221%22%20fill%3D%22%23b59358%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2223%22%20r%3D%229%22%20fill%3D%22%23ca6971%22%2F%3E%3Cpath%20d%3D%22M8%2021q7%206%2014%200M9%2026q6%205%2012%200%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%221.3%22%20fill%3D%22none%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2217%22%20r%3D%228%22%20fill%3D%22%23d2a957%22%2F%3E%3Cpath%20d%3D%22M44%2011v12m-6-6h12m-10-4%208%208m0-8-8%208%22%20stroke%3D%22%23fff3da%22%20stroke-width%3D%22.9%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M57%2028v12m-6-6h12%22%20stroke%3D%22%237bb693%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22%23c7a16a%22%2F%3E%3C%2Fsvg%3E");background-repeat:no-repeat,no-repeat;background-position:left 9px top 7px,right 10px bottom 7px;background-size:58px 34px,55px 38px}
+.adviceRow.off{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2072%2042%22%3E%3Cg%20opacity%3D%22.85%22%3E%3Cpath%20fill%3D%22%232f8a5e%22%20d%3D%22M36%2029C17%208%2014%208%205%2010L10%2017%203%2020l9%205-5%206c12%205%2023%201%2029-2Z%22%2F%3E%3Cpath%20fill%3D%22%2350a477%22%20d%3D%22M34%2029C30%208%2040%206%2051%202l-1%209%2010%201-6%208%209%204c-9%207-20%208-29%205Z%22%2F%3E%3Cpath%20d%3D%22M12%2021l25%208%2015-15%22%20fill%3D%22none%22%20stroke%3D%22%23216946%22%20stroke-width%3D%221.4%22%2F%3E%3Cg%20fill%3D%22%23af3d45%22%20stroke%3D%22%23fff4e4%22%20stroke-width%3D%22.8%22%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%224.3%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2230%22%20r%3D%224.4%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M62%203v10m-5-5h10%22%20stroke%3D%22%23d4ac59%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2070%2048%22%3E%3Cg%20stroke%3D%22%23b59358%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M15%200v12M44%200v6%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%2211%22%20width%3D%226%22%20height%3D%224%22%20rx%3D%221%22%20fill%3D%22%23b59358%22%2F%3E%3Crect%20x%3D%2241%22%20y%3D%225%22%20width%3D%226%22%20height%3D%224%22%20rx%3D%221%22%20fill%3D%22%23b59358%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2223%22%20r%3D%229%22%20fill%3D%22%23ca6971%22%2F%3E%3Cpath%20d%3D%22M8%2021q7%206%2014%200M9%2026q6%205%2012%200%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%221.3%22%20fill%3D%22none%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2217%22%20r%3D%228%22%20fill%3D%22%23d2a957%22%2F%3E%3Cpath%20d%3D%22M44%2011v12m-6-6h12m-10-4%208%208m0-8-8%208%22%20stroke%3D%22%23fff3da%22%20stroke-width%3D%22.9%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M57%2028v12m-6-6h12%22%20stroke%3D%22%237bb693%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22%23c7a16a%22%2F%3E%3C%2Fsvg%3E");background-repeat:no-repeat,no-repeat;background-position:right 8px top 8px,right 10px bottom 8px;background-size:48px 28px,50px 34px}
+.adviceRow.best:not(.off){background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2072%2042%22%3E%3Cg%20opacity%3D%22.85%22%3E%3Cpath%20fill%3D%22%232f8a5e%22%20d%3D%22M36%2029C17%208%2014%208%205%2010L10%2017%203%2020l9%205-5%206c12%205%2023%201%2029-2Z%22%2F%3E%3Cpath%20fill%3D%22%2350a477%22%20d%3D%22M34%2029C30%208%2040%206%2051%202l-1%209%2010%201-6%208%209%204c-9%207-20%208-29%205Z%22%2F%3E%3Cpath%20d%3D%22M12%2021l25%208%2015-15%22%20fill%3D%22none%22%20stroke%3D%22%23216946%22%20stroke-width%3D%221.4%22%2F%3E%3Cg%20fill%3D%22%23af3d45%22%20stroke%3D%22%23fff4e4%22%20stroke-width%3D%22.8%22%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%224.3%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2230%22%20r%3D%224.4%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M62%203v10m-5-5h10%22%20stroke%3D%22%23d4ac59%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2046%22%3E%3Cpath%20d%3D%22M24%203l4%2010%2011%201-9%207%203%2011-9-6-9%206%203-11-9-7%2011-1Z%22%20fill%3D%22%23d1a052%22%20stroke%3D%22%23fff0c9%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M7%2028v12m-6-6h12M40%201v10m-5-5h10%22%20stroke%3D%22%23d7b16a%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22%23b5494e%22%2F%3E%3C%2Fsvg%3E");background-size:64px 38px,43px 41px}
+.step{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2046%22%3E%3Cpath%20d%3D%22M24%203l4%2010%2011%201-9%207%203%2011-9-6-9%206%203-11-9-7%2011-1Z%22%20fill%3D%22%23d1a052%22%20stroke%3D%22%23fff0c9%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M7%2028v12m-6-6h12M40%201v10m-5-5h10%22%20stroke%3D%22%23d7b16a%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22%23b5494e%22%2F%3E%3C%2Fsvg%3E");background-size:32px 31px;background-position:right 8px top 7px;background-repeat:no-repeat}
+@media(max-width:420px){.adviceRow:not(.off){background-size:44px 26px,42px 29px}.adviceRow.best:not(.off){background-size:47px 28px,35px 34px}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.58</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
+<div id="snowfall" class="snowfallLayer" aria-hidden="true"></div>
+<div id="snowfall-front" class="snowfallLayer" aria-hidden="true"></div>
+
+<header><div class="tag">Bản V12.50.59</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -874,7 +901,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.58"></script>
+<script src="./solver-engine.js?v=12.50.59"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1852,7 +1879,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.58',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.59',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1975,7 +2002,7 @@ async function runSolver(aid,advise=false,fullTotal=true){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.58')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.59')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2503,7 +2530,24 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.58').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.59').catch(()=>{}));
 }
+</script>
+<script>
+(()=>{const layer=document.getElementById('snowfall'),front=document.getElementById('snowfall-front');if(!layer||!front)return;
+ const random=(a,b)=>a+Math.random()*(b-a),px=n=>n.toFixed(1)+'px',deg=n=>n.toFixed(0)+'deg';
+ const frag=document.createDocumentFragment(),near=document.createDocumentFragment();
+ for(let i=0;i<60;i++){
+  const f=document.createElement('span'),kind=i%5,depth=i%3;const foreground=i%3===0||i%7===0;f.className='snowflake '+(kind<2?'dot':'crystal')+(i>=28?' desktop-snow':'');
+  // Distant fine snow, mid-sized crystals and a few larger close-up flakes.
+  const size=kind<2?random(2,5):depth===0?random(7,11):depth===1?random(11,16):random(16,24);
+  const time=depth===0?random(19,31):depth===1?random(12,21):random(8,14);
+  const wind=(i%2===0?1:-1)*random(35,170),sway=random(-45,45),spin=(i%4<2?1:-1)*random(70,240);
+  if(kind>=2)f.textContent=['','', '❄︎','❅︎','❆︎'][kind];
+  const props={'--x':random(-3,103).toFixed(2)+'%','--size':px(size),'--opacity':(foreground?random(.38,.70):random(.42,.9)).toFixed(2),'--time':time.toFixed(2)+'s','--delay':(-random(0,time)).toFixed(2)+'s','--wind':px(wind),'--q1':px(wind*.25+sway),'--q2':px(wind*.5-sway*.65),'--q3':px(wind*.75+sway*.4),'--spin':deg(spin),'--r1':deg(spin*.25),'--r2':deg(spin*.5),'--r3':deg(spin*.75)};
+  for(const [k,v] of Object.entries(props))f.style.setProperty(k,v);(foreground?near:frag).appendChild(f);
+ }
+ layer.appendChild(frag);front.appendChild(near);
+})();
 </script>
 </body></html>

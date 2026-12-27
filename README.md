@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.58
+# Bộ giải Xếp Gạch V12.50.59
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.59:** hiệu ứng tuyết rơi nhiều kích thước, hình dạng, tốc độ và hướng gió; nhẹ trên điện thoại, không chắn thao tác, tôn trọng cài đặt giảm chuyển động. Thêm họa tiết Noel nhỏ ở thẻ lời giải và từng bước. Logic giải và chọn trợ giữ nguyên.
 
 **V12.50.58:** Nên chọn ưu tiên Không trợ nếu giữ combo, đủ 3 vùng và tỷ lệ thả thoáng ≥70%, hoặc ≥80% trường hợp khay bị chặn có trợ còn lại cứu được combo, đủ 3 vùng và ≥300 điểm. Nếu Xóa vẫn thoáng, chỉ ưu tiên Nhét/Bom có khả năng đi tiếp tốt khi hơn Xóa ít nhất 500 điểm tổng đã làm tròn. Nếu không có bàn an toàn, giữ combo trước rồi xét tổng điểm, tỷ lệ thả và lượt thả. Nếu có thể về đích ngay, dùng ít trợ nhất. Các ngưỡng là chính sách thử nghiệm, không phải xác suất thắng thực tế. Mỗi thẻ vẫn xét toàn bộ bàn đủ điều kiện, 200 mô phỏng tối đa 10 lượt, không đổi cách xếp hạng trong từng thẻ. Tăng tốc thêm với cache hình học xác định, duyệt vị trí miếng cuối một lần và giữ top 4 ổn định thay vì sắp xếp toàn danh sách. Benchmark cùng máy: Nhét 15,85 → 13,21 giây; Bom 21,64 → 18,37 giây; audit toàn bộ 2.936 kết quả không đổi.
 
