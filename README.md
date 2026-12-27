@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.59
+# Bộ giải Xếp Gạch V12.50.60
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.60:** tuyết dày hơn (120 hạt, 96 hạt ở lớp nổi; 55 trên điện thoại), 4 khung có họa tiết Noel riêng: quà, cây thông, người tuyết, vòng lá và mũ Noel; giữ nguyên solver.
 
 **V12.50.59:** hiệu ứng tuyết rơi nhiều kích thước, hình dạng, tốc độ và hướng gió; nhẹ trên điện thoại, không chắn thao tác, tôn trọng cài đặt giảm chuyển động. Thêm họa tiết Noel nhỏ ở thẻ lời giải và từng bước. Logic giải và chọn trợ giữ nguyên.
 

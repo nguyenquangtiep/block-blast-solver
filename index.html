@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.59</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.60</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -806,12 +806,12 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 /* Lightweight decorative snowfall: 3 depth layers, CSS transforms only, never captures input. */
 body{isolation:isolate}
 .snowfallLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none;contain:strict}
-#snowfall{z-index:-1}#snowfall-front{z-index:3}
+#snowfall{z-index:-1}#snowfall-front{z-index:40}
 .snowflake{position:absolute;top:-32px;left:var(--x);width:var(--size);height:var(--size);display:grid;place-items:center;color:#fff;opacity:var(--opacity);font-family:"Segoe UI Symbol","Arial Unicode MS",sans-serif;font-size:var(--size);line-height:1;text-shadow:0 0 4px #fff8;animation:snowDrift var(--time) linear var(--delay) infinite;will-change:transform;pointer-events:none}
 .snowflake.dot{border-radius:50%;background:#fff;box-shadow:0 0 4px #d9faffb0}
 .snowflake.crystal{color:#fffdf7;text-shadow:0 0 3px #c8ecff}
-#snowfall-front .snowflake.crystal{text-shadow:0 1px 2px #376b8c65}
-#snowfall-front .snowflake.dot{box-shadow:0 0 3px #497a9b55}
+#snowfall-front .snowflake.crystal{text-shadow:0 1px 2px #315d7d95,0 0 4px #fff8}
+#snowfall-front .snowflake.dot{box-shadow:0 0 3px #497a9b90}
 @keyframes snowDrift{
  0%{transform:translate3d(0,-12px,0) rotate(0deg)}
  25%{transform:translate3d(var(--q1),25vh,0) rotate(var(--r1))}
@@ -827,14 +827,25 @@ body{isolation:isolate}
 .adviceRow.best:not(.off){background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2072%2042%22%3E%3Cg%20opacity%3D%22.85%22%3E%3Cpath%20fill%3D%22%232f8a5e%22%20d%3D%22M36%2029C17%208%2014%208%205%2010L10%2017%203%2020l9%205-5%206c12%205%2023%201%2029-2Z%22%2F%3E%3Cpath%20fill%3D%22%2350a477%22%20d%3D%22M34%2029C30%208%2040%206%2051%202l-1%209%2010%201-6%208%209%204c-9%207-20%208-29%205Z%22%2F%3E%3Cpath%20d%3D%22M12%2021l25%208%2015-15%22%20fill%3D%22none%22%20stroke%3D%22%23216946%22%20stroke-width%3D%221.4%22%2F%3E%3Cg%20fill%3D%22%23af3d45%22%20stroke%3D%22%23fff4e4%22%20stroke-width%3D%22.8%22%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%224.3%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2230%22%20r%3D%224.4%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%224%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M62%203v10m-5-5h10%22%20stroke%3D%22%23d4ac59%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2046%22%3E%3Cpath%20d%3D%22M24%203l4%2010%2011%201-9%207%203%2011-9-6-9%206%203-11-9-7%2011-1Z%22%20fill%3D%22%23d1a052%22%20stroke%3D%22%23fff0c9%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M7%2028v12m-6-6h12M40%201v10m-5-5h10%22%20stroke%3D%22%23d7b16a%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22%23b5494e%22%2F%3E%3C%2Fsvg%3E");background-size:64px 38px,43px 41px}
 .step{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2046%22%3E%3Cpath%20d%3D%22M24%203l4%2010%2011%201-9%207%203%2011-9-6-9%206%203-11-9-7%2011-1Z%22%20fill%3D%22%23d1a052%22%20stroke%3D%22%23fff0c9%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M7%2028v12m-6-6h12M40%201v10m-5-5h10%22%20stroke%3D%22%23d7b16a%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2239%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22%23b5494e%22%2F%3E%3C%2Fsvg%3E");background-size:32px 31px;background-position:right 8px top 7px;background-repeat:no-repeat}
 @media(max-width:420px){.adviceRow:not(.off){background-size:44px 26px,42px 29px}.adviceRow.best:not(.off){background-size:47px 28px,35px 34px}}
+/* Every numbered panel has its own festive vignette and a subtle light garland. */
+.panel{border-top:2px solid #e6c47b;background-image:radial-gradient(circle,#e4b85e 1.5px,transparent 2.1px),radial-gradient(circle,#b74c55 1.5px,transparent 2.1px),radial-gradient(circle,#4ca071 1.5px,transparent 2.1px);background-size:60px 8px;background-position:9px 1px,29px 1px,49px 1px;background-repeat:repeat-x}
+.panel h2{min-height:36px;padding:2px 0 5px;gap:8px;border-bottom:1px solid #d3b16b70}
+.panel h2::after{content:none}
+.panelFestive{display:block;flex:0 1 112px;min-width:46px;height:36px;margin-left:auto;background-position:right center;background-size:contain;background-repeat:no-repeat;pointer-events:none}
+.photoPanel .panelFestive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20132%2046%22%3E%3Cg%20transform%3D%22translate%2819%209%29%22%3E%3Crect%20x%3D%222%22%20y%3D%2211%22%20width%3D%2235%22%20height%3D%2222%22%20rx%3D%223%22%20fill%3D%22%23b8424d%22%2F%3E%3Crect%20y%3D%228%22%20width%3D%2239%22%20height%3D%229%22%20rx%3D%222%22%20fill%3D%22%23d86162%22%2F%3E%3Cpath%20d%3D%22M19%208v25%22%20stroke%3D%22%23f9d992%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M19%208C5%208%209-5%2019%208%2029-5%2033%208%2019%208%22%20stroke%3D%22%23d4a655%22%20stroke-width%3D%222.5%22%20fill%3D%22none%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2876%2014%29%22%3E%3Crect%20x%3D%222%22%20y%3D%229%22%20width%3D%2225%22%20height%3D%2219%22%20rx%3D%222%22%20fill%3D%22%233c956d%22%2F%3E%3Crect%20y%3D%226%22%20width%3D%2229%22%20height%3D%228%22%20rx%3D%222%22%20fill%3D%22%2366b38a%22%2F%3E%3Cpath%20d%3D%22M14%206v22%22%20stroke%3D%22%23f5d57c%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M14%206C4%206%205-4%2014%206%2023-4%2024%206%2014%206%22%20stroke%3D%22%23d2a050%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fffef3%22%20stroke%3D%22%23bfcdd0%22%20stroke-width%3D%22.4%22%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2217%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%225%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%22114%22%20cy%3D%226%22%20r%3D%221.7%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23d7ac58%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%2028v9m-4.5-4.5h9M121%2013v9m-4.5-4.5h9M60%204v8m-4-4h8%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+.boardPanel .panelFestive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20132%2046%22%3E%3Cg%20transform%3D%22translate%2820%202%29%22%3E%3Cpath%20d%3D%22M19%203%203%2020h8L0%2032h13v10h12V32h13L27%2020h8Z%22%20fill%3D%22%2328865a%22%2F%3E%3Cpath%20d%3D%22M19%203%2035%2020h-8l11%2012H19Z%22%20fill%3D%22%231e694b%22%2F%3E%3Cpath%20d%3D%22M7%2020q12%209%2024%200M5%2031q14%207%2028%200%22%20fill%3D%22none%22%20stroke%3D%22%23f5cd79%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M19%200l2%204%204%201-3%203%201%204-4-2-4%202%201-4-3-3%204-1z%22%20fill%3D%22%23d7a447%22%2F%3E%3Cg%20fill%3D%22%23cf555b%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2218%22%20r%3D%222.1%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2228%22%20r%3D%222.1%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2877%208%29%22%3E%3Cpath%20d%3D%22M16%200%203%2016h6L0%2027h11v10h10V27h11L23%2016h6Z%22%20fill%3D%22%2358a578%22%2F%3E%3Cpath%20d%3D%22M16%200%2029%2016h-6l9%2011H16Z%22%20fill%3D%22%23347c57%22%2F%3E%3Cpath%20d%3D%22M5%2017q11%207%2022%200M4%2027q12%206%2024%200%22%20stroke%3D%22%23f9d58b%22%20fill%3D%22none%22%20stroke-width%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2214%22%20r%3D%222%22%20fill%3D%22%23af434d%22%2F%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%2224%22%20r%3D%222%22%20fill%3D%22%23af434d%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M6%2042q26-4%2050-1t68-2%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23fffef3%22%20stroke%3D%22%23bfcdd0%22%20stroke-width%3D%22.4%22%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2217%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%225%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%22114%22%20cy%3D%226%22%20r%3D%221.7%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23d7ac58%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%2028v9m-4.5-4.5h9M121%2013v9m-4.5-4.5h9M60%204v8m-4-4h8%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+.toolPanel .panelFestive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20132%2046%22%3E%3Cg%20transform%3D%22translate%2822%200%29%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2230%22%20r%3D%2214%22%20fill%3D%22%23fffcf1%22%20stroke%3D%22%2391b6bc%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2215%22%20r%3D%2210%22%20fill%3D%22%23fffef7%22%20stroke%3D%22%2391b6bc%22%2F%3E%3Cpath%20d%3D%22M12%209h20l-3-7H15Z%22%20fill%3D%22%2331554e%22%2F%3E%3Cpath%20d%3D%22M10%209h24%22%20stroke%3D%22%2331554e%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M13%2022q9%205%2018%200l-1%205-6-1%202%209-4%201-4-10-5-1Z%22%20fill%3D%22%23b9414a%22%2F%3E%3Cg%20fill%3D%22%233c4d4e%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2214%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2214%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2231%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2236%22%20r%3D%221.4%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22m22%2017%209%201-9%202z%22%20fill%3D%22%23e78b45%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2877%202%29%22%3E%3Cpath%20d%3D%22M5%204h22v18c0%204%2011%202%2012%208%202%207-6%2010-14%2010H9C3%2038%202%2032%205%2027Z%22%20fill%3D%22%23bc4650%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%222%22%20width%3D%2226%22%20height%3D%228%22%20rx%3D%223%22%20fill%3D%22%23f8efd9%22%2F%3E%3Cpath%20d%3D%22M19%2017v12m-6-6h12m-10-4%208%208m0-8-8%208%22%20stroke%3D%22%23fff1db%22%20stroke-width%3D%221.3%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fffef3%22%20stroke%3D%22%23bfcdd0%22%20stroke-width%3D%22.4%22%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2217%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%225%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%22114%22%20cy%3D%226%22%20r%3D%221.7%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23d7ac58%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%2028v9m-4.5-4.5h9M121%2013v9m-4.5-4.5h9M60%204v8m-4-4h8%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+.resultPanel .panelFestive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20132%2046%22%3E%3Cg%20transform%3D%22translate%2814%201%29%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%23357f55%22%20stroke-width%3D%229%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%2366aa78%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%224%204%22%2F%3E%3Cg%20fill%3D%22%23ba414a%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2213%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2212%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2229%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2229%22%20r%3D%222.5%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M22%2036q-15-12-13-3t13%204q13-13%2013-4t-13%204l-6%208-3-6m9-2%208%208%202-6%22%20fill%3D%22%23bf4b53%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2236%22%20r%3D%223%22%20fill%3D%22%23dd666b%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2875%202%29%22%3E%3Cpath%20d%3D%22M11%2027C7%2012%2017%203%2028%202c7%200%2011%205%2010%2012l-7-3%201%2016Z%22%20fill%3D%22%23c33e49%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2226%22%20width%3D%2229%22%20height%3D%229%22%20rx%3D%224%22%20fill%3D%22%23fff9e9%22%2F%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2213%22%20r%3D%225%22%20fill%3D%22%23fff9e9%22%2F%3E%3Cpath%20d%3D%22M0%2039h45%22%20stroke%3D%22%23f5edcf%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fffef3%22%20stroke%3D%22%23bfcdd0%22%20stroke-width%3D%22.4%22%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2217%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%226%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%225%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%22114%22%20cy%3D%226%22%20r%3D%221.7%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23d7ac58%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%2028v9m-4.5-4.5h9M121%2013v9m-4.5-4.5h9M60%204v8m-4-4h8%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+@media(max-width:700px){.panel h2{min-height:32px;gap:6px}.panelFestive{flex-basis:90px;height:32px;min-width:50px}}
+@media(max-width:360px){.panelFestive{flex-basis:65px;min-width:40px;height:29px}}
 </style></head><body>
 <div id="snowfall" class="snowfallLayer" aria-hidden="true"></div>
 <div id="snowfall-front" class="snowfallLayer" aria-hidden="true"></div>
 
-<header><div class="tag">Bản V12.50.59</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
+<header><div class="tag">Bản V12.50.60</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
 <main>
 <section class="panel photoPanel">
-<h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
+<h2>1. Ảnh bàn cờ<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
 <div class="inline"><label class="fakefile" for="upload">📷 Chọn ảnh</label><input id="upload" type="file" accept="image/*"><button id="scanBtn">Đọc ảnh</button><button id="resetCal" class="ghost">Đặt lại vùng</button></div>
 <div class="photoRegionControls" aria-label="Chỉnh vùng quét trên ảnh">
   <div class="photoRegionHeading">Chọn vùng → chạm 2 góc → Đọc ảnh</div>
@@ -846,7 +857,7 @@ body{isolation:isolate}
 <div class="photoStatus" id="photoNote" role="status" aria-live="polite">Chọn ảnh hoặc dán từ clipboard để bắt đầu.</div>
 </section>
 <section class="panel boardPanel">
-<h2>2. Bàn cờ 8×8</h2><p class="sub">Bấm vào ô để sửa. Gạch tím là ô đã có; không tự xoay hoặc lật khối.</p>
+<h2>2. Bàn cờ 8×8<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">Bấm vào ô để sửa. Gạch tím là ô đã có; không tự xoay hoặc lật khối.</p>
 <div class="labels"><strong>Bàn cờ 8 × 8</strong><span class="count" id="filledCount">0/64 ô</span></div>
 <div class="board" id="board"></div>
 <div class="inline boardActions" style="justify-content:center;margin-top:10px"><button id="clearBoard">Xóa bàn</button><button id="demoBoard" class="ghost">Bàn mẫu</button></div>
@@ -854,7 +865,7 @@ body{isolation:isolate}
 <div class="pieces" id="pieces"></div>
 <p class="hint miniHint">Chọn hình khối để chỉnh bên cạnh. Không cần xác nhận từng khối.</p>
 </section>
-<section class="panel toolPanel"><h2>3. Chỉnh khối & giải</h2>
+<section class="panel toolPanel"><h2>3. Chỉnh khối & giải<span class="panelFestive" aria-hidden="true"></span></h2>
 <p class="sub">Nhấn vào ô cam để sửa. Khi bấm giải, ứng dụng sẽ tự lấy cả 3 hình đang hiển thị.</p>
 <div class="toolWorkspace"><div class="editorColumn">
 <div class="pieceEditor" id="pieceEditor">
@@ -898,10 +909,10 @@ body{isolation:isolate}
 <p class="hint" id="solverHint">Nhập hoặc quét ít nhất một khối để tìm nước đi.</p>
 </div></div>
 </section>
-<section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
+<section class="panel last resultPanel"><h2>4. Lời giải<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.59"></script>
+<script src="./solver-engine.js?v=12.50.60"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1879,7 +1890,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.59',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.60',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -2002,7 +2013,7 @@ async function runSolver(aid,advise=false,fullTotal=true){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.59')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.60')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2530,21 +2541,21 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.59').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.60').catch(()=>{}));
 }
 </script>
 <script>
 (()=>{const layer=document.getElementById('snowfall'),front=document.getElementById('snowfall-front');if(!layer||!front)return;
  const random=(a,b)=>a+Math.random()*(b-a),px=n=>n.toFixed(1)+'px',deg=n=>n.toFixed(0)+'deg';
  const frag=document.createDocumentFragment(),near=document.createDocumentFragment();
- for(let i=0;i<60;i++){
-  const f=document.createElement('span'),kind=i%5,depth=i%3;const foreground=i%3===0||i%7===0;f.className='snowflake '+(kind<2?'dot':'crystal')+(i>=28?' desktop-snow':'');
+ for(let i=0;i<120;i++){
+  const f=document.createElement('span'),kind=i%5,depth=i%3;const foreground=i%5!==0;f.className='snowflake '+(kind<2?'dot':'crystal')+(i>=55?' desktop-snow':'');
   // Distant fine snow, mid-sized crystals and a few larger close-up flakes.
-  const size=kind<2?random(2,5):depth===0?random(7,11):depth===1?random(11,16):random(16,24);
+  const size=kind<2?random(2.5,6):depth===0?random(8,12):depth===1?random(12,18):random(18,26);
   const time=depth===0?random(19,31):depth===1?random(12,21):random(8,14);
   const wind=(i%2===0?1:-1)*random(35,170),sway=random(-45,45),spin=(i%4<2?1:-1)*random(70,240);
   if(kind>=2)f.textContent=['','', '❄︎','❅︎','❆︎'][kind];
-  const props={'--x':random(-3,103).toFixed(2)+'%','--size':px(size),'--opacity':(foreground?random(.38,.70):random(.42,.9)).toFixed(2),'--time':time.toFixed(2)+'s','--delay':(-random(0,time)).toFixed(2)+'s','--wind':px(wind),'--q1':px(wind*.25+sway),'--q2':px(wind*.5-sway*.65),'--q3':px(wind*.75+sway*.4),'--spin':deg(spin),'--r1':deg(spin*.25),'--r2':deg(spin*.5),'--r3':deg(spin*.75)};
+  const props={'--x':random(-3,103).toFixed(2)+'%','--size':px(size),'--opacity':(foreground?random(.55,.9):random(.42,.8)).toFixed(2),'--time':time.toFixed(2)+'s','--delay':(-random(0,time)).toFixed(2)+'s','--wind':px(wind),'--q1':px(wind*.25+sway),'--q2':px(wind*.5-sway*.65),'--q3':px(wind*.75+sway*.4),'--spin':deg(spin),'--r1':deg(spin*.25),'--r2':deg(spin*.5),'--r3':deg(spin*.75)};
   for(const [k,v] of Object.entries(props))f.style.setProperty(k,v);(foreground?near:frag).appendChild(f);
  }
  layer.appendChild(frag);front.appendChild(near);
