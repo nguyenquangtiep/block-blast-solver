@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.52';
+const VERSION='12.50.53';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3063,17 +3063,30 @@ function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice){
 function routeCombine(options){
  const found=options.filter(o=>o.found&&o.result.route),mode='route',R=o=>o.result.route,pct=x=>Math.round(x*100)+'%',name={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'};
  if(!found.length)return {mode,options,recommended:null,reasons:['Không có lựa chọn nào đặt được với các trợ đang còn.']};
- const none=found.find(o=>o.aid==='none'),by=(x,y)=>R(y).value-R(x).value,reasons=[];
- const wins=found.filter(o=>R(o).wins).sort((x,y)=>(y.aid==='none')-(x.aid==='none')||y.points-x.points)[0];
- let pick=wins;
- if(pick)reasons.push('Đủ điểm về đích ngay lượt này.');
- else if(none&&R(none).tier===0){pick=none;reasons.push('Không trợ vẫn giữ được chuỗi và đủ 3 vùng, nên để dành trợ.');}
- else{
-  const chain=found.filter(o=>R(o).tier<2).sort(by);pick=chain[0]||found.sort(by)[0];
-  if(!chain.length)reasons.push('Không còn cách nào giữ chuỗi, kể cả dùng trợ. Đây là cách ít thiệt nhất.');
-  else if(pick.aid==='none')reasons.push('Giữ được chuỗi nhưng thiếu vùng. Dùng trợ lúc này không lợi hơn, nên để dành.');
-  else reasons.push((none&&R(none).tier===1?'Không trợ thì thiếu vùng':none?'Không trợ thì mất chuỗi':'Không trợ thì không đặt hết khay')+`. ${name[pick.aid]} giữ được chuỗi${R(pick).tier===0?' và đủ 3 vùng':''}, lợi nhất khi tính cả điểm, bàn sau và giá của lượt trợ.`+(pick.aid==='delete'?` Lượt sau: thoáng ${pct(R(pick).open)}${R(pick).saved>=.005?`, khay xấu nhưng trợ còn lại cứu được đủ 3 vùng ${pct(R(pick).saved)}`:''}.`:''));
+ // V12.50.53: compare only the representative boards already solved by routeOption.
+ // Immediate points are mandatory first; neither route value nor aid cost can beat a higher score.
+ const points=Math.max(...found.map(o=>o.points)),samePoints=found.filter(o=>o.points===points);
+ const chance=o=>Number.isFinite(R(o).open)?R(o).open:-1;
+ const bestChance=Math.max(...samePoints.map(chance)),sameChance=samePoints.filter(o=>Math.abs(chance(o)-bestChance)<1e-9);
+ const key=o=>o.result.final_board.map(row=>row.map(Number).join('')).join('/');
+ let pick=sameChance[0],reason,comparedTurns=false;
+ if(sameChance.length>1){
+  const unique=new Set(sameChance.map(key));
+  if(unique.size>1){
+   // Expensive simulation is only needed if points AND the next-tray rate tie.
+   const runs=new Map();
+   for(const o of sameChance){const k=key(o);if(!runs.has(k))runs.set(k,openRun(o.result.final_board));o.routeRun=runs.get(k);}
+   sameChance.sort((a,b)=>b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid]);comparedTurns=true;
+  }else sameChance.sort((a,b)=>AID_COST[a.aid]-AID_COST[b.aid]);
+  pick=sameChance[0];
  }
+ const displayPoints=points.toLocaleString('vi-VN');
+ if(samePoints.length===1)reason=name[pick.aid]+' đạt '+displayPoints+' điểm, cao nhất trong các lựa chọn.';
+ else if(sameChance.length===1)reason='Cùng '+displayPoints+' điểm; '+name[pick.aid]+' có tỷ lệ khay tiếp theo thoáng cao nhất ('+pct(chance(pick))+').';
+ else if(comparedTurns)reason='Cùng '+displayPoints+' điểm và tỷ lệ thả '+pct(chance(pick))+'; '+name[pick.aid]+' có số lượt thoáng dự kiến tốt nhất ('+pick.routeRun.turns.toFixed(1).replace('.',',')+' lượt).';
+ else reason='Cùng '+displayPoints+' điểm, tỷ lệ thả và bàn cuối; ưu tiên '+name[pick.aid]+' để tiết kiệm trợ.';
+ const reasons=[reason];if(R(pick).wins)reasons.push('Đủ điểm về đích ngay lượt này.');
+ if(!pick.keepsChain)reasons.push('Lưu ý: phương án này chưa giữ combo.');
  return {mode,options,recommended:pick.aid,reasons};
 }
 root.BlockPuzzleSolver={version:VERSION,trayForecast,routeOption,openRun,drawNextTray,

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.52</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.53</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -802,7 +802,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 .forecastSummary,.runMetrics{background:rgba(255,255,255,.64)}
 @media(max-width:700px){body{background-position:center,38% center}.panel{background:rgba(255,255,250,.74)}}
 </style></head><body>
-<header><div class="tag">Bản V12.50.52</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
+<header><div class="tag">Bản V12.50.53</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="christmasGreeting"><span>&#10052; Merry Christmas!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ</h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -872,7 +872,7 @@ header{background:linear-gradient(112deg,rgba(19,60,43,.86),rgba(25,82,53,.69));
 <section class="panel last resultPanel"><h2>4. Lời giải</h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.52"></script>
+<script src="./solver-engine.js?v=12.50.53"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1843,14 +1843,14 @@ function cachePut(key,value){
 }
 // V12.54/12.50.8: opened from a file (file://), Chrome refuses solver-worker.js and the solver used to run on the page
 // itself, which froze it ("Page Unresponsive – Wait/Exit"). Build the same worker from a Blob instead.
-function solverWorkerMain(){self.onmessage=event=>{const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid,win,finals,forecast,run}=event.data;const S=self.BlockPuzzleSolver;
- try{if(forecast){forecast.forEach((grid,index)=>self.postMessage({id,type:'forecast',index,result:run?S.openRun(grid):S.trayForecast(grid)}));return;}const result=finals?S.allFinals(board,pieces,finals):adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search,win):advise?S.adviseAids(board,pieces,mode,available,search,win):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
+function solverWorkerMain(){self.onmessage=event=>{const {id,board,pieces,mode,assist,search,deleteChoice,options,advise,available,adviseAid,win,finals,forecast,run,combineOptions}=event.data;const S=self.BlockPuzzleSolver;
+ try{if(forecast){forecast.forEach((grid,index)=>self.postMessage({id,type:'forecast',index,result:run?S.openRun(grid):S.trayForecast(grid)}));return;}const result=combineOptions?S.adviseCombine(board,combineOptions,mode,available,win):finals?S.allFinals(board,pieces,finals):adviseAid?S.adviseOption(board,pieces,mode,adviseAid,search,win):advise?S.adviseAids(board,pieces,mode,available,search,win):S.solve(board,pieces,mode,assist,search,info=>self.postMessage({id,type:'progress',info}),deleteChoice,options);self.postMessage({id,type:'result',result});}
  catch(error){self.postMessage({id,type:'error',error:error?.message||String(error)});}};}
 let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.52',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.53',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -1909,7 +1909,16 @@ async function runSolver(aid,advise=false){
    const names={none:'Không trợ',single:'Nhét',bomb:'Bom',delete:'Xóa'},done=new Set();
    const status=()=>{const n=$('solverProgress');if(n)n.textContent='Đang thử song song: '+aids.map(a=>names[a]+(done.has(a)?' ✓':' …')).join(' · ');};
    status();
-   const settle=()=>{if(--left===0){try{finish(S.adviseCombine(input.board,options,input.mode,input.available,input.win),null);}catch(err){finish(null,err.message);}}};
+   const settle=()=>{if(--left!==0||!live())return;
+     const fallback=()=>{try{finish(S.adviseCombine(input.board,options,input.mode,input.available,input.win),null);}catch(err){finish(null,err.message);}};
+     if(input.mode!=='route'){fallback();return;}
+     // Comparing tied routes can simulate 200 games. Keep that work off the UI thread.
+     try{const w=newSolverWorker();activeWorker=w;const n=$('solverProgress');if(n)n.textContent='Đang so sánh điểm, tỷ lệ thả và lượt thả…';
+      w.onmessage=e=>{if(!live()||e.data.id!==id)return;const msg=e.data;if(msg.type==='result')finish(msg.result,null);else if(msg.type==='error')finish(null,msg.error);};
+      w.onerror=()=>{if(live())finish(null,'Không tính được tiêu chí thả. Hãy tải lại trang.');};
+      w.postMessage({...input,combineOptions:options});
+     }catch(err){fallback();}
+    };
    // V12.54/12.50.8: phones froze ("Page unresponsive – Wait/Exit") with 4 workers at full load, so cap how many run at once.
    const cores=navigator.hardwareConcurrency||4,phone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
    const maxRun=Math.max(1,phone?Math.min(2,cores-2):Math.min(4,cores-1)),queue=[];let running=0;
@@ -1957,7 +1966,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.52')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.53')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2367,7 +2376,7 @@ function renderAdvice(advice,host){
  const rec=advice.recommended;
  const modeNames=Object.fromEntries(Array.from($('mode').options,o=>[o.value,o.textContent]));
  head.innerHTML='<span class="adviceIcon" aria-hidden="true">'+(rec?icons[rec]:'⚠️')+'</span><strong>Nên chọn: '+escapeHTML(rec?names[rec]:'không có lựa chọn')+'</strong>'+
-  '<span class="adviceMode">theo chế độ '+escapeHTML(modeNames[advice.mode]||advice.mode)+'</span>';
+  '<span class="adviceMode">'+(advice.mode==='route'?'Điểm → Tỷ lệ thả → Lượt thả':'theo chế độ '+escapeHTML(modeNames[advice.mode]||advice.mode))+'</span>';
  box.appendChild(head);
  // V12.51: chance to reach the target after each option, from the score and aids left (blank score = not shown).
  if(advice.mode==='pattern3')head.textContent='Theo mẫu V3 · So sánh các cách xếp';
@@ -2421,7 +2430,7 @@ function renderAdvice(advice,host){
   if(win&&win.by[option.aid]!=null)fact('Về '+win.target.toLocaleString('vi-VN'),winPct(win.by[option.aid])+(option.aid!=='none'&&win.by.none!=null?' ('+winDiff(win.by[option.aid],win.by.none)+' so với không trợ)':''),'win');
   // Step path remains available under Xem từng bước; cards show zone and combo badges instead.
   const futurePanel=forecastSummary();trayJobs.push({grid:option.result.final_board,show:f=>futurePanel.update(f)});
-  const runPanel=runMetrics();runJobs.push({grid:option.result.final_board,run:true,show:r=>runPanel.update(r)});
+  const runPanel=runMetrics();if(option.routeRun)runPanel.update(option.routeRun);else runJobs.push({grid:option.result.final_board,run:true,show:r=>runPanel.update(r)});
   if(!v3&&option.result.pattern_v2){
    const v=option.result.pattern_v2;
    if(!option.result.requirements_met)fact('Thiếu',option.result.unmet_requirements.join(', '),'bad');
@@ -2474,7 +2483,7 @@ for(const key of ['mode','assist','deletePiece'])$(key).addEventListener('change
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.52').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.53').catch(()=>{}));
 }
 </script>
 </body></html>

@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.52
+# Bộ giải Xếp Gạch V12.50.53
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.53:** thẻ “Nên chọn” ưu tiên điểm đạt được trong lượt hiện tại; nếu bằng điểm mới so tỷ lệ khay tiếp theo thoáng, sau đó số lượt thoáng dự kiến. Nếu cả ba bằng nhau, ưu tiên trợ ít tốn hơn. Cách tìm bàn của mỗi trợ không đổi.
 
 **V12.50.52 (Noel):** dòng "Dự kiến thả" hiện thêm tổng điểm dự kiến cho tới khi bị chặn. "Nên chọn" không đổi. Giao diện kính mờ với ảnh nền Noel; thẻ theo thứ tự cố định Không trợ, Nhét, Bom, Xóa; nổi bật phương án nên chọn và bấm thẻ để xem từng bước.
 

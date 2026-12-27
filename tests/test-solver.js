@@ -27,9 +27,12 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
  for(const d of real){const board=g(d.board),tray=d.tray.map(t=>P(t.replace(/\|/g,'/'))),a=s.adviseAids(board,tray,'route',all,'accurate',win),o=a.options.find(x=>x.aid===a.recommended);
   if(!o)continue;
   assert.deepEqual(o.result.steps[0].before_board,board);assert.deepEqual(o.result.steps.at(-1).board,o.result.final_board);
-  // keeping the chain is mandatory, and no aid is spent when a free move keeps the chain and the 3 zones
-  if(a.options.some(x=>x.found&&x.keepsChain))assert(o.keepsChain);
-  const free=a.options.find(x=>x.aid==='none');if(free.found&&free.keepsChain&&free.zones===3)assert.equal(a.recommended,'none');
+  // V12.50.53: the representative boards are unchanged, but the recommendation is strictly score first.
+  const found=a.options.filter(x=>x.found);
+  assert.equal(o.points,Math.max(...found.map(x=>x.points)));
+  const tied=found.filter(x=>x.points===o.points);
+  assert(Math.abs(o.result.route.open-Math.max(...tied.map(x=>x.result.route.open)))<1e-9);
+  if(o.routeRun)for(const x of tied.filter(x=>x.routeRun))assert(o.routeRun.turns>=x.routeRun.turns);
   const none=s.adviseAids(board,tray,'route',{single:0,bomb:0,delete:0},'accurate',win);assert.deepEqual(none.options.map(x=>x.aid),['none']);}
  // a very open board leaves over 160,000 boards with an aid
  {const o=s.adviseOption(g(['........','........','........','........','##..##..','###.####','###.####','###.####']),[P('###'),P('#/#/#'),P('##/##')],'route','single','accurate',win);assert(o.found&&o.zones===3);}
@@ -58,8 +61,30 @@ const pieces=[[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0],[2,0],[2,1]],[[0,0],[1,0]]]
   assert.equal(run(['#######.','..#...##','..#.....','###.#.##','..#...#.','..#.....','#######.','.......#']).turns,0);}
  // the finish line comes first
  const d=real.find(x=>x.zones),near=s.adviseAids(g(d.board),d.tray.map(t=>P(t.replace(/\|/g,'/'))),'route',all,'accurate',{...win,score:29995});
- assert.equal(near.recommended,'none');assert(near.reasons[0].startsWith('Đủ điểm'));
+ assert.equal(near.options.find(x=>x.aid===near.recommended).points,Math.max(...near.options.filter(x=>x.found).map(x=>x.points)));assert(near.reasons.some(x=>x.startsWith('Đủ điểm')));
 }
+
+// V12.50.53: explicit recommendation precedence independent of route.value, no-aid shortcut and remaining stock.
+{
+ const g=rows=>rows.map(r=>[...r].map(c=>c==='#'));
+ const a=g(['##.####.','....#.##','....##..','##..#.##','......#.','....###.','...####.','....####']);
+ const b=g(['##.####.','......##','........','#####.##','..#...#.','###.....','###.....','####...#']);
+ const opt=(aid,points,open,grid=a,value=0)=>({aid,points,keepsChain:true,found:true,result:{final_board:grid,route:{tier:0,open,value,wins:false}}});
+ const combine=(options,stock={single:1,bomb:1,delete:1})=>s.adviseCombine(a,options,'route',stock);
+ // More immediate points win even if a cheaper/free board is much more open and has a better old value.
+ const high=combine([opt('none',310,1,a,9000),opt('single',611,.1,b,-1000)]);
+ assert.equal(high.recommended,'single');assert(high.options.every(x=>!x.routeRun));
+ // Points tie: next-tray open probability comes before aid cost and expected turns.
+ assert.equal(combine([opt('none',610,.70,a),opt('bomb',610,.85,b)]).recommended,'bomb');
+ // Both primary metrics tie: actual 200-game openRun estimate breaks the tie.
+ const tie=combine([opt('none',610,.50,b),opt('single',610,.50,a)]);
+ assert.equal(tie.recommended,'single');assert(tie.options[1].routeRun.turns>tie.options[0].routeRun.turns);
+ // Identical boards and metrics: preserve cheaper aid, exclude unavailable and impossible.
+ const identical=combine([opt('single',610,.9),opt('delete',610,.9),opt('none',610,.9),opt('bomb',900,1)],{single:1,bomb:0,delete:1});
+ assert.equal(identical.recommended,'none');assert(identical.options.every(x=>!x.routeRun));
+ assert.equal(combine([{aid:'none',found:false,result:{}}]).recommended,null);
+}
+
 function checkSteps(result,origin){
  assert.equal(result.complete,true);assert.equal(result.steps.filter(x=>x.type==='piece').length,3);
  assert.deepEqual(result.steps[0].before_board,origin);
