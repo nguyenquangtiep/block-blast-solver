@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.63
+# Bộ giải Xếp Gạch V12.50.64
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.64 (New Year’s Eve 2027):** chủ đề giao thừa phương Tây, nền trời đêm và pháo hoa, đồng hồ, bóng bay, confetti vàng bạc; bỏ hoa đào/mai, đèn lồng và lì xì. Engine giữ nguyên V12.50.62.
 
 **V12.50.63 (Tết dương lịch 2027):** nền pháo hoa và cành đào, mai; 120 hoa/cánh hoa (55 trên di động), 8 hình dạng, bay nhiều hướng/tốc độ, dừng khi đang giải; trang trí riêng 4 khung. Giữ nguyên engine V12.50.62.
 

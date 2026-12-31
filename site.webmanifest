@@ -1,13 +1,13 @@
 {
-  "name": "Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.63",
+  "name": "Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.64",
   "short_name": "Xếp Gạch",
   "description": "Bộ giải xếp gạch 8×8 chạy trên điện thoại, không cần server.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#4b2638",
-  "theme_color": "#772739",
+  "background_color": "#172744",
+  "theme_color": "#142747",
   "icons": [
     {
       "src": "./icon-192.png",
