@@ -1,6 +1,8 @@
-# Bộ giải Xếp Gạch V12.50.62
+# Bộ giải Xếp Gạch V12.50.63
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
+
+**V12.50.63 (Tết dương lịch 2027):** nền pháo hoa và cành đào, mai; 120 hoa/cánh hoa (55 trên di động), 8 hình dạng, bay nhiều hướng/tốc độ, dừng khi đang giải; trang trí riêng 4 khung. Giữ nguyên engine V12.50.62.
 
 **V12.50.62:** chỉ còn một nút **Phân tích trợ**, nhanh hơn nhiều so với chế độ Kỹ cũ. Mọi bàn cuối giữ combo đều được xét; bàn nào có trần điểm thấp hơn bàn dẫn đầu thì dừng chơi thử sớm, bàn dẫn đầu vẫn chơi đủ 200 lần. Bộ chia khay nhanh hơn khoảng 4 lần và ra đúng các khay như cũ. Trên máy tính, Nhét và Bom được chia cho nhiều nhân cùng tính. Tiêu chí “Nên chọn” không đổi.
 
