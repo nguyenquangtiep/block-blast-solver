@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.67</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.68</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -851,7 +851,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <div id="confettifall" class="confettiLayer" aria-hidden="true"></div>
 <div id="confettifall-front" class="confettiLayer" aria-hidden="true"></div>
 
-<header><div class="tag">Bản V12.50.67</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
+<header><div class="tag">Bản V12.50.68</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -918,7 +918,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <section class="panel last resultPanel"><h2>4. Lời giải<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.67"></script>
+<script src="./solver-engine.js?v=12.50.68"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1897,7 +1897,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.67',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.68',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -2027,7 +2027,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.67')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.68')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2060,7 +2060,8 @@ function syncChips(){
   chip.disabled=!!option?.disabled;chip.setAttribute('aria-checked',String(select.value===chip.dataset.value));
  }
 }
-// Release: mode and manual assist controls stay hidden; Phân tích trợ uses Về 30k.
+// Release: show the two solver modes as visible choice chips; manual assist stays hidden.
+buildChips('mode',{});
 syncChips();
 $('solveBtn').onclick=()=>runSolver($('assist').value);
 // The photo status line stays hidden except for read errors and scan warnings.
@@ -2546,12 +2547,13 @@ function renderAdvice(advice,host){
 
 $('forecastBoard').onclick=()=>{cancelActiveSolve();game.running=false;currentSolution=null;updateReady();const host=$('result'),note=document.createElement('p');note.className='notice';note.textContent='Dự báo Impossible trên bàn hiện tại, giả định đã đặt hết khay cũ và xóa các đường đầy.';host.replaceChildren(note,forecastPanel(game.board.map(r=>r.slice())));};
 try{if(localStorage.getItem('solver.selectedMode')==='anti-trap')$('mode').value='anti-trap';}catch(e){}
-$('mode').addEventListener('change',()=>{try{localStorage.setItem('solver.selectedMode',$('mode').value);}catch(e){}markStale();});
+syncChips();
+$('mode').addEventListener('change',()=>{try{localStorage.setItem('solver.selectedMode',$('mode').value);}catch(e){}syncChips();markStale();});
 for(const key of ['assist','deletePiece'])$(key).addEventListener('change',markStale);
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.67').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.68').catch(()=>{}));
 }
 </script>
 <script>
