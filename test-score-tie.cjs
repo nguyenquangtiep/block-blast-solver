@@ -3,7 +3,7 @@ const B=['10001101','10001001','10001101','00000101','00000101','00110100','0000
 const P=['#|#|#','###|###|###','###|###|###'].map(s=>s.split('|').flatMap((r,i)=>[...r].flatMap((v,j)=>v==='#'?[[i,j]]:[])));
 const win={score:26079,target:30000,aids:{single:0,bomb:1,delete:1}};
 const rows=['00000000','00000000','00000000','00000001','00000001','00110000','00000010','00000011'];
-const check=(o)=>{assert(o.found);assert.equal(o.points,1121);assert.equal(Math.round((o.points+o.routeRun.points)/100)*100,2500);assert.deepEqual(o.routeRun,{turns:3.595,two:.935,points:1403.53});assert.deepEqual(o.result.final_board.map(r=>r.map(Number).join('')),rows);};
+const check=(o)=>{assert(o.found);assert.equal(o.points,1121);assert.equal(Math.round((o.points+o.routeRun.points)/100)*100,2500);assert.deepEqual(o.routeRun,{turns:3.595,two:.935,points:1403.53,openGames:200,games:200});assert.deepEqual(o.result.final_board.map(r=>r.map(Number).join('')),rows);};
 for(const mode of ['route','anti-trap']){
  const run=s=>S.adviseOption(B,P,mode,'bomb',s,win);
  check(run('accurate'));check(run('exhaustive-total'));check(S.adviseMerge([0,1,2].map(i=>run('part:'+i+':3'))));console.log(mode,'score tie regression PASS');

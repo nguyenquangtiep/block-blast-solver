@@ -1,8 +1,10 @@
-# Bộ giải Xếp Gạch V12.50.70
+# Bộ giải Xếp Gạch V12.50.71
+
+**V12.50.71:** Điểm thả trung bình chỉ chia cho các lần mô phỏng có ít nhất một khay thoáng, giữ chuỗi và đủ 3 vùng. Nếu không có lần thoáng thì điểm thả bằng 0. Số lượt, tỷ lệ thả và tỷ lệ kẹt vẫn tính trên toàn bộ mẫu. Tổng điểm có điều kiện không phải điểm kỳ vọng vô điều kiện.
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
 
-**V12.50.70:** Hai chế độ Mặc định / Chống bẫy, dự báo khay Impossible bằng liệt kê; xem [thông tin và giới hạn](README-ANTITRAP.md).
+**V12.50.71:** Hai chế độ Mặc định / Chống bẫy, dự báo khay Impossible bằng liệt kê; xem [thông tin và giới hạn](README-ANTITRAP.md).
 
 **V12.50.64 (New Year’s Eve 2027):** chủ đề giao thừa phương Tây, nền trời đêm và pháo hoa, đồng hồ, bóng bay, confetti vàng bạc; bỏ hoa đào/mai, đèn lồng và lì xì. Engine giữ nguyên V12.50.62.
 

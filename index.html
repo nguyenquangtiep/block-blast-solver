@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.70</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.71</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -851,7 +851,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <div id="confettifall" class="confettiLayer" aria-hidden="true"></div>
 <div id="confettifall-front" class="confettiLayer" aria-hidden="true"></div>
 
-<header><div class="tag">Bản V12.50.70</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
+<header><div class="tag">Bản V12.50.71</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -918,7 +918,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <section class="panel last resultPanel"><h2>4. Lời giải<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.70"></script>
+<script src="./solver-engine.js?v=12.50.71"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1928,7 +1928,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.70',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.71',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -2058,7 +2058,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.70')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.71')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2197,10 +2197,10 @@ const chanceText=p=>p<.01?'<1%':Math.round(p*100)+'%';
 // V12.50.47 (user): how many turns in a row are likely to stay open after this board, from 200 games played on.
 function runMetrics(){const box=document.createElement('div');box.className='runMetrics';
  box.appendChild(Object.assign(document.createElement('strong'),{textContent:'Dự kiến thả'}));const grid=document.createElement('div');grid.className='runGrid';const values=[];
- for(const [label,help] of [['Lượt','Số lượt thoáng liên tiếp dự kiến'],['Điểm','Điểm dự kiến tới khi bị chặn'],['≥2 lượt','Khả năng thoáng từ 2 lượt trở lên']]){const item=document.createElement('div'),v=Object.assign(document.createElement('b'),{textContent:'…'});item.title=help;item.setAttribute('aria-label',help);item.append(Object.assign(document.createElement('span'),{textContent:label}),v);grid.appendChild(item);values.push(v);}
+ for(const [label,help] of [['Lượt','Số lượt thoáng liên tiếp dự kiến'],['Điểm TB','Điểm trung bình khi khay đầu thoáng; bỏ lần kẹt ngay'],['≥2 lượt','Khả năng thoáng từ 2 lượt trở lên']]){const item=document.createElement('div'),v=Object.assign(document.createElement('b'),{textContent:'…'});item.title=help;item.setAttribute('aria-label',help);item.append(Object.assign(document.createElement('span'),{textContent:label}),v);grid.appendChild(item);values.push(v);}
  box.appendChild(grid);box.setAttribute('aria-live','polite');
  const update=r=>{const n=v=>Number.isFinite(v);const out=r?[n(r.turns)?r.turns.toFixed(1).replace('.',','):'—',n(r.points)?'+'+vi(Math.round(r.points)):'—',n(r.two)?Math.round(Math.max(0,Math.min(1,r.two))*100)+'%':'—']:['—','—','—'];
-  values.forEach((v,i)=>{v.textContent=out[i];v.title=out[i];});if(!r)box.title='Không tính được dự kiến thả.';};return {box,update};}
+  values.forEach((v,i)=>{v.textContent=out[i];v.title=i===1&&r&&Number.isFinite(r.openGames)?out[i]+' · '+r.openGames+'/'+r.games+' mẫu thoáng':out[i];});if(!r)box.title='Không tính được dự kiến thả.';};return {box,update};}
 function releaseZones(result){const labels=[['3×3',!!result.has_3x3],['Ngang 5',!!result.has_horizontal_5],['Dọc 5',!!result.has_vertical_5]],n=labels.filter(x=>x[1]).length;
  const box=document.createElement('div');box.className='releaseZones'+(n===3?' all':'');box.appendChild(Object.assign(document.createElement('strong'),{textContent:n===3?'✓ ĐỦ 3/3 VÙNG':`✕ THIẾU VÙNG · ${n}/3`}));
  const list=document.createElement('div');list.className='releaseZoneList';for(const [label,ok] of labels)list.appendChild(Object.assign(document.createElement('span'),{className:ok?'present':'missing',textContent:(ok?'✓ ':'✕ ')+label}));box.appendChild(list);return box;}
@@ -2510,7 +2510,7 @@ function renderAdvice(advice,host){
   const pts=document.createElement('div');pts.className='advicePoints';
   pts.textContent=option.points.toLocaleString('vi-VN')+' điểm';
   pts.appendChild(Object.assign(document.createElement('span'),{className:'releaseCombo'+(option.keepsChain?'':' lost'),textContent:option.keepsChain?'✓ Giữ combo':'✕ Chưa giữ combo'}));
-  info.appendChild(pts);if(['route','anti-trap'].includes(advice.mode)&&Number.isFinite(option.totalExpected)){const total=Object.assign(document.createElement('div'),{className:'adviceTotal',textContent:'Tổng ~'+vi(option.totalHundreds)+' điểm'});total.title=vi(option.points)+' điểm hiện tại + '+vi(option.expectedPoints)+' điểm thả dự kiến = '+vi(option.totalExpected)+'; làm tròn hàng trăm: '+vi(option.totalHundreds);total.dataset.total=String(option.totalExpected);total.dataset.rounded=String(option.totalHundreds);info.appendChild(total);}if(option.result.route?.search){const q=option.result.route.search;const note=Object.assign(document.createElement('div'),{className:'adviceSearchNote',textContent:q.limited?'Đã chấm '+vi(q.eligible)+' bàn · chơi thử '+vi(q.played)+' bàn tốt nhất':'✓ Đã xét đủ '+vi(q.eligible)+' bàn'});note.title=q.limited?'Bàn rất trống: quá nhiều bàn cuối gần như tốt ngang nhau. Mọi bàn đều được chấm nhanh, rồi chỉ chơi thử các bàn tốt nhất.':'Bàn có trần điểm thấp hơn bàn dẫn đầu được dừng sớm; '+vi(q.simulated)+' bàn chơi thử đủ 200 lần.';info.appendChild(note);}const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
+  info.appendChild(pts);if(['route','anti-trap'].includes(advice.mode)&&Number.isFinite(option.totalExpected)){const total=Object.assign(document.createElement('div'),{className:'adviceTotal',textContent:'Tổng ~'+vi(option.totalHundreds)+' điểm'});total.title=vi(option.points)+' điểm hiện tại + '+vi(option.expectedPoints)+' điểm thả TB (chỉ lượt thoáng) = '+vi(option.totalExpected)+'; làm tròn hàng trăm: '+vi(option.totalHundreds);total.dataset.total=String(option.totalExpected);total.dataset.rounded=String(option.totalHundreds);info.appendChild(total);}if(option.result.route?.search){const q=option.result.route.search;const note=Object.assign(document.createElement('div'),{className:'adviceSearchNote',textContent:q.limited?'Đã chấm '+vi(q.eligible)+' bàn · chơi thử '+vi(q.played)+' bàn tốt nhất':'✓ Đã xét đủ '+vi(q.eligible)+' bàn'});note.title=q.limited?'Bàn rất trống: quá nhiều bàn cuối gần như tốt ngang nhau. Mọi bàn đều được chấm nhanh, rồi chỉ chơi thử các bàn tốt nhất.':'Các bàn ít triển vọng dừng sớm theo điểm trung bình có điều kiện; '+vi(q.simulated)+' bàn chơi thử đủ 200 lần.';info.appendChild(note);}const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
   if(advice.mode==='anti-trap'&&option.result.route?.anti){const a=option.result.route.anti,q=option.result.route.search,p=v=>Math.round(v*100)+'%';const line=document.createElement('p');line.className='adviceNote';line.textContent=(a.exact?'':'≈ ')+'Thoáng '+p(a.open)+' · Cắt/không đặt '+p(a.hard)+(q.antiDirect?' · Đạt mục tiêu':q.antiChecked<q.eligible?' · Đã xét '+vi(q.antiChecked)+'/'+vi(q.eligible)+' bàn':q.limited?' · Tổng điểm ước lượng':'');line.title='Dự báo có điều kiện Impossible, không phải tỉ lệ thật của tài khoản.';info.appendChild(line);}
   if(option.result.pattern_fallback)info.appendChild(Object.assign(document.createElement('p'),{
    className:'adviceNote',textContent:'Quá nhiều phương án. Lựa chọn này dùng Ưu tiên điểm.'}));
@@ -2584,7 +2584,7 @@ for(const key of ['assist','deletePiece'])$(key).addEventListener('change',markS
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.70').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.71').catch(()=>{}));
 }
 </script>
 <script>

@@ -1,6 +1,6 @@
 /* Keep the static app usable after first successful online load. */
-const CACHE='block-puzzle-solver-v12-50-70-antitrap';
-const ASSETS=['./','./index.html','./solver-engine.js?v=12.50.70','./solver-worker.js?v=12.50.70','./site.webmanifest','./icon-192.png','./icon-512.png','./newyear-midnight.svg'];
+const CACHE='block-puzzle-solver-v12-50-71-antitrap';
+const ASSETS=['./','./index.html','./solver-engine.js?v=12.50.71','./solver-worker.js?v=12.50.71','./site.webmanifest','./icon-192.png','./icon-512.png','./newyear-midnight.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
