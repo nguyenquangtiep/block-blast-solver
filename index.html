@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.68</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.69</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -851,7 +851,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <div id="confettifall" class="confettiLayer" aria-hidden="true"></div>
 <div id="confettifall-front" class="confettiLayer" aria-hidden="true"></div>
 
-<header><div class="tag">Bản V12.50.68</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
+<header><div class="tag">Bản V12.50.69</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -918,7 +918,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <section class="panel last resultPanel"><h2>4. Lời giải<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.68"></script>
+<script src="./solver-engine.js?v=12.50.69"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1079,7 +1079,7 @@ function setPhoto(file){
   game.board=Array.from({length:8},()=>Array(8).fill(false));resetPieceInputs();
   picture.width=Math.min(1100,image.naturalWidth);
   picture.height=Math.round(image.naturalHeight*picture.width/image.naturalWidth);
-  loadRegions();game.select=null;game.first=null;
+  loadRegions();game.manualRegions={};game.select=null;game.first=null;
   updateButtons();drawImage();drawBoard();markStale();drawPieces();drawEditor();
   $('photoNote').textContent='Đã tải ảnh. Chọn Bàn 8×8 hoặc Vùng 3 khối để chỉnh hai góc của vùng đó, rồi bấm Đọc ảnh.';
  };
@@ -1098,11 +1098,11 @@ for(const b of regionButtons)b.addEventListener('click',()=>{if(!game.screenshot
  game.select=b.dataset.region;game.first=null;updateButtons();drawImage();$('photoNote').textContent=game.select==='tray'?'Chạm góc trên trái và góc dưới phải của cả hàng ba khối. Bao cả các vị trí trống và chừa chút viền nền.':'Chạm góc trên trái và góc dưới phải của bàn 8×8.';});
 picture.addEventListener('click',e=>{if(!game.select||!game.screenshot)return;const rect=picture.getBoundingClientRect(),x=(e.clientX-rect.left)*picture.width/rect.width,y=(e.clientY-rect.top)*picture.height/rect.height;
  if(!game.first){game.first={x,y};drawImage();return;}let a=game.first,b={x,y};let xx=Math.min(a.x,b.x),yy=Math.min(a.y,b.y),ww=Math.abs(a.x-b.x),hh=Math.abs(a.y-b.y);if(ww<10||hh<10){game.first=null;alert('Vùng quá nhỏ, hãy chọn lại.');return;}
- game.regions[game.select]={x:xx/picture.width,y:yy/picture.height,w:ww/picture.width,h:hh/picture.height};
+ game.regions[game.select]={x:xx/picture.width,y:yy/picture.height,w:ww/picture.width,h:hh/picture.height};(game.manualRegions||(game.manualRegions={}))[game.select]=true;
  if(game.select==='tray'){game.pieceRegions=null;game.scanPitch=[null,null,null];}
  game.select=null;game.first=null;saveRegions();updateButtons();drawImage();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawPieces();drawEditor();$('photoNote').textContent='Đã lưu vùng. Đánh dấu tiếp vùng khác hoặc nhấn Đọc ảnh.';
 });
-$('resetCal').onclick=()=>{if(!game.screenshot)return;game.regions=defaultRegions();game.pieceRegions=null;game.scanPitch=[null,null,null];saveRegions();game.select=null;game.first=null;updateButtons();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawImage();drawPieces();drawEditor();};
+$('resetCal').onclick=()=>{if(!game.screenshot)return;game.regions=defaultRegions();game.manualRegions={};game.pieceRegions=null;game.scanPitch=[null,null,null];saveRegions();game.select=null;game.first=null;updateButtons();game.verified=[false,false,false];game.manualPoints=[[],[],[]];game.cropMode=null;markStale();drawImage();drawPieces();drawEditor();};
 
 function rgbaAt(x,y,data,w,h){x=Math.max(0,Math.min(w-1,Math.floor(x)));y=Math.max(0,Math.min(h-1,Math.floor(y)));let p=(y*w+x)*4;return [data[p],data[p+1],data[p+2]]}
 function samplePatch(imageData,x,y,rr){const {width,height,data}=imageData;let nr=0,R=0,G=0,B=0;const step=Math.max(1,Math.floor(rr/4));for(let dy=-rr;dy<=rr;dy+=step)for(let dx=-rr;dx<=rr;dx+=step){let [r,g,b]=rgbaAt(x+dx,y+dy,data,width,height);R+=r;G+=g;B+=b;nr++}return [R/nr,G/nr,B/nr];}
@@ -1152,6 +1152,37 @@ function readScore(imageData){
  if(worst>8||digits[0]==='0')return null;
  return {score:Number(digits),error:worst};
 }
+function detectGameRegions(imageData){
+ const W=imageData.width,H=imageData.height,pix=imageData.data;
+ if(W<280||H<W*1.45)return null;
+ const isGreen=(r,g,b)=>g>=100&&g-r>=22&&g-b>=15;
+ const isTray=(r,g,b)=>b>=92&&b<=190&&g>=60&&g-r>=8&&b-g>=12;
+ const step=Math.max(2,Math.round(W/180)), left=Math.round(W*.065),right=Math.round(W*.935);
+ const test=(x,y,fn)=>{const k=(y*W+x)*4;return fn(pix[k],pix[k+1],pix[k+2])};
+ const fracRow=(y,fn)=>{let n=0,on=0;for(let x=left;x<right;x+=step){n++;if(test(x,y,fn))on++;}return on/n;};
+ const bands=(y0,y1,fn,threshold)=>{let groups=[],start=null,sum=0,count=0,peak=0;const finish=y=>{if(start!==null){if(y-start<=W*.035)groups.push({y:Math.round(sum/count),peak});start=null;sum=0;count=0;peak=0;}};
+  for(let y=Math.max(1,Math.round(y0));y<Math.min(H-1,Math.round(y1));y++){const f=fracRow(y,fn);if(f>=threshold){if(start===null)start=y;sum+=y*f;count+=f;peak=Math.max(peak,f);}else finish(y);}finish(Math.min(H-1,Math.round(y1)));return groups;};
+ const tops=bands(H*.18,H*.40,isGreen,.62), bottoms=bands(H*.42,H*.81,isGreen,.84);
+ const bestEdge=(from,to,y0,y1)=>{let best=0,positions=[];for(let x=Math.round(from);x<=Math.round(to);x++){let n=0,on=0;for(let y=y0+Math.round(W*.06);y<y1-Math.round(W*.02);y+=step){n++;if(test(x,y,isGreen))on++;}const f=n?on/n:0;if(f>best+1e-9){best=f;positions=[x];}else if(Math.abs(f-best)<1e-9)positions.push(x);}return{coord:positions[Math.floor(positions.length/2)],score:best};};
+ let best=null;
+ for(const t of tops)for(const b of bottoms){const h=b.y-t.y;if(h<W*.82||h>W*.99)continue;
+  const l=bestEdge(W*.012,W*.09,t.y,b.y),r=bestEdge(W*.91,W*.988,t.y,b.y),w=r.coord-l.coord;
+  if(l.score<.72||r.score<.65||Math.abs(w-h)>W*.035)continue;
+  const rank=t.peak+b.peak+l.score+r.score-4*Math.abs(w-h)/W;
+  if(!best||rank>best.rank)best={t:t.y,b:b.y,l:l.coord,r:r.coord,rank};
+ }
+ if(!best)return null;
+ const {t,b,l,r}=best;
+ const board={x:l/W,y:t/H,w:(r-l)/W,h:(b-t)/H};
+ const trayTops=bands(b+W*.006,b+W*.065,isTray,.78);
+ let bestTray=null;
+ for(const top of trayTops){for(const bottom of bands(top.y+W*.20,top.y+W*.34,isTray,.78)){
+  const score=top.peak+bottom.peak-.8*Math.abs((bottom.y-top.y)/W-.27);
+  if(!bestTray||score>bestTray.score)bestTray={top:top.y,bottom:bottom.y,score};
+ }}
+ return {board,tray:bestTray?{x:l/W,y:bestTray.top/H,w:(r-l)/W,h:(bestTray.bottom-bestTray.top)/H}:null};
+}
+
 function scanBoard(imageData){const roi=imgRect(game.regions.board);let scores=[],arr=[];for(let r=0;r<8;r++){arr[r]=[];for(let c=0;c<8;c++){
  const x=roi.x+(c+.5)*roi.w/8,y=roi.y+(r+.5)*roi.h/8, rr=Math.max(2,Math.floor(Math.min(roi.w,roi.h)/8*.12));let score=feature(samplePatch(imageData,x,y,rr));scores.push(score);arr[r][c]=score;
  }}let low=Math.min(...scores),hi=Math.max(...scores);if(hi-low<25)throw Error('Màu ô có/không có gạch quá giống nhau. Hãy chọn đúng 4 góc của bàn rồi đọc lại.');
@@ -1424,7 +1455,7 @@ function scanPiece(imageData,region,selectedColor=null){
          size:[rows,cols],count:n};
 }
 $('scanBtn').onclick=()=>{if(!game.screenshot){alert('Bạn cần chọn ảnh hoặc dán Ctrl+V trước.');return}if(game.select){alert('Bạn đang chọn vùng: hãy nhấn đủ 2 góc trước.');return}if(game.edited.some(Boolean)&&!confirm('Đọc ảnh lại sẽ ghi đè những khối bạn đã sửa tay. Bạn có chắc muốn tiếp tục?'))return;
- const clean=document.createElement('canvas');clean.width=picture.width;clean.height=picture.height;const cleanCtx=clean.getContext('2d',{willReadFrequently:true});cleanCtx.drawImage(game.screenshot,0,0,clean.width,clean.height);const pixels=cleanCtx.getImageData(0,0,clean.width,clean.height);let info=[];try{const b=scanBoard(pixels);info.push('Đã đọc bàn (màu tối '+b.low+', màu sáng '+b.high+').')}catch(e){info.push('Bàn: '+e.message)}
+ const clean=document.createElement('canvas');clean.width=picture.width;clean.height=picture.height;const cleanCtx=clean.getContext('2d',{willReadFrequently:true});cleanCtx.drawImage(game.screenshot,0,0,clean.width,clean.height);const pixels=cleanCtx.getImageData(0,0,clean.width,clean.height);let info=[];try{const detected=detectGameRegions(pixels);if(detected){for(const key of ["board","tray"])if(detected[key]&&!game.manualRegions?.[key])game.regions[key]=detected[key];drawImage();}}catch(e){}try{const b=scanBoard(pixels);info.push('Đã đọc bàn (màu tối '+b.low+', màu sáng '+b.high+').')}catch(e){info.push('Bàn: '+e.message)}
  try{const sc=readScore(pixels);setScoreFromPhoto(sc);if(sc)info.push('Điểm: '+sc.score.toLocaleString('vi-VN')+'.');}catch(e){setScoreFromPhoto(null);}
  try{game.pieceRegions=splitTrayRegions(pixels,game.regions.tray);}
  catch(error){
@@ -1897,7 +1928,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.68',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.69',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -2027,7 +2058,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.68')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.69')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2553,7 +2584,7 @@ for(const key of ['assist','deletePiece'])$(key).addEventListener('change',markS
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.68').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.69').catch(()=>{}));
 }
 </script>
 <script>

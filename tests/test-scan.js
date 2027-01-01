@@ -96,3 +96,31 @@ context.saveRegions();
 assert.ok(saved.has('blockPuzzleSolverTrayRegions'));
 
 console.log('TRAY SCAN TESTS PASS — uneven positions, merged cells, tray borders, mixed colors, empty slots and saved calibration');
+const regressionRows=["01011111","11011111","11101111","10100010","10101110","11110000","00000000","11100000"];
+const regressionTray=["010/111","111/111/111","111/100/100"];
+const S=require('../solver-engine');
+function checkOffsetScan(W,H){
+ picture.width=W;picture.height=H;
+ const scale=W/859,rect=(a)=>a.map(v=>Math.round(v*scale));
+ const img={width:W,height:H,data:new Uint8ClampedArray(W*H*4)};
+ const fill=(x0,y0,x1,y1,color)=>{for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++)img.data.set(color,(y*W+x)*4)};
+ const box=(coords,color)=>fill(...rect(coords),color);
+ box([0,0,859,1908],[17,45,82,255]);
+ box([24,500,835,1310],[100,209,140,255]);
+ box([30,507,828,1303],[19,55,52,255]);
+ for(let r=0;r<8;r++)for(let col=0;col<8;col++)if(regressionRows[r][col]==='1')box([32+col*99.5,509+r*99.5,126+col*99.5,603+r*99.5],[229,160,25,255]);
+ box([634,148,840,545],[135,30,20,255]); // top edge partly covered
+ box([22,1322,836,1548],[67,97,133,255]);
+ box([29,1328,829,1541],[10,25,53,255]);
+ regressionTray.forEach((p,i)=>{const rows=p.split('/'),pitch=46,x=136+i*278-rows[0].length*pitch/2,y=1436-rows.length*pitch/2;rows.forEach((row,r)=>[...row].forEach((v,c)=>{if(v==='1')box([x+c*pitch,y+r*pitch,x+c*pitch+43,y+r*pitch+43],[[233,183,33,255],[230,45,118,255],[243,123,39,255]][i]);}));});
+ context.game={board:Array.from({length:8},()=>Array(8).fill(false)),regions:{}};context.drawBoard=()=>{};
+ const found=context.detectGameRegions(img);assert(found?.board&&found?.tray,'Detect displaced board and tray');
+ context.game.regions=found;context.scanBoard(img);
+ const observed=context.game.board.map(row=>row.map(Number).join(''));assert.deepEqual(JSON.parse(JSON.stringify(observed)),regressionRows);
+ const actual=Array.from(context.splitTrayRegions(img,found.tray),region=>context.scanPiece(img,region).shape.map(r=>r.map(Number).join('')).join('/'));
+ assert.deepEqual(actual,regressionTray);
+ const p=actual.map(s=>s.split('/').flatMap((r,i)=>[...r].flatMap((v,j)=>v==='1'?[[i,j]]:[]))),b=regressionRows.map(r=>[...r].map(v=>v==='1'));
+ for(const m of ['route','anti-trap']){const o=S.adviseOption(b,p,m,'none','accurate',{score:19884,target:30000,aids:{single:3,bomb:3,delete:3}});assert(o.found);assert.equal(o.points,918);}
+}
+checkOffsetScan(859,1908);checkOffsetScan(720,1600);
+console.log('OFFSET REGRESSION PASS - 19884 board, exact 3 shapes, both modes 918 points');
