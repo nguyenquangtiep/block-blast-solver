@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.71';
+const VERSION='12.50.72';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3168,7 +3168,7 @@ const ROUTE={aid:3000,next:4}; // worth of an open next tray, and how many moves
 // How long the game keeps giving open trays from an end board: play on without aids, trays drawn with the
 // dealer's chances, until a tray cannot clear a line and keep the 3 zones. Points average only runs with a successful first tray.
 // Information only: adding these points to the pick won 58% vs 67% of 72 simulated games (2026-12-26).
-function openRunner(L,H,cap=10,memo=null){
+function openRunner(L,H,cap=10,memo=null,conditional=false){
  const D=trayDealer(),deals=memo?.deals||new Map(),moves=memo?.moves||new Map();let s=(Math.imul(L,0x9E3779B1)^Math.imul(H,0x85EBCA77))>>>0;
  const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  const deal=(lo,hi)=>{const k=lo+','+hi;let v=deals.get(k);if(!v){let c=0;v=[...D.dist(lo,hi,8).M].map(([key,q])=>[key,c+=q]);if(deals.size>70000)deals.clear();deals.set(k,v);}const u=rnd()*v[v.length-1][1];return(v.find(x=>x[1]>=u)||v[v.length-1])[0];};
@@ -3180,10 +3180,10 @@ function openRunner(L,H,cap=10,memo=null){
  const run={games:0,openGames:0,turns:0,two:0,points:0,squares:0,
   // Play on to `games` in total. Stopping and going on later gives the same figures as one long run.
   to(games){for(;run.games<games;run.games++){let lo=L,hi=H,n=0,p=0;while(n<cap){const f=move(lo,hi,deal(lo,hi));if(!f)break;n++;p+=f[2];lo=f[0];hi=f[1];}run.turns+=n;run.points+=p;run.squares+=p*p;if(n>0)run.openGames++;if(n>=2)run.two++;}return run;},
-  result:()=>({turns:run.turns/run.games,two:run.two/run.games,points:run.openGames?run.points/run.openGames:0,openGames:run.openGames,games:run.games})};
+  result:()=>({turns:run.turns/run.games,two:run.two/run.games,points:conditional?(run.openGames?run.points/run.openGames:0):run.points/run.games,...(conditional?{openGames:run.openGames,games:run.games}:{})})};
  return run;
 }
-function openRun(grid,games=200,cap=10,memo=null){const m=maskFromGrid(grid);return openRunner(m.lo|0,m.hi|0,cap,memo).to(games).result();}
+function openRun(grid,games=200,cap=10,memo=null,mode="route"){const m=maskFromGrid(grid);return openRunner(m.lo|0,m.hi|0,cap,memo,mode==="anti-trap").to(games).result();}
 // V12.50.55 all-board search. All eligible distinct boards get a predicted continuation score.
 // The offline model was calibrated against openRun on 130 stratified boards, input-board grouped split.
 // The model is an estimate, never a proof of a global optimum. Equal score bands each get finalists.
@@ -3260,9 +3260,37 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  const totalOf=x=>boardTotal(x.b.score,x.forecast),chanceOf=x=>x.anti?x.anti.open:x.open??(x.open=D.openChance(x.lo,x.hi));
  const better=(a,b)=>totalOf(b)-totalOf(a)||compareOpen(chanceOf(a),chanceOf(b))||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score||a.order-b.order;
  let pick=null;
- const play=(x,games)=>{if(!x.run){x.run=openRunner(x.lo,x.hi,10,memo);stats.played++;}x.run.to(games);};
+ const play=(x,games)=>{if(!x.run){x.run=openRunner(x.lo,x.hi,10,memo,anti);stats.played++;}x.run.to(games);};
  const full=x=>{play(x,200);x.forecast=x.run.result();stats.simulated++;if(!pick||better(x,pick)<0)pick=x;};
  if(reference){for(const x of boards){full(x);if(stats.simulated%20===0)notify(stats.simulated);}stats.estimated=eligible;}
+ else if(!anti){
+  // Ceilings, loosest first: quick forecast, exact chance that the next tray stays open, then the games played so far.
+  for(const x of boards){const f=fastFuture(D,x.lo,x.hi);x.pred=x.b.score+f;x.top=x.b.score+(f<RACE.low?RACE.lowTop:f+RACE.predTop);stats.estimated++;}
+  const ceiling=(x,floor)=>{const p=x.anti?x.anti.open:D.nextOpen(x.lo,x.hi,floor);x.top=Math.min(x.top,x.b.score+(p>0?RACE.openTop*p+RACE.openAdd:0));x.chance=p;x.near=x.b.score+RACE.openMean*p;return x;};
+  // Later points follow the exact chance closely (about 1,000 x chance). Games played so far are weighed against that.
+  const reach=x=>{const r=x.run,n=r.games,m=r.points/n,s0=(RACE.sdAdd+RACE.sdOpen*x.chance)**2,
+    v=(Math.max(0,r.squares-n*m*m)+RACE.prior*RACE.sd*RACE.sd)/(n+RACE.prior-1),vn=v*(1/n-1/200)+1,mean=(RACE.openMean*x.chance/s0+m/vn)/(1/s0+1/vn);
+   return hundreds(Math.min(x.top,x.b.score+mean+RACE.z*Math.sqrt(1/(1/s0+1/vn))));};
+  let live=[...boards].sort((x,y)=>y.pred-x.pred||y.b.score-x.b.score||x.order-y.order);
+  // The leader comes from the best quick forecasts, checked with the exact chance.
+  for(const x of live.slice(0,RACE.scout).map(x=>ceiling(x)).sort((x,y)=>y.near-x.near).slice(0,RACE.lead))full(x);
+  const wanted=()=>totalOf(pick),limit=order>20000||boardGrid.flat().filter(Boolean).length<=RACE.empty?RACE.emptyLimit:RACE.limit;
+  live=live.filter(x=>!x.forecast&&hundreds(x.top)>=wanted());stats.quick=live.length;
+  if(live.length>limit.check){live.length=limit.check;stats.limited=true;}
+  let seen=0;const kept2=[],out=eligible-live.length;notify(out);
+  for(const x of live){ceiling(x,(wanted()-50-x.b.score-RACE.openAdd)/RACE.openTop);if(hundreds(x.top)>=wanted())kept2.push(x);if(++seen%50===0)notify(out+seen-kept2.length);}
+  live=kept2.sort((x,y)=>y.near-x.near);stats.checked=live.length;
+  if(live.length>limit.race){live.length=limit.race;stats.limited=true;}
+  const mean=x=>x.b.score+x.run.points/x.run.games;
+  for(const games of RACE.rounds){
+   const next=[];let i=0;notify(eligible-live.length);
+   for(const x of live){i++;if(memo.work>limit.work){stats.limited=true;break;}if(hundreds(x.top)<wanted())continue;play(x,games);if(reach(x)>=wanted())next.push(x);if(i%10===0)notify(eligible-live.length+i-next.length);}
+   live=(stats.limited&&memo.work>limit.work?live.filter(x=>x.run&&reach(x)>=wanted()):next).sort((x,y)=>mean(y)-mean(x));
+   if(memo.work>limit.work){live.length=Math.min(live.length,2);break;}
+   if(live.length&&live[0].b.score+live[0].run.points/games>=wanted()-50){full(live[0]);live=live.slice(1).filter(x=>reach(x)>=wanted());}
+  }
+  for(const x of live)if(reach(x)>=wanted())full(x);
+ }
  else{
   // Conditional continuation score: first-tray failures are excluded from the
   // points denominator. Keep risk metrics separate from conditional points.
@@ -3337,7 +3365,7 @@ function routeCombine(options,mode='route'){
  const valid=r=>r&&Number.isFinite(r.points)&&Number.isFinite(r.turns);
  for(const o of found)if(valid(o.routeRun))runs.set(key(o),o.routeRun);
  for(const o of found){
-  const k=key(o);if(!valid(o.routeRun)){if(!runs.has(k))runs.set(k,openRun(o.result.final_board));o.routeRun=runs.get(k);}
+  const k=key(o);if(!valid(o.routeRun)){if(!runs.has(k))runs.set(k,openRun(o.result.final_board,200,10,null,mode));o.routeRun=runs.get(k);}
   o.expectedPoints=Math.round(o.routeRun.points);
   o.totalExpected=o.points+o.expectedPoints;
   o.totalHundreds=Math.round(o.totalExpected/100)*100;

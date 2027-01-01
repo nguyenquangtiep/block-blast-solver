@@ -20,7 +20,7 @@ const check=(name,b,p,aid)=>{
 const jobs=[
  // 1,418 Nhét boards: a 300-point move wins on total (V55 missed it)
  ()=>{const o=check('1418 nhét',B(['10001101','00001110','01111110','00000000','10001110','11111110','11100001','11100000'],'1'),['##','###|.#.|.#.','#.|##'].map(P),'single');
-  assert.equal(o.points,611);assert.equal(o.routeRun.points,1617);assert.equal(o.result.route.value,2200);},
+  assert.equal(o.points,311);assert.deepEqual(o.routeRun,{turns:1.71,two:0.52,points:1145.98});},
  ...[[0,'single'],[4,'single'],[0,'none'],[2,'delete'],[0,'bomb'],[6,'single']].map(([i,aid])=>()=>{const d=cases[i];check('turn '+i+' '+aid,B(d.board),d.tray.map(P),aid);})];
 jobs.forEach((job,i)=>{if(i%shards===shard)job();});
 console.log('ALL BOARDS PASS');
