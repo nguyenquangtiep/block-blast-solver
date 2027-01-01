@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),S=require('./solver-engine.js'),fs=require('fs');
 const g=['01111001','00111110','01111110','01101010','11101110','10101000','10100011','01000001'].map(r=>[...r].map(v=>v==='1'));
-const f=S.trayForecast(g);assert.equal(S.version,'12.50.69');assert.equal(f.exact,true);assert.equal(f.method,'lietke');assert.equal(f.total,2);
+const f=S.trayForecast(g);assert.equal(S.version,'12.50.70');assert.equal(f.exact,true);assert.equal(f.method,'lietke');assert.equal(f.total,2);
 assert.deepEqual(f.trays.map(t=>t.pieces.slice().sort().join('/')).sort(),['###|..#|..#/ #.|##/#|#|#'.replace('/ ','/'),'##|.#|##/#.|#.|##/#|#|#'].sort());
 assert(f.trays.every(t=>Math.abs(t.chance-.5)<1e-9));assert.equal(f.difficulty,'Impossible');assert.equal(f.excluded.length,44);
 console.log('Example: 2 exact conditional trays, 50/50');

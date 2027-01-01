@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.69';
+const VERSION='12.50.70';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3202,6 +3202,8 @@ const RACE={low:50,lowTop:650,predTop:2400,openTop:2300,openAdd:250,openMean:100
  // Small limit: at most 12 blocks before the move, or over 20,000 end boards.
  empty:12,limit:{check:3000,race:600,work:16000},emptyLimit:{check:1500,race:300,work:8000}};
 const boardTotal=(points,run)=>Math.round((points+Math.round(run.points))/100)*100;
+// Probabilities are sums of fractional weights; differences below numerical precision are ties.
+const compareOpen=(a,b)=>Math.round(b*1e9)-Math.round(a*1e9);
 // search: 'accurate' = the race; 'exhaustive-total' = 200 games for every board (slow, reference for the tests);
 // 'part:i:n' = the race over every n-th board, to share one aid between workers (join the results with adviseMerge).
 // Anti-trap is deliberately a separate mode. Detailed Impossible support
@@ -3256,7 +3258,7 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
 
  const memo={deals:new Map(),moves:new Map(),work:0},hundreds=v=>Math.round(v/100)*100;
  const totalOf=x=>boardTotal(x.b.score,x.forecast),chanceOf=x=>x.anti?x.anti.open:x.open??(x.open=D.openChance(x.lo,x.hi));
- const better=(a,b)=>totalOf(b)-totalOf(a)||chanceOf(b)-chanceOf(a)||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score||a.order-b.order;
+ const better=(a,b)=>totalOf(b)-totalOf(a)||compareOpen(chanceOf(a),chanceOf(b))||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score||a.order-b.order;
  let pick=null;
  const play=(x,games)=>{if(!x.run){x.run=openRunner(x.lo,x.hi,10,memo);stats.played++;}x.run.to(games);};
  const full=x=>{play(x,200);x.forecast=x.run.result();stats.simulated++;if(!pick||better(x,pick)<0)pick=x;};
@@ -3313,7 +3315,7 @@ function routeSolve(boardGrid,rawPieces,aid,win,deleteChoice,progress,search,mod
 function adviseMerge(list){
  const found=list.filter(o=>o.found);if(!found.length)return list[0];
  const R=o=>o.result.route,T=o=>boardTotal(o.points,o.routeRun);
- const best=[...found].sort((a,b)=>(R(a).anti&&R(b).anti?(Number(R(b).wins)-Number(R(a).wins)||(R(a).wins&&R(b).wins?b.points-a.points:0)||antiCompare(R(a).anti,R(b).anti)):0)||T(b)-T(a)||R(b).open-R(a).open||b.routeRun.turns-a.routeRun.turns||b.points-a.points||R(a).order-R(b).order)[0];
+ const best=[...found].sort((a,b)=>(R(a).anti&&R(b).anti?(Number(R(b).wins)-Number(R(a).wins)||(R(a).wins&&R(b).wins?b.points-a.points:0)||antiCompare(R(a).anti,R(b).anti)):0)||T(b)-T(a)||compareOpen(R(a).open,R(b).open)||b.routeRun.turns-a.routeRun.turns||b.points-a.points||R(a).order-R(b).order)[0];
  const sum=k=>found.reduce((n,o)=>n+R(o).search[k],0);
  R(best).search={...R(best).search,limited:found.some(o=>R(o).search.limited),eligible:sum('eligible'),estimated:sum('estimated'),played:sum('played'),simulated:sum('simulated'),...(R(best).anti?{antiChecked:sum('antiChecked'),antiRanked:sum('antiRanked')}:{})};
  return best;
@@ -3341,7 +3343,7 @@ function routeCombine(options,mode='route'){
  const safe=o=>!!o&&o.keepsChain&&(o.zones===3||o.zones==null&&R(o).tier===0)&&chance(o)>=MIN_OPEN-1e-9&&(mode!=='anti-trap'||R(o).anti?.exact&&R(o).anti.hard<=1e-8);
  const recoverable=o=>!!o&&o.keepsChain&&rescue(o)>=MIN_RESCUE-1e-9;
  const playable=o=>safe(o)||recoverable(o);
- const rank=(a,b)=>(mode==="anti-trap"&&R(a).anti&&R(b).anti?antiCompare(R(a).anti,R(b).anti):0)||b.totalHundreds-a.totalHundreds||chance(b)-chance(a)||b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid];
+ const rank=(a,b)=>(mode==="anti-trap"&&R(a).anti&&R(b).anti?antiCompare(R(a).anti,R(b).anti):0)||b.totalHundreds-a.totalHundreds||compareOpen(chance(a),chance(b))||b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid];
  const best=l=>[...l].sort(rank)[0];
  const none=found.find(o=>o.aid==='none'),del=found.find(o=>o.aid==='delete');
  const chain=found.filter(o=>o.keepsChain),pool=chain.length?chain:found;
