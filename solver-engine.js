@@ -4,7 +4,7 @@
    Combo carries across turns and is lost only when a whole turn clears no line. */
 (function blockSolverEngine(root) {
 'use strict';
-const VERSION='12.50.72';
+const VERSION='12.50.74';
 // Isolate the original release, including in offline Blob workers.
 const classic106=(()=>{
  const module={exports:{}},self={};
@@ -3206,7 +3206,7 @@ const boardTotal=(points,run)=>Math.round((points+Math.round(run.points))/100)*1
 const compareOpen=(a,b)=>Math.round(b*1e9)-Math.round(a*1e9);
 // search: 'accurate' = the race; 'exhaustive-total' = 200 games for every board (slow, reference for the tests);
 // 'part:i:n' = the race over every n-th board, to share one aid between workers (join the results with adviseMerge).
-// Anti-trap is deliberately a separate mode. Detailed Impossible support
+// Both modes share anti-trap ranking. Detailed Impossible support
 // is computed per candidate; 5-percentage-point risk bands preserve score ties.
 const ANTI_LIMIT=3000;
 function antiRisk(D,lo,hi){
@@ -3231,9 +3231,9 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
   order++;
  }
  if(!boards.length)return null;
- const eligible=boards.length,anti=mode==='anti-trap',stats={paths,eligible,estimated:0,played:0,simulated:0,exactAll:reference,limited:false};
+ const eligible=boards.length,conditional=mode==='anti-trap',stats={paths,eligible,estimated:0,played:0,simulated:0,exactAll:reference,limited:false};
  const notify=done=>{if(progress)progress({eligible,done});};
- if(anti){
+ {
   const need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
   const direct=boards.filter(x=>x.b.score>=need);
   // If the goal can be reached immediately, preserve all higher score choices,
@@ -3260,42 +3260,14 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  const totalOf=x=>boardTotal(x.b.score,x.forecast),chanceOf=x=>x.anti?x.anti.open:x.open??(x.open=D.openChance(x.lo,x.hi));
  const better=(a,b)=>totalOf(b)-totalOf(a)||compareOpen(chanceOf(a),chanceOf(b))||b.forecast.turns-a.forecast.turns||b.b.score-a.b.score||a.order-b.order;
  let pick=null;
- const play=(x,games)=>{if(!x.run){x.run=openRunner(x.lo,x.hi,10,memo,anti);stats.played++;}x.run.to(games);};
+ const play=(x,games)=>{if(!x.run){x.run=openRunner(x.lo,x.hi,10,memo,conditional);stats.played++;}x.run.to(games);};
  const full=x=>{play(x,200);x.forecast=x.run.result();stats.simulated++;if(!pick||better(x,pick)<0)pick=x;};
  if(reference){for(const x of boards){full(x);if(stats.simulated%20===0)notify(stats.simulated);}stats.estimated=eligible;}
- else if(!anti){
-  // Ceilings, loosest first: quick forecast, exact chance that the next tray stays open, then the games played so far.
-  for(const x of boards){const f=fastFuture(D,x.lo,x.hi);x.pred=x.b.score+f;x.top=x.b.score+(f<RACE.low?RACE.lowTop:f+RACE.predTop);stats.estimated++;}
-  const ceiling=(x,floor)=>{const p=x.anti?x.anti.open:D.nextOpen(x.lo,x.hi,floor);x.top=Math.min(x.top,x.b.score+(p>0?RACE.openTop*p+RACE.openAdd:0));x.chance=p;x.near=x.b.score+RACE.openMean*p;return x;};
-  // Later points follow the exact chance closely (about 1,000 x chance). Games played so far are weighed against that.
-  const reach=x=>{const r=x.run,n=r.games,m=r.points/n,s0=(RACE.sdAdd+RACE.sdOpen*x.chance)**2,
-    v=(Math.max(0,r.squares-n*m*m)+RACE.prior*RACE.sd*RACE.sd)/(n+RACE.prior-1),vn=v*(1/n-1/200)+1,mean=(RACE.openMean*x.chance/s0+m/vn)/(1/s0+1/vn);
-   return hundreds(Math.min(x.top,x.b.score+mean+RACE.z*Math.sqrt(1/(1/s0+1/vn))));};
-  let live=[...boards].sort((x,y)=>y.pred-x.pred||y.b.score-x.b.score||x.order-y.order);
-  // The leader comes from the best quick forecasts, checked with the exact chance.
-  for(const x of live.slice(0,RACE.scout).map(x=>ceiling(x)).sort((x,y)=>y.near-x.near).slice(0,RACE.lead))full(x);
-  const wanted=()=>totalOf(pick),limit=order>20000||boardGrid.flat().filter(Boolean).length<=RACE.empty?RACE.emptyLimit:RACE.limit;
-  live=live.filter(x=>!x.forecast&&hundreds(x.top)>=wanted());stats.quick=live.length;
-  if(live.length>limit.check){live.length=limit.check;stats.limited=true;}
-  let seen=0;const kept2=[],out=eligible-live.length;notify(out);
-  for(const x of live){ceiling(x,(wanted()-50-x.b.score-RACE.openAdd)/RACE.openTop);if(hundreds(x.top)>=wanted())kept2.push(x);if(++seen%50===0)notify(out+seen-kept2.length);}
-  live=kept2.sort((x,y)=>y.near-x.near);stats.checked=live.length;
-  if(live.length>limit.race){live.length=limit.race;stats.limited=true;}
-  const mean=x=>x.b.score+x.run.points/x.run.games;
-  for(const games of RACE.rounds){
-   const next=[];let i=0;notify(eligible-live.length);
-   for(const x of live){i++;if(memo.work>limit.work){stats.limited=true;break;}if(hundreds(x.top)<wanted())continue;play(x,games);if(reach(x)>=wanted())next.push(x);if(i%10===0)notify(eligible-live.length+i-next.length);}
-   live=(stats.limited&&memo.work>limit.work?live.filter(x=>x.run&&reach(x)>=wanted()):next).sort((x,y)=>mean(y)-mean(x));
-   if(memo.work>limit.work){live.length=Math.min(live.length,2);break;}
-   if(live.length&&live[0].b.score+live[0].run.points/games>=wanted()-50){full(live[0]);live=live.slice(1).filter(x=>reach(x)>=wanted());}
-  }
-  for(const x of live)if(reach(x)>=wanted())full(x);
- }
  else{
-  // Conditional continuation score: first-tray failures are excluded from the
-  // points denominator. Keep risk metrics separate from conditional points.
+  // Shared risk-first race. Only the score denominator differs by mode.
+  // All-tray scores include immediate failures; open-tray scores exclude them.
   const limit=order>20000||boardGrid.flat().filter(Boolean).length<=RACE.empty?RACE.emptyLimit:RACE.limit;
-  for(const x of boards){const f=fastFuture(D,x.lo,x.hi),p=Math.max(.05,Math.min(1,D.guess(x.lo,x.hi)));x.pred=x.b.score+f/p;stats.estimated++;}
+  for(const x of boards){const f=fastFuture(D,x.lo,x.hi),p=Math.max(.05,Math.min(1,D.guess(x.lo,x.hi)));x.pred=x.b.score+(conditional?f/p:f);stats.estimated++;}
   let live=[...boards].sort((x,y)=>y.pred-x.pred||y.b.score-x.b.score||x.order-y.order);
   stats.quick=live.length;
   if(live.length>limit.check){live.length=limit.check;stats.limited=true;}
@@ -3309,11 +3281,12 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
   for(const x of live.slice(0,RACE.lead))full(x);
   live=live.filter(x=>!x.forecast);
   const wanted=()=>totalOf(pick);
-  const mean=x=>x.b.score+(x.run.openGames?x.run.points/x.run.openGames:0);
-  // Race using successful sample counts, not the total number of attempts.
-  // Low-success samples are retained for more draws rather than ranked as zero.
+  const draws=r=>conditional?r.openGames:r.games;
+  const mean=x=>x.b.score+(draws(x.run)?x.run.points/draws(x.run):0);
+  // Use the same race with the selected denominator: successful starts or all attempts.
+  // Small samples are retained for more draws rather than ranked as zero.
   const reach=x=>{
-   const r=x.run,n=r.openGames;if(r.games>=200)return hundreds(mean(x));
+   const r=x.run,n=draws(r);if(r.games>=200)return hundreds(mean(x));
    if(n<12)return Infinity;
    const m=r.points/n,v=(Math.max(0,r.squares-n*m*m)+RACE.prior*RACE.sd*RACE.sd)/(n+RACE.prior-1);
    return hundreds(x.b.score+m+RACE.z*Math.sqrt(v/n));
@@ -3331,7 +3304,7 @@ function totalBoardSearch(boardGrid,rawPieces,aid,win=null,deleteChoice='auto',p
  const b=pick.b,tier=!CHAIN(b)?2:D.zones(pick.lo,pick.hi)?0:1,need=win&&win.score!=null?(win.target||30000)-win.score:Infinity;
  let saved=0,goodSaved=0,rescueScore=0;const left={...(win?.aids||{single:3,bomb:3,delete:3})};if(aid!=='none')left[aid]=Math.max(0,(left[aid]||0)-1);
  // Evaluate blocked next trays using only remaining aids. A good rescue keeps combo and all 3 zones, and earns >= 300 points.
- for(const [k,p] of D.dist(pick.lo,pick.hi,anti?400:8).M){const ids=k.split(',').map(Number);if(D.outcome(pick.lo,pick.hi,ids)===2)continue;
+ for(const [k,p] of D.dist(pick.lo,pick.hi,400).M){const ids=k.split(',').map(Number);if(D.outcome(pick.lo,pick.hi,ids)===2)continue;
   if(!Object.values(left).some(n=>n>0))continue;
   const O=D.aids(pick.lo,pick.hi,ids,left);let best=-1;
   for(const list of Object.values(O))for(const f of list)if(f[3]&&f[2]>best&&D.zones(f[0],f[1]))best=f[2];
@@ -3376,17 +3349,17 @@ function routeCombine(options,mode='route'){
  const MIN_OPEN=.70,MIN_RESCUE=.80,STRONG_GAIN=500;
  const chance=o=>Number.isFinite(R(o).open)?Math.max(0,Math.min(1,R(o).open)):0;
  const rescue=o=>{const blocked=1-chance(o);return blocked>1e-9?Math.min(1,Math.max(0,(R(o).goodSaved||0)/blocked)):0;};
- const safe=o=>!!o&&o.keepsChain&&(o.zones===3||o.zones==null&&R(o).tier===0)&&chance(o)>=MIN_OPEN-1e-9&&(mode!=='anti-trap'||R(o).anti?.exact&&R(o).anti.hard<=1e-8);
+ const safe=o=>!!o&&o.keepsChain&&(o.zones===3||o.zones==null&&R(o).tier===0)&&chance(o)>=MIN_OPEN-1e-9&&R(o).anti?.exact&&R(o).anti.hard<=1e-8;
  const recoverable=o=>!!o&&o.keepsChain&&rescue(o)>=MIN_RESCUE-1e-9;
  const playable=o=>safe(o)||recoverable(o);
- const rank=(a,b)=>(mode==="anti-trap"&&R(a).anti&&R(b).anti?antiCompare(R(a).anti,R(b).anti):0)||b.totalHundreds-a.totalHundreds||compareOpen(chance(a),chance(b))||b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid];
+ const rank=(a,b)=>(R(a).anti&&R(b).anti?antiCompare(R(a).anti,R(b).anti):0)||b.totalHundreds-a.totalHundreds||compareOpen(chance(a),chance(b))||b.routeRun.turns-a.routeRun.turns||AID_COST[a.aid]-AID_COST[b.aid];
  const best=l=>[...l].sort(rank)[0];
  const none=found.find(o=>o.aid==='none'),del=found.find(o=>o.aid==='delete');
  const chain=found.filter(o=>o.keepsChain),pool=chain.length?chain:found;
  const strong=best(pool.filter(o=>(o.aid==='single'||o.aid==='bomb')&&playable(o)));
  let pick,why;
  const finish=found.filter(o=>R(o).wins);
- if(finish.length){pick=[...finish].sort((a,b)=>AID_COST[a.aid]-AID_COST[b.aid]||(mode==='anti-trap'?b.points-a.points:0)||rank(a,b))[0];why='Đạt mục tiêu ngay: ưu tiên dùng ít trợ nhất.';}
+ if(finish.length){pick=[...finish].sort((a,b)=>AID_COST[a.aid]-AID_COST[b.aid]||b.points-a.points||rank(a,b))[0];why='Đạt mục tiêu ngay: ưu tiên dùng ít trợ nhất.';}
  else if(safe(none)){pick=none;why='Không trợ vẫn giữ combo, đủ 3 vùng và tỷ lệ thả thoáng '+pct(chance(none))+'. Để dành trợ.';}
  else if(recoverable(none)){pick=none;why='Không trợ giữ combo; nếu khay sau bị chặn, khoảng '+pct(rescue(none))+' trường hợp có trợ còn lại cứu được, giữ 3 vùng và ăn ít nhất 300 điểm. Để dành trợ cho lúc cần.';}
  else if(safe(del)&&(!strong||strong.totalHundreds-del.totalHundreds<STRONG_GAIN)){
@@ -3405,7 +3378,7 @@ function routeCombine(options,mode='route'){
  }
  if(R(pick).wins)reasons.push('Đủ điểm về đích ngay lượt này.');
  if(!pick.keepsChain)reasons.push('Lưu ý: phương án này chưa giữ combo.');
- if(mode==='anti-trap'&&R(pick).anti){const a=R(pick).anti;reasons.push('Chống bẫy Impossible: '+(a.exact?'':'ước lượng · ')+'thoáng '+pct(a.open)+' · kẹt '+pct(a.trap)+' · cắt/không đặt '+pct(a.hard)+'.');}
+ if(R(pick).anti){const a=R(pick).anti;reasons.push('Chống bẫy Impossible: '+(a.exact?'':'ước lượng · ')+'thoáng '+pct(a.open)+' · kẹt '+pct(a.trap)+' · cắt/không đặt '+pct(a.hard)+'.');}
  return {mode,options,recommended:pick.aid,reasons};
 }
 root.BlockPuzzleSolver={version:VERSION,totalBoardSearch,trayForecast,openRun,adviseMerge,drawNextTray,

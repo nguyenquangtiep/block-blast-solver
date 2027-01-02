@@ -1,3 +1,6 @@
+# V12.50.74 update
+Both Toàn khay and Khay thoáng use the anti-trap rules below. The former averages all simulated attempts (including blocked starts); the latter averages only successful open starts. Historical description follows.
+
 # V12.50.67
 Chọn Mặc định hoặc Chống bẫy ở khung 3. Chuyển chế độ không đổi bàn cờ, chỉ vô hiệu hóa lời giải cũ.
 - Mặc định giữ engine chọn bàn V66 (điểm hiện tại + điểm dự kiến các lượt tiếp theo, làm tròn hàng trăm).

@@ -1,10 +1,10 @@
-# Bộ giải Xếp Gạch V12.50.72
+# Bộ giải Xếp Gạch V12.50.74
 
-**V12.50.72:** Default uses the V70 unconditional mean (all attempts). Anti-trap uses the V71 conditional mean (only attempts that finish at least one open tray). Turn counts and risks are still unconditional.
+**V12.50.74:** Both modes share the V73 anti-trap board ranking and aid recommendation. Toàn khay (route) includes all 200 attempts in the mean future points; Khay thoáng (anti-trap) includes only attempts that finish at least one open tray. Both use the same risk tiers, tie-breaks, and unconditional turn counts. The scoring formula is the only intentional ranking difference. V73 card/detail synchronization is retained.
 
 Ứng dụng web tĩnh giải bàn 8×8 trên thiết bị. Bạn có thể dán ảnh, đọc ảnh hoặc nhập bàn và khối bằng tay.
 
-**V12.50.72:** Hai chế độ Mặc định / Chống bẫy, dự báo khay Impossible bằng liệt kê; xem [thông tin và giới hạn](README-ANTITRAP.md).
+**V12.50.73:** Hai chế độ Mặc định / Chống bẫy, dự báo khay Impossible bằng liệt kê; xem [thông tin và giới hạn](README-ANTITRAP.md).
 
 **V12.50.64 (New Year’s Eve 2027):** chủ đề giao thừa phương Tây, nền trời đêm và pháo hoa, đồng hồ, bóng bay, confetti vàng bạc; bỏ hoa đào/mai, đèn lồng và lì xì. Engine giữ nguyên V12.50.62.
 

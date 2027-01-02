@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.72</title>
+<title>Block Puzzle Solver – Bộ giải Xếp Gạch V12.50.74</title>
 <meta name="theme-color" content="#1c4fb2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Xếp Gạch"><link rel="manifest" href="./site.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{--bg:#f4f7fc;--ink:#172236;--muted:#65748b;--card:#fff;--line:#e1e8f2;--brand:#1456df;--light:#e5eefd;--occupied:#6957d9;--empty:#e6ecf5;--good:#008961;--warn:#ca6c18}
@@ -531,6 +531,7 @@ button:disabled{transform:none;opacity:.5;box-shadow:none!important}
 .solutionPicker select{max-width:100%;min-height:44px;padding:5px 10px;border:1px solid #cad9e8;border-radius:8px;background:#fff;color:#18304a}
 #result .resultOverview{display:grid;justify-items:center;text-align:center;gap:10px;padding:14px 16px;border:1px solid #cfe3db;border-radius:10px;background:#f4faf7}
 #result .resultScore{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 14px;color:#35564a;font-size:17px;font-weight:650}
+#result .resultScore .resultProjected{flex-basis:100%;text-align:center;color:#174a91;font-size:17px;font-weight:800}
 #result .resultScore strong{color:#086a51;font-size:clamp(28px,4vw,36px);line-height:1.15}
 #result .resultZones{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 8px}
 #result .resultZone{padding:5px 9px;border:1px solid #e4d6c5;border-radius:999px;background:#fff8ef;color:#784c29;font-size:14px;font-weight:650}
@@ -851,7 +852,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <div id="confettifall" class="confettiLayer" aria-hidden="true"></div>
 <div id="confettifall-front" class="confettiLayer" aria-hidden="true"></div>
 
-<header><div class="tag">Bản V12.50.72</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
+<header><div class="tag">Bản V12.50.74</div><h1>🧩 Bộ giải Xếp Gạch</h1><div class="newyearGreeting"><span>✦ Happy New Year 2027!</span></div></header>
 <main>
 <section class="panel photoPanel">
 <h2>1. Ảnh bàn cờ<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">Dán Ctrl+V hoặc chọn ảnh để bắt đầu.</p>
@@ -896,8 +897,8 @@ header h1{color:#fff;position:relative;z-index:1}
 <div class="inline smallActions"><button id="clearPieces">Xóa cả 3 khối</button><button id="demoPieces" class="ghost">Khối mẫu</button></div>
 </div><div class="solverColumn">
 <div class="modefield chipField"><label for="mode">Chế độ</label><select id="mode" aria-label="Chế độ giải">
-<option value="route" selected>Mặc định</option>
-<option value="anti-trap">Chống bẫy</option></select>
+<option value="route" selected>Toàn khay</option>
+<option value="anti-trap">Khay thoáng</option></select>
 <p id="patternHint"  hidden>V10.6.0 · Ưu tiên giữ combo, đủ ba vùng trống rồi đến điểm. Xóa cần đủ 3 khối. Bạn tự chọn trợ. Ở phân tích trợ, bấm "Xem tất cả bàn cuối" để xem mọi bàn sau lượt, chọn một bàn để ra đường đi.</p></div>
 <div class="modefield chipField release-hidden" hidden><label for="assist">Sử dụng trợ</label><select id="assist"><option value="none">Không trợ</option><option value="bomb">💣 Bom (1 lần)</option><option value="single">🔸 Nhét (1 lần)</option><option value="delete" id="deleteAssist">🗑️ Xóa 1 trong 3 khối</option></select></div>
 <div class="modefield chipField release-hidden" id="deleteChooser" hidden>
@@ -918,7 +919,7 @@ header h1{color:#fff;position:relative;z-index:1}
 <section class="panel last resultPanel"><h2>4. Lời giải<span class="panelFestive" aria-hidden="true"></span></h2><p class="sub">H là hàng, C là cột. Tọa độ bắt đầu từ 1.</p>
 <div id="result"><div class="notice">Nhập bàn cờ và ít nhất một khối rồi nhấn <b>Phân tích trợ</b>.</div></div></section>
 </main>
-<script src="./solver-engine.js?v=12.50.72"></script>
+<script src="./solver-engine.js?v=12.50.74"></script>
 <script>
 'use strict';
 const $=x=>document.getElementById(x);
@@ -1622,6 +1623,8 @@ function renderSolution(data,host,solutionSet=data){
  const points=document.createElement('strong');points.textContent=`${data.total_points.toLocaleString('vi-VN')} điểm`;
  const lines=document.createElement('span');lines.textContent=`${data.total_lines} đường`;
  score.append(points,lines);
+ const metrics=data.advisorMetrics;
+ if(metrics){points.textContent='\u0102n ngay '+vi(data.total_points)+' \u0111i\u1ec3m';const sum=Object.assign(document.createElement('span'),{className:'resultProjected',textContent:'T\u1ed5ng d\u1ef1 ki\u1ebfn ~'+vi(metrics.totalHundreds)+' \u0111i\u1ec3m'});sum.title=vi(metrics.points)+' + '+vi(metrics.expectedPoints)+' = '+vi(metrics.totalExpected);score.appendChild(sum);}
  const spaces=document.createElement('div');spaces.className='resultZones';spaces.setAttribute('aria-label','Vùng thoáng trên bàn cuối');
  for(const [label,present] of [['3×3',data.has_3x3],['Ngang 5',data.has_horizontal_5],['Dọc 5',data.has_vertical_5]]){
   const zone=document.createElement('span');zone.className='resultZone'+(present?' present':'');
@@ -1632,7 +1635,7 @@ function renderSolution(data,host,solutionSet=data){
  overview.append(score,spaces);
  const visuals=document.createElement('div');visuals.className='resultSteps';
  const details=document.createElement('div');details.className='resultDetails';
- host.append(overview,forecastPanel(data.final_board,data.assist_used),visuals,details);statHost=details;visualHost=visuals;
+ host.append(overview,forecastPanel(data.final_board,data.assist_used,metrics),visuals,details);statHost=details;visualHost=visuals;
  const more=document.createElement('details');more.className='compactDetails analysisMetrics';
  const moreLabel=document.createElement('summary');moreLabel.textContent='Chi tiết điểm và chỉ số bàn';more.appendChild(moreLabel);
  // V12.50.36 (user): V10.6.0 shows only the score, the zones and the steps.
@@ -1928,7 +1931,7 @@ let solverBlobUrl=null;
 function newSolverWorker(){
  // Served over http(s): the normal worker file. Opened any other way (file://, a saved copy, an app preview), or if that
  // worker cannot be made, build it from the engine source so the search never runs on the page.
- if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.72',location.href));}catch(e){}}
+ if(/^https?:$/.test(location.protocol)){try{return new Worker(new URL('./solver-worker.js?v=12.50.74',location.href));}catch(e){}}
  if(!solverBlobUrl)solverBlobUrl=URL.createObjectURL(new Blob([window.BlockPuzzleSolver.engineSource()+';('+solverWorkerMain+')();'],{type:'text/javascript'}));
  return new Worker(solverBlobUrl);
 }
@@ -2058,7 +2061,7 @@ async function runSolver(aid,advise=false){
  if(!live())return;
  try{
   if(!window.BlockPuzzleSolver)throw Error('Thiếu file solver-engine.js.');
-  if(window.BlockPuzzleSolver.version!=='12.50.72')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
+  if(window.BlockPuzzleSolver.version!=='12.50.74')throw Error('Bộ giải đang dùng phiên bản cũ. Hãy tải lại trang.');
   finish(advise?window.BlockPuzzleSolver.adviseAids(input.board,input.pieces,input.mode,input.available,input.search,input.win):
    window.BlockPuzzleSolver.solve(input.board,input.pieces,input.mode,input.assist,input.search,null,input.deleteChoice,input.options),null);
  }catch(err){finish(null,err.message);}
@@ -2238,10 +2241,11 @@ function rescueTray(grid,tray,usedAid,box){
   w.postMessage({id:0,board,pieces,mode:$('mode').value==='anti-trap'?'anti-trap':'route',search:'accurate',adviseAid:aid,win});
  });
 }
-function forecastPanel(grid,usedAid='none'){
+function forecastPanel(grid,usedAid='none',metrics=null){
  const box=document.createElement('div');box.className='trayPanel';box.textContent='Đang tính khay lượt sau…';
  const line=t=>Object.assign(document.createElement('p'),{textContent:t});
- const runPanel=runMetrics(),summary=forecastSummary();
+ const runPanel=runMetrics(metrics?.mode||$('mode').value),summary=forecastSummary();
+ if(metrics?.run)runPanel.update(metrics.run);
  forecastTrays([{grid,show:f=>{
   box.replaceChildren();
   summary.update(f);box.append(summary.box,runPanel.box);
@@ -2269,7 +2273,7 @@ function forecastPanel(grid,usedAid='none'){
    out.appendChild(Object.assign(document.createElement('summary'),{textContent:`${f.excluded.length} khối loại trừ theo mô hình Impossible`}));
    list2.append(...f.excluded.map(pieceIcon));out.appendChild(list2);box.appendChild(out);
   }
- }},{grid,run:true,show:r=>runPanel.update(r)}]);
+ }},...(metrics?.run?[]:[{grid,run:true,mode:metrics?.mode,show:r=>runPanel.update(r)}])]);
  return box;
 }
 function patternSquareText(s){
@@ -2508,10 +2512,10 @@ function renderAdvice(advice,host){
   const spot=option.result.pattern_square?.first||option.result.empty3_locations?.[0];
   row.appendChild(miniBoard(option.result.final_board,spot?[spot[0]-1,spot[1]-1]:null)); // locations are 1-based
   const pts=document.createElement('div');pts.className='advicePoints';
-  pts.textContent=option.points.toLocaleString('vi-VN')+' điểm';
+  pts.textContent='Ăn ngay '+option.points.toLocaleString('vi-VN')+' điểm';
   pts.appendChild(Object.assign(document.createElement('span'),{className:'releaseCombo'+(option.keepsChain?'':' lost'),textContent:option.keepsChain?'✓ Giữ combo':'✕ Chưa giữ combo'}));
-  info.appendChild(pts);if(['route','anti-trap'].includes(advice.mode)&&Number.isFinite(option.totalExpected)){const total=Object.assign(document.createElement('div'),{className:'adviceTotal',textContent:'Tổng ~'+vi(option.totalHundreds)+' điểm'});total.title=vi(option.points)+' điểm hiện tại + '+vi(option.expectedPoints)+(advice.mode==='anti-trap'?' điểm thả TB (chỉ lượt thoáng) = ':' điểm thả TB (cả lần kẹt) = ')+vi(option.totalExpected)+'; làm tròn hàng trăm: '+vi(option.totalHundreds);total.dataset.total=String(option.totalExpected);total.dataset.rounded=String(option.totalHundreds);info.appendChild(total);}if(option.result.route?.search){const q=option.result.route.search;const note=Object.assign(document.createElement('div'),{className:'adviceSearchNote',textContent:q.limited?'Đã chấm '+vi(q.eligible)+' bàn · chơi thử '+vi(q.played)+' bàn tốt nhất':'✓ Đã xét đủ '+vi(q.eligible)+' bàn'});note.title=q.limited?'Bàn rất trống: quá nhiều bàn cuối gần như tốt ngang nhau. Mọi bàn đều được chấm nhanh, rồi chỉ chơi thử các bàn tốt nhất.':'Các bàn ít triển vọng dừng sớm theo điểm trung bình có điều kiện; '+vi(q.simulated)+' bàn chơi thử đủ 200 lần.';info.appendChild(note);}const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
-  if(advice.mode==='anti-trap'&&option.result.route?.anti){const a=option.result.route.anti,q=option.result.route.search,p=v=>Math.round(v*100)+'%';const line=document.createElement('p');line.className='adviceNote';line.textContent=(a.exact?'':'≈ ')+'Thoáng '+p(a.open)+' · Cắt/không đặt '+p(a.hard)+(q.antiDirect?' · Đạt mục tiêu':q.antiChecked<q.eligible?' · Đã xét '+vi(q.antiChecked)+'/'+vi(q.eligible)+' bàn':q.limited?' · Tổng điểm ước lượng':'');line.title='Dự báo có điều kiện Impossible, không phải tỉ lệ thật của tài khoản.';info.appendChild(line);}
+  info.appendChild(pts);if(['route','anti-trap'].includes(advice.mode)&&Number.isFinite(option.totalExpected)){const total=Object.assign(document.createElement('div'),{className:'adviceTotal',textContent:'Tổng dự kiến ~'+vi(option.totalHundreds)+' điểm'});total.title=vi(option.points)+' điểm hiện tại + '+vi(option.expectedPoints)+(advice.mode==='anti-trap'?' điểm thả TB (chỉ lượt thoáng) = ':' điểm thả TB (cả lần kẹt) = ')+vi(option.totalExpected)+'; làm tròn hàng trăm: '+vi(option.totalHundreds);total.dataset.total=String(option.totalExpected);total.dataset.rounded=String(option.totalHundreds);info.appendChild(total);}if(option.result.route?.search){const q=option.result.route.search;const note=Object.assign(document.createElement('div'),{className:'adviceSearchNote',textContent:q.limited?'Đã chấm '+vi(q.eligible)+' bàn · chơi thử '+vi(q.played)+' bàn tốt nhất':'✓ Đã xét đủ '+vi(q.eligible)+' bàn'});note.title=q.limited?'Bàn rất trống: quá nhiều bàn cuối gần như tốt ngang nhau. Mọi bàn đều được chấm nhanh, rồi chỉ chơi thử các bàn tốt nhất.':(advice.mode==='anti-trap'?'Các bàn ít triển vọng dừng sớm theo điểm trung bình có điều kiện; ':'Các bàn ít triển vọng dừng sớm theo điểm trung bình; ')+vi(q.simulated)+' bàn chơi thử đủ 200 lần.';info.appendChild(note);}const body=document.createElement('div');body.className='adviceBody';body.appendChild(releaseZones(option.result));
+  if(option.result.route?.anti){const a=option.result.route.anti,q=option.result.route.search,p=v=>Math.round(v*100)+'%';const line=document.createElement('p');line.className='adviceNote';line.textContent=(a.exact?'':'≈ ')+'Thoáng '+p(a.open)+' · Cắt/không đặt '+p(a.hard)+(q.antiDirect?' · Đạt mục tiêu':q.antiChecked<q.eligible?' · Đã xét '+vi(q.antiChecked)+'/'+vi(q.eligible)+' bàn':q.limited?' · Tổng điểm ước lượng':'');line.title='Dự báo có điều kiện Impossible, không phải tỉ lệ thật của tài khoản.';info.appendChild(line);}
   if(option.result.pattern_fallback)info.appendChild(Object.assign(document.createElement('p'),{
    className:'adviceNote',textContent:'Quá nhiều phương án. Lựa chọn này dùng Ưu tiên điểm.'}));
   // V12.46 (user): the frequency-weighted shares that rank the boards, shown without labels (tốt · kẹt · cắt chuỗi · không đặt nổi).
@@ -2556,7 +2560,13 @@ function renderAdvice(advice,host){
      Object.assign(document.createElement('span'),{className:'trayCount',textContent:`${r.count}/${risk.total.toLocaleString('vi-VN')}`}));trays.appendChild(line);}
   }
   const openSteps=()=>{
-   outputSolution(option.result);
+   // Preserve the exact figures on the selected card, including forecast and mode.
+   const advisorMetrics=Number.isFinite(option.totalExpected)?{
+    mode:advice.mode,points:option.points,expectedPoints:option.expectedPoints,
+    totalExpected:option.totalExpected,totalHundreds:option.totalHundreds,run:option.routeRun
+   }:null;
+   if(advisorMetrics&&advisorMetrics.points!==option.result.total_points){host.replaceChildren(Object.assign(document.createElement('div'),{className:'err',textContent:'Di\u1ec3m kh\u00f4ng \u0111\u1ed3ng b\u1ed9. H\u00e3y ph\u00e2n t\u00edch l\u1ea1i.'}));return;}
+   outputSolution({...option.result,advisorMetrics});
    const back=document.createElement('button');back.type='button';back.className='ghost adviceBack';back.textContent='← Quay lại phân tích trợ';
    back.onclick=()=>renderAdvice(advice,host);
     const next=host.querySelector('.nextTurn');if(next){const actions=document.createElement('div');actions.className='solutionActions';actions.setAttribute('role','group');actions.setAttribute('aria-label','Thao tác lời giải');
@@ -2584,7 +2594,7 @@ for(const key of ['assist','deletePiece'])$(key).addEventListener('change',markS
 drawBoard();drawPieces();drawEditor();drawImage();
 // Optional on iOS: use Share → Add to Home Screen. Offline after first load.
 if('serviceWorker' in navigator && location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.72').catch(()=>{}));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=12.50.74').catch(()=>{}));
 }
 </script>
 <script>
